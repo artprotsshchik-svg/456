@@ -1,0 +1,877 @@
+{
+  "MOBS": {
+    "ladybug": {
+      "kind": "ladybug",
+      "name": "Божья коровка",
+      "attackStyle": "shock_ring",
+      "maxHp": 60,
+      "damage": 10,
+      "speed": 126,
+      "aggroRadius": 280,
+      "attackCooldown": 1.25,
+      "respawnSec": 28,
+      "bodyColor": "#EF4444",
+      "accentColor": "#1C1917",
+      "rewardHoney": 45,
+      "rewardTreats": 2,
+      "ticketChance": 0.25,
+      "berryDrop": "strawberry",
+      "lootTable": [
+        {
+          "itemId": "strawberry",
+          "count": 1,
+          "chance": 0.52
+        },
+        {
+          "itemId": "gumdrops",
+          "count": 2,
+          "chance": 0.14
+        },
+        {
+          "itemId": "red_extract",
+          "count": 1,
+          "chance": 0.08
+        },
+        {
+          "itemId": "field_dice",
+          "count": 1,
+          "chance": 0.04
+        },
+        {
+          "itemId": "royal_jelly",
+          "count": 1,
+          "chance": 0.025
+        },
+        {
+          "itemId": "silver_egg",
+          "count": 1,
+          "chance": 0.006
+        }
+      ],
+      "stickerPool": [
+        "ladybug_spot",
+        "crimson_flame"
+      ],
+      "stickerChance": 0.005
+    },
+    "rhino_beetle": {
+      "kind": "rhino_beetle",
+      "name": "Жук-носорог",
+      "attackStyle": "charge",
+      "maxHp": 75,
+      "damage": 12,
+      "speed": 132,
+      "aggroRadius": 295,
+      "attackCooldown": 1.25,
+      "respawnSec": 30,
+      "bodyColor": "#3B82F6",
+      "accentColor": "#1E293B",
+      "rewardHoney": 55,
+      "rewardTreats": 2,
+      "ticketChance": 0.28,
+      "berryDrop": "blueberry",
+      "lootTable": [
+        {
+          "itemId": "blueberry",
+          "count": 1,
+          "chance": 0.52
+        },
+        {
+          "itemId": "gumdrops",
+          "count": 2,
+          "chance": 0.14
+        },
+        {
+          "itemId": "blue_extract",
+          "count": 1,
+          "chance": 0.08
+        },
+        {
+          "itemId": "field_dice",
+          "count": 1,
+          "chance": 0.04
+        },
+        {
+          "itemId": "royal_jelly",
+          "count": 1,
+          "chance": 0.025
+        },
+        {
+          "itemId": "silver_egg",
+          "count": 1,
+          "chance": 0.006
+        }
+      ],
+      "stickerPool": [
+        "rhino_horn",
+        "blue_hive"
+      ],
+      "stickerChance": 0.005
+    },
+    "spider": {
+      "kind": "spider",
+      "name": "Паук",
+      "attackStyle": "web",
+      "maxHp": 140,
+      "damage": 18,
+      "speed": 158,
+      "aggroRadius": 340,
+      "attackCooldown": 1.05,
+      "respawnSec": 40,
+      "bodyColor": "#1E293B",
+      "accentColor": "#F43F5E",
+      "rewardHoney": 140,
+      "rewardTreats": 4,
+      "ticketChance": 0.45,
+      "berryDrop": "pineapple",
+      "lootTable": [
+        {
+          "itemId": "pineapple",
+          "count": 1,
+          "chance": 0.48
+        },
+        {
+          "itemId": "gumdrops",
+          "count": 2,
+          "chance": 0.26
+        },
+        {
+          "itemId": "enzymes",
+          "count": 1,
+          "chance": 0.15
+        },
+        {
+          "itemId": "glue",
+          "count": 1,
+          "chance": 0.13
+        },
+        {
+          "itemId": "oil",
+          "count": 1,
+          "chance": 0.11
+        },
+        {
+          "itemId": "micro_converter",
+          "count": 1,
+          "chance": 0.06
+        },
+        {
+          "itemId": "magic_bean",
+          "count": 1,
+          "chance": 0.03
+        },
+        {
+          "itemId": "gold_egg",
+          "count": 1,
+          "chance": 0.008
+        }
+      ],
+      "stickerPool": [
+        "spider_fang",
+        "simple_sun"
+      ],
+      "stickerChance": 0.006
+    },
+    "mantis": {
+      "kind": "mantis",
+      "name": "Богомол",
+      "attackStyle": "slash",
+      "maxHp": 195,
+      "damage": 22,
+      "speed": 175,
+      "aggroRadius": 360,
+      "attackCooldown": 0.95,
+      "respawnSec": 45,
+      "bodyColor": "#4ADE80",
+      "accentColor": "#14532D",
+      "rewardHoney": 210,
+      "rewardTreats": 5,
+      "ticketChance": 0.55,
+      "berryDrop": "pineapple",
+      "lootTable": [
+        {
+          "itemId": "pineapple",
+          "count": 2,
+          "chance": 0.52
+        },
+        {
+          "itemId": "enzymes",
+          "count": 1,
+          "chance": 0.18
+        },
+        {
+          "itemId": "oil",
+          "count": 1,
+          "chance": 0.14
+        },
+        {
+          "itemId": "glitter",
+          "count": 1,
+          "chance": 0.11
+        },
+        {
+          "itemId": "smooth_dice",
+          "count": 1,
+          "chance": 0.05
+        },
+        {
+          "itemId": "royal_jelly",
+          "count": 2,
+          "chance": 0.04
+        },
+        {
+          "itemId": "star_jelly",
+          "count": 1,
+          "chance": 0.009
+        }
+      ],
+      "stickerPool": [
+        "mantis_blade",
+        "golden_flower"
+      ],
+      "stickerChance": 0.007
+    },
+    "scorpion": {
+      "kind": "scorpion",
+      "name": "Скорпион",
+      "attackStyle": "venom",
+      "maxHp": 240,
+      "damage": 26,
+      "speed": 162,
+      "aggroRadius": 350,
+      "attackCooldown": 1,
+      "respawnSec": 50,
+      "bodyColor": "#9F1239",
+      "accentColor": "#FDE047",
+      "rewardHoney": 275,
+      "rewardTreats": 6,
+      "ticketChance": 0.6,
+      "berryDrop": "strawberry",
+      "lootTable": [
+        {
+          "itemId": "strawberry",
+          "count": 2,
+          "chance": 0.54
+        },
+        {
+          "itemId": "stinger",
+          "count": 1,
+          "chance": 0.3
+        },
+        {
+          "itemId": "red_extract",
+          "count": 1,
+          "chance": 0.16
+        },
+        {
+          "itemId": "gumdrops",
+          "count": 3,
+          "chance": 0.14
+        },
+        {
+          "itemId": "cloud_vial",
+          "count": 1,
+          "chance": 0.06
+        },
+        {
+          "itemId": "loaded_dice",
+          "count": 1,
+          "chance": 0.02
+        },
+        {
+          "itemId": "star_jelly",
+          "count": 1,
+          "chance": 0.008
+        }
+      ],
+      "stickerPool": [
+        "scorpion_tail",
+        "crimson_flame"
+      ],
+      "stickerChance": 0.008
+    },
+    "werewolf": {
+      "kind": "werewolf",
+      "name": "Оборотень",
+      "attackStyle": "lunge",
+      "maxHp": 340,
+      "damage": 32,
+      "speed": 188,
+      "aggroRadius": 390,
+      "attackCooldown": 0.92,
+      "respawnSec": 60,
+      "bodyColor": "#64748B",
+      "accentColor": "#F87171",
+      "rewardHoney": 420,
+      "rewardTreats": 9,
+      "ticketChance": 0.75,
+      "berryDrop": "sunflower_seed",
+      "lootTable": [
+        {
+          "itemId": "sunflower_seed",
+          "count": 3,
+          "chance": 0.56
+        },
+        {
+          "itemId": "moon_charm",
+          "count": 2,
+          "chance": 0.36
+        },
+        {
+          "itemId": "oil",
+          "count": 1,
+          "chance": 0.18
+        },
+        {
+          "itemId": "enzymes",
+          "count": 1,
+          "chance": 0.15
+        },
+        {
+          "itemId": "micro_converter",
+          "count": 1,
+          "chance": 0.09
+        },
+        {
+          "itemId": "magic_bean",
+          "count": 1,
+          "chance": 0.04
+        },
+        {
+          "itemId": "gold_egg",
+          "count": 1,
+          "chance": 0.015
+        },
+        {
+          "itemId": "star_jelly",
+          "count": 1,
+          "chance": 0.01
+        }
+      ],
+      "stickerPool": [
+        "stump_shroom",
+        "cobalt_star"
+      ],
+      "stickerChance": 0.01
+    },
+    "ant": {
+      "kind": "ant",
+      "name": "Огненный муравей",
+      "attackStyle": "shock_ring",
+      "maxHp": 225,
+      "damage": 24,
+      "speed": 192,
+      "aggroRadius": 360,
+      "attackCooldown": 0.86,
+      "respawnSec": 42,
+      "bodyColor": "#EA580C",
+      "accentColor": "#FDBA74",
+      "rewardHoney": 260,
+      "rewardTreats": 6,
+      "ticketChance": 0.55,
+      "berryDrop": "strawberry",
+      "lootTable": [
+        {
+          "itemId": "strawberry",
+          "count": 2,
+          "chance": 0.52
+        },
+        {
+          "itemId": "ant_pass",
+          "count": 1,
+          "chance": 0.18
+        },
+        {
+          "itemId": "red_extract",
+          "count": 1,
+          "chance": 0.16
+        },
+        {
+          "itemId": "oil",
+          "count": 1,
+          "chance": 0.16
+        },
+        {
+          "itemId": "stinger",
+          "count": 1,
+          "chance": 0.1
+        },
+        {
+          "itemId": "field_dice",
+          "count": 1,
+          "chance": 0.06
+        },
+        {
+          "itemId": "super_smoothie",
+          "count": 1,
+          "chance": 0.006
+        }
+      ],
+      "stickerPool": [
+        "crimson_flame",
+        "ladybug_spot"
+      ],
+      "stickerChance": 0.006
+    },
+    "cave_monster": {
+      "kind": "cave_monster",
+      "name": "Пещерный монстр",
+      "attackStyle": "crystal",
+      "maxHp": 460,
+      "damage": 38,
+      "speed": 178,
+      "aggroRadius": 395,
+      "attackCooldown": 0.95,
+      "respawnSec": 65,
+      "bodyColor": "#312E81",
+      "accentColor": "#38BDF8",
+      "rewardHoney": 540,
+      "rewardTreats": 12,
+      "ticketChance": 0.85,
+      "berryDrop": "blueberry",
+      "lootTable": [
+        {
+          "itemId": "blueberry",
+          "count": 3,
+          "chance": 0.55
+        },
+        {
+          "itemId": "moon_charm",
+          "count": 2,
+          "chance": 0.38
+        },
+        {
+          "itemId": "glitter",
+          "count": 1,
+          "chance": 0.18
+        },
+        {
+          "itemId": "robo_pass",
+          "count": 1,
+          "chance": 0.15
+        },
+        {
+          "itemId": "blue_extract",
+          "count": 1,
+          "chance": 0.12
+        },
+        {
+          "itemId": "smooth_dice",
+          "count": 1,
+          "chance": 0.07
+        },
+        {
+          "itemId": "star_jelly",
+          "count": 1,
+          "chance": 0.015
+        },
+        {
+          "itemId": "diamond_egg",
+          "count": 1,
+          "chance": 0.005
+        }
+      ],
+      "stickerPool": [
+        "crystal_shard",
+        "cobalt_star"
+      ],
+      "stickerChance": 0.012
+    },
+    "mini_crab": {
+      "kind": "mini_crab",
+      "name": "Песчаный краб",
+      "attackStyle": "pincer",
+      "maxHp": 390,
+      "damage": 30,
+      "speed": 168,
+      "aggroRadius": 365,
+      "attackCooldown": 1,
+      "respawnSec": 52,
+      "bodyColor": "#D97706",
+      "accentColor": "#FEF3C7",
+      "rewardHoney": 480,
+      "rewardTreats": 10,
+      "ticketChance": 0.75,
+      "berryDrop": "pineapple",
+      "lootTable": [
+        {
+          "itemId": "pineapple",
+          "count": 2,
+          "chance": 0.54
+        },
+        {
+          "itemId": "tropical_drink",
+          "count": 1,
+          "chance": 0.22
+        },
+        {
+          "itemId": "glue",
+          "count": 1,
+          "chance": 0.18
+        },
+        {
+          "itemId": "blue_extract",
+          "count": 1,
+          "chance": 0.15
+        },
+        {
+          "itemId": "cloud_vial",
+          "count": 1,
+          "chance": 0.09
+        },
+        {
+          "itemId": "loaded_dice",
+          "count": 1,
+          "chance": 0.03
+        },
+        {
+          "itemId": "star_jelly",
+          "count": 1,
+          "chance": 0.012
+        }
+      ],
+      "stickerPool": [
+        "crystal_shard",
+        "rubber_duck"
+      ],
+      "stickerChance": 0.009
+    }
+  },
+  "FIELD_MOB_SPAWNS": [
+    {
+      "id": "mob-mush-1",
+      "fieldId": "mushroom",
+      "kind": "ladybug",
+      "offsetX": 85,
+      "offsetY": 35
+    },
+    {
+      "id": "mob-blue-1",
+      "fieldId": "blue_flower",
+      "kind": "rhino_beetle",
+      "offsetX": 70,
+      "offsetY": -35
+    },
+    {
+      "id": "mob-clov-1",
+      "fieldId": "clover",
+      "kind": "ladybug",
+      "offsetX": -120,
+      "offsetY": 70
+    },
+    {
+      "id": "mob-clov-2",
+      "fieldId": "clover",
+      "kind": "rhino_beetle",
+      "offsetX": 120,
+      "offsetY": -70
+    },
+    {
+      "id": "mob-spid-1",
+      "fieldId": "spider",
+      "kind": "spider",
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    {
+      "id": "mob-straw-1",
+      "fieldId": "strawberry",
+      "kind": "ladybug",
+      "offsetX": -140,
+      "offsetY": -55
+    },
+    {
+      "id": "mob-straw-2",
+      "fieldId": "strawberry",
+      "kind": "ladybug",
+      "offsetX": 140,
+      "offsetY": 70
+    },
+    {
+      "id": "mob-bamb-1",
+      "fieldId": "bamboo",
+      "kind": "rhino_beetle",
+      "offsetX": -130,
+      "offsetY": -45
+    },
+    {
+      "id": "mob-bamb-2",
+      "fieldId": "bamboo",
+      "kind": "rhino_beetle",
+      "offsetX": 130,
+      "offsetY": 60
+    },
+    {
+      "id": "mob-pinea-1",
+      "fieldId": "pineapple",
+      "kind": "mantis",
+      "offsetX": -125,
+      "offsetY": 0
+    },
+    {
+      "id": "mob-pinea-2",
+      "fieldId": "pineapple",
+      "kind": "rhino_beetle",
+      "offsetX": 150,
+      "offsetY": -35
+    },
+    {
+      "id": "mob-stump-1",
+      "fieldId": "stump",
+      "kind": "rhino_beetle",
+      "offsetX": -150,
+      "offsetY": 80
+    },
+    {
+      "id": "mob-stump-2",
+      "fieldId": "stump",
+      "kind": "spider",
+      "offsetX": 150,
+      "offsetY": -65
+    },
+    {
+      "id": "mob-pump-1",
+      "fieldId": "pumpkin",
+      "kind": "werewolf",
+      "offsetX": -115,
+      "offsetY": -25
+    },
+    {
+      "id": "mob-pump-2",
+      "fieldId": "pumpkin",
+      "kind": "cave_monster",
+      "offsetX": 165,
+      "offsetY": 75
+    },
+    {
+      "id": "mob-pine-1",
+      "fieldId": "pine_tree",
+      "kind": "mantis",
+      "offsetX": -155,
+      "offsetY": -55
+    },
+    {
+      "id": "mob-pine-2",
+      "fieldId": "pine_tree",
+      "kind": "werewolf",
+      "offsetX": 155,
+      "offsetY": 70
+    },
+    {
+      "id": "mob-cact-1",
+      "fieldId": "cactus",
+      "kind": "ant",
+      "offsetX": -145,
+      "offsetY": -45
+    },
+    {
+      "id": "mob-cact-2",
+      "fieldId": "cactus",
+      "kind": "scorpion",
+      "offsetX": 145,
+      "offsetY": 55
+    },
+    {
+      "id": "mob-rose-1",
+      "fieldId": "rose",
+      "kind": "scorpion",
+      "offsetX": -150,
+      "offsetY": -65
+    },
+    {
+      "id": "mob-rose-2",
+      "fieldId": "rose",
+      "kind": "scorpion",
+      "offsetX": 150,
+      "offsetY": 65
+    },
+    {
+      "id": "mob-coco-1",
+      "fieldId": "coconut",
+      "kind": "mini_crab",
+      "offsetX": -165,
+      "offsetY": 35
+    },
+    {
+      "id": "mob-coco-2",
+      "fieldId": "coconut",
+      "kind": "mini_crab",
+      "offsetX": 165,
+      "offsetY": -45
+    },
+    {
+      "id": "mob-mtn-1",
+      "fieldId": "mountain_top",
+      "kind": "mantis",
+      "offsetX": -430,
+      "offsetY": 380
+    },
+    {
+      "id": "mob-mtn-2",
+      "fieldId": "mountain_top",
+      "kind": "mantis",
+      "offsetX": 430,
+      "offsetY": 360
+    },
+    {
+      "id": "mob-mtn-3",
+      "fieldId": "mountain_top",
+      "kind": "scorpion",
+      "offsetX": -460,
+      "offsetY": 20
+    },
+    {
+      "id": "mob-mtn-4",
+      "fieldId": "mountain_top",
+      "kind": "scorpion",
+      "offsetX": 460,
+      "offsetY": -30
+    },
+    {
+      "id": "mob-mtn-5",
+      "fieldId": "mountain_top",
+      "kind": "werewolf",
+      "offsetX": -240,
+      "offsetY": -380
+    },
+    {
+      "id": "mob-pep-1",
+      "fieldId": "pepper",
+      "kind": "ant",
+      "offsetX": -150,
+      "offsetY": -55
+    },
+    {
+      "id": "mob-pep-2",
+      "fieldId": "pepper",
+      "kind": "ladybug",
+      "offsetX": 150,
+      "offsetY": 65
+    }
+  ],
+  "BOSSES": [
+    {
+      "kind": "king_beetle",
+      "name": "Король-жук",
+      "title": "Повелитель Южной поляны",
+      "attackStyle": "charge",
+      "baseHp": 650,
+      "damage": 24,
+      "speed": 145,
+      "aggroRadius": 380,
+      "attackCooldown": 1.15,
+      "respawnSec": 90,
+      "x": 700,
+      "y": 2300,
+      "bodyColor": "#1D4ED8",
+      "accentColor": "#FACC15",
+      "rewardHoney": 550,
+      "rewardTreats": 15,
+      "rewardTickets": 5,
+      "requiredBees": 0,
+      "spawnMode": "fixed",
+      "rewardItem": "blue_extract",
+      "rewardItemCount": 1,
+      "phase2Mult": 1.25
+    },
+    {
+      "kind": "tunnel_golem",
+      "name": "Туннельный голем",
+      "title": "Хрустальный страж тоннеля",
+      "attackStyle": "crystal",
+      "baseHp": 1400,
+      "damage": 34,
+      "speed": 160,
+      "aggroRadius": 410,
+      "attackCooldown": 1.05,
+      "respawnSec": 120,
+      "x": -800,
+      "y": -2575,
+      "bodyColor": "#334155",
+      "accentColor": "#38BDF8",
+      "rewardHoney": 1450,
+      "rewardTreats": 30,
+      "rewardTickets": 10,
+      "requiredBees": 0,
+      "spawnMode": "fixed",
+      "rewardItem": "enzymes",
+      "rewardItemCount": 1,
+      "phase2Mult": 1.3
+    },
+    {
+      "kind": "stump_snail",
+      "name": "Улитка у Пня",
+      "title": "Древний страж Поля у Пня",
+      "attackStyle": "shock_ring",
+      "baseHp": 2600,
+      "damage": 28,
+      "speed": 68,
+      "aggroRadius": 440,
+      "attackCooldown": 1.35,
+      "respawnSec": 180,
+      "x": 3810,
+      "y": 1900,
+      "bodyColor": "#10B981",
+      "accentColor": "#A3E635",
+      "rewardHoney": 2400,
+      "rewardTreats": 45,
+      "rewardTickets": 14,
+      "fieldId": "stump",
+      "requiredBees": 10,
+      "spawnMode": "fixed",
+      "rewardItem": "glue",
+      "rewardItemCount": 2,
+      "phase2Mult": 1.3
+    },
+    {
+      "kind": "coconut_crab",
+      "name": "Кокосовый краб",
+      "title": "Хранитель Кокосового поля",
+      "attackStyle": "meteor_slam",
+      "baseHp": 4200,
+      "damage": 42,
+      "speed": 155,
+      "aggroRadius": 480,
+      "attackCooldown": 1.1,
+      "respawnSec": 210,
+      "x": -3150,
+      "y": 3590,
+      "bodyColor": "#B45309",
+      "accentColor": "#FEF3C7",
+      "rewardHoney": 4600,
+      "rewardTreats": 75,
+      "rewardTickets": 18,
+      "fieldId": "coconut",
+      "requiredBees": 25,
+      "spawnMode": "fixed",
+      "rewardItem": "tropical_drink",
+      "rewardItemCount": 2,
+      "phase2Mult": 1.35
+    },
+    {
+      "kind": "mondo_chick",
+      "name": "Мондо-цыплёнок",
+      "title": "Титан Вершины горы",
+      "attackStyle": "meteor_slam",
+      "baseHp": 5600,
+      "damage": 48,
+      "speed": 170,
+      "aggroRadius": 500,
+      "attackCooldown": 1,
+      "respawnSec": 240,
+      "x": 0,
+      "y": -4325,
+      "bodyColor": "#FDE047",
+      "accentColor": "#FB7185",
+      "rewardHoney": 6400,
+      "rewardTreats": 95,
+      "rewardTickets": 22,
+      "fieldId": "mountain_top",
+      "requiredBees": 35,
+      "spawnMode": "fixed",
+      "rewardItem": "micro_converter",
+      "rewardItemCount": 2,
+      "phase2Mult": 1.4
+    }
+  ]
+}

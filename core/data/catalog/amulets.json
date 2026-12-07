@@ -1,0 +1,495 @@
+{
+  "AMULET_META": {
+    "star": {
+      "kind": "star",
+      "name": "Звёздный амулет",
+      "shortName": "Звёздный",
+      "description": "Растёт от числа уникальных Одарённых видов пчёл (3 → 6 → 10 → 14 → 20). Даёт мощнейшие бонусы ко всему рою.",
+      "color": "#FACC15",
+      "accentColor": "#FEF08A"
+    },
+    "moon": {
+      "kind": "moon",
+      "name": "Лунный амулет",
+      "shortName": "Лунный",
+      "description": "Куётся и улучшается за Лунные талисманы. Каждый переков повышает потолок вместимости и крутит бонусы.",
+      "color": "#A78BFA",
+      "accentColor": "#FDE68A"
+    },
+    "king_beetle": {
+      "kind": "king_beetle",
+      "name": "Амулет Короля жуков",
+      "shortName": "Король жуков",
+      "description": "Трофей за победы над Королём жуков: повышает атаку роя, защиту и скорость конвертации.",
+      "color": "#3B82F6",
+      "accentColor": "#FACC15"
+    },
+    "stick_bug": {
+      "kind": "stick_bug",
+      "name": "Амулет Жука-палочника",
+      "shortName": "Жук-палочник",
+      "description": "Ранг зависит от лучшего урона в испытании Жука-палочника: усиливает атаку, красную и синюю пыльцу.",
+      "color": "#65A30D",
+      "accentColor": "#BEF264"
+    },
+    "cog": {
+      "kind": "cog",
+      "name": "Шестерёночный амулет (Cog)",
+      "shortName": "Шестерёночный",
+      "description": "Куётся за мёд и Шестерёнки по итогам Робо-Челленджа (раунды 3 → 5 → 8 → 12 → 15). Усиливает криты, атаку и белую/цветную пыльцу.",
+      "color": "#0EA5E9",
+      "accentColor": "#38BDF8"
+    },
+    "ant": {
+      "kind": "ant",
+      "name": "Муравьиный амулет (Ant)",
+      "shortName": "Муравьиный",
+      "description": "Куётся по лучшему счёту в Испытании муравьёв (50 → 150 → 350 → 700 → 1200). Даёт крит-силу, скорость и пыльцу.",
+      "color": "#DC2626",
+      "accentColor": "#FCA5A5"
+    },
+    "shell": {
+      "kind": "shell",
+      "name": "Панцирный амулет босса",
+      "shortName": "Панцирный",
+      "description": "Выпадает за победы над боссами пасеки (Улитка, Краб, Голем, Мондо, Командир). Даёт броню, вместимость и конвертацию.",
+      "color": "#10B981",
+      "accentColor": "#A3E635"
+    }
+  },
+  "AMULET_KINDS": [
+    "star",
+    "moon",
+    "king_beetle",
+    "shell",
+    "stick_bug",
+    "cog",
+    "ant"
+  ],
+  "STAR_AMULET_TIERS": [
+    {
+      "tier": 1,
+      "name": "Бронзовый звёздный амулет",
+      "requiredGiftedSpecies": 3,
+      "honeyCost": 1200,
+      "color": "#D97706",
+      "baseBonuses": {
+        "capacityBonus": 0.15,
+        "pollenBonus": 0.08,
+        "convertBonus": 0.15,
+        "critChanceBonus": 0.02
+      }
+    },
+    {
+      "tier": 2,
+      "name": "Серебряный звёздный амулет",
+      "requiredGiftedSpecies": 6,
+      "honeyCost": 6000,
+      "color": "#94A3B8",
+      "baseBonuses": {
+        "capacityBonus": 0.3,
+        "pollenBonus": 0.14,
+        "convertBonus": 0.25,
+        "critChanceBonus": 0.03,
+        "instantConvertRatio": 0.03
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Золотой звёздный амулет",
+      "requiredGiftedSpecies": 10,
+      "honeyCost": 25000,
+      "color": "#FACC15",
+      "baseBonuses": {
+        "capacityBonus": 0.5,
+        "pollenBonus": 0.22,
+        "convertBonus": 0.4,
+        "critChanceBonus": 0.05,
+        "instantConvertRatio": 0.05,
+        "whitePollenBonus": 0.15,
+        "bluePollenBonus": 0.15,
+        "redPollenBonus": 0.15
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Бриллиантовый звёздный амулет",
+      "requiredGiftedSpecies": 14,
+      "honeyCost": 85000,
+      "color": "#38BDF8",
+      "baseBonuses": {
+        "capacityBonus": 0.75,
+        "pollenBonus": 0.32,
+        "convertBonus": 0.6,
+        "critChanceBonus": 0.07,
+        "instantConvertRatio": 0.08,
+        "whitePollenBonus": 0.25,
+        "bluePollenBonus": 0.25,
+        "redPollenBonus": 0.25
+      }
+    },
+    {
+      "tier": 5,
+      "name": "Высший звёздный амулет",
+      "requiredGiftedSpecies": 20,
+      "honeyCost": 250000,
+      "color": "#E879F9",
+      "baseBonuses": {
+        "capacityBonus": 1.1,
+        "pollenBonus": 0.45,
+        "convertBonus": 0.85,
+        "critChanceBonus": 0.1,
+        "critPowerBonus": 0.35,
+        "instantConvertRatio": 0.12,
+        "whitePollenBonus": 0.35,
+        "bluePollenBonus": 0.35,
+        "redPollenBonus": 0.35
+      }
+    }
+  ],
+  "MOON_AMULET_CHARM_COST": 5,
+  "MOON_AMULET_MAX_SCALE_ROLLS": 10,
+  "KING_BEETLE_AMULET_TIERS": [
+    {
+      "tier": 1,
+      "name": "Амулет жука (Бронза)",
+      "requiredKills": 1,
+      "honeyCost": 1000,
+      "color": "#3B82F6",
+      "baseBonuses": {
+        "attackBonus": 0.12,
+        "convertBonus": 0.12,
+        "defenseBonus": 0.05
+      }
+    },
+    {
+      "tier": 2,
+      "name": "Амулет жука (Серебро)",
+      "requiredKills": 3,
+      "honeyCost": 4500,
+      "color": "#60A5FA",
+      "baseBonuses": {
+        "attackBonus": 0.2,
+        "convertBonus": 0.22,
+        "defenseBonus": 0.08,
+        "pollenBonus": 0.08
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Амулет жука (Золото)",
+      "requiredKills": 6,
+      "honeyCost": 16000,
+      "color": "#FACC15",
+      "baseBonuses": {
+        "attackBonus": 0.3,
+        "convertBonus": 0.32,
+        "defenseBonus": 0.11,
+        "pollenBonus": 0.14
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Королевский амулет жука",
+      "requiredKills": 10,
+      "honeyCost": 42000,
+      "color": "#A855F7",
+      "baseBonuses": {
+        "attackBonus": 0.42,
+        "convertBonus": 0.45,
+        "defenseBonus": 0.14,
+        "pollenBonus": 0.22
+      }
+    }
+  ],
+  "STICK_BUG_AMULET_TIERS": [
+    {
+      "tier": 1,
+      "name": "Бронзовый амулет Палочника",
+      "requiredBestDamage": 1500,
+      "honeyCost": 800,
+      "color": "#84CC16",
+      "baseBonuses": {
+        "convertBonus": 0.15,
+        "attackBonus": 0.1,
+        "redPollenBonus": 0.1,
+        "bluePollenBonus": 0.1
+      }
+    },
+    {
+      "tier": 2,
+      "name": "Серебряный амулет Палочника",
+      "requiredBestDamage": 3000,
+      "honeyCost": 3500,
+      "color": "#65A30D",
+      "baseBonuses": {
+        "convertBonus": 0.25,
+        "attackBonus": 0.18,
+        "redPollenBonus": 0.18,
+        "bluePollenBonus": 0.18,
+        "defenseBonus": 0.06
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Золотой амулет Палочника",
+      "requiredBestDamage": 6500,
+      "honeyCost": 14000,
+      "color": "#EAB308",
+      "baseBonuses": {
+        "convertBonus": 0.4,
+        "attackBonus": 0.28,
+        "redPollenBonus": 0.28,
+        "bluePollenBonus": 0.28,
+        "defenseBonus": 0.1,
+        "critChanceBonus": 0.04
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Алмазный амулет Палочника",
+      "requiredBestDamage": 12000,
+      "honeyCost": 45000,
+      "color": "#22D3EE",
+      "baseBonuses": {
+        "convertBonus": 0.6,
+        "attackBonus": 0.42,
+        "redPollenBonus": 0.38,
+        "bluePollenBonus": 0.38,
+        "defenseBonus": 0.14,
+        "critChanceBonus": 0.07,
+        "instantConvertRatio": 0.05
+      }
+    }
+  ],
+  "COG_AMULET_TIERS": [
+    {
+      "tier": 1,
+      "name": "Бронзовый шестерёночный амулет",
+      "requiredBestRound": 3,
+      "honeyCost": 4000,
+      "cogCost": 15,
+      "color": "#D97706",
+      "baseBonuses": {
+        "pollenBonus": 0.08,
+        "attackBonus": 0.1,
+        "critChanceBonus": 0.02,
+        "capacityBonus": 0.12
+      }
+    },
+    {
+      "tier": 2,
+      "name": "Серебряный шестерёночный амулет",
+      "requiredBestRound": 5,
+      "honeyCost": 16000,
+      "cogCost": 35,
+      "color": "#94A3B8",
+      "baseBonuses": {
+        "pollenBonus": 0.14,
+        "attackBonus": 0.18,
+        "critChanceBonus": 0.04,
+        "critPowerBonus": 0.2,
+        "capacityBonus": 0.22,
+        "whitePollenBonus": 0.12
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Золотой шестерёночный амулет",
+      "requiredBestRound": 8,
+      "honeyCost": 55000,
+      "cogCost": 70,
+      "color": "#FACC15",
+      "baseBonuses": {
+        "pollenBonus": 0.22,
+        "attackBonus": 0.28,
+        "critChanceBonus": 0.06,
+        "critPowerBonus": 0.35,
+        "capacityBonus": 0.35,
+        "whitePollenBonus": 0.2,
+        "bluePollenBonus": 0.15,
+        "redPollenBonus": 0.15
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Бриллиантовый шестерёночный амулет",
+      "requiredBestRound": 12,
+      "honeyCost": 160000,
+      "cogCost": 130,
+      "color": "#38BDF8",
+      "baseBonuses": {
+        "pollenBonus": 0.32,
+        "attackBonus": 0.4,
+        "critChanceBonus": 0.08,
+        "critPowerBonus": 0.5,
+        "capacityBonus": 0.5,
+        "instantConvertRatio": 0.05,
+        "whitePollenBonus": 0.28,
+        "bluePollenBonus": 0.24,
+        "redPollenBonus": 0.24
+      }
+    },
+    {
+      "tier": 5,
+      "name": "Высший шестерёночный амулет",
+      "requiredBestRound": 15,
+      "honeyCost": 420000,
+      "cogCost": 220,
+      "color": "#A855F7",
+      "baseBonuses": {
+        "pollenBonus": 0.45,
+        "attackBonus": 0.55,
+        "critChanceBonus": 0.11,
+        "critPowerBonus": 0.7,
+        "capacityBonus": 0.72,
+        "instantConvertRatio": 0.09,
+        "whitePollenBonus": 0.38,
+        "bluePollenBonus": 0.34,
+        "redPollenBonus": 0.34
+      }
+    }
+  ],
+  "ANT_AMULET_TIERS": [
+    {
+      "tier": 1,
+      "name": "Бронзовый муравьиный амулет",
+      "requiredBestScore": 50,
+      "honeyCost": 1200,
+      "color": "#D97706",
+      "baseBonuses": {
+        "critPowerBonus": 0.15,
+        "speedBonus": 0.06,
+        "attackBonus": 0.08,
+        "pollenBonus": 0.06
+      }
+    },
+    {
+      "tier": 2,
+      "name": "Серебряный муравьиный амулет",
+      "requiredBestScore": 150,
+      "honeyCost": 4500,
+      "color": "#94A3B8",
+      "baseBonuses": {
+        "critPowerBonus": 0.28,
+        "critChanceBonus": 0.02,
+        "speedBonus": 0.1,
+        "attackBonus": 0.14,
+        "pollenBonus": 0.1,
+        "whitePollenBonus": 0.1
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Золотой муравьиный амулет",
+      "requiredBestScore": 350,
+      "honeyCost": 16000,
+      "color": "#FACC15",
+      "baseBonuses": {
+        "critPowerBonus": 0.42,
+        "critChanceBonus": 0.04,
+        "speedBonus": 0.14,
+        "attackBonus": 0.22,
+        "pollenBonus": 0.16,
+        "whitePollenBonus": 0.18,
+        "redPollenBonus": 0.16
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Алмазный муравьиный амулет",
+      "requiredBestScore": 700,
+      "honeyCost": 50000,
+      "color": "#38BDF8",
+      "baseBonuses": {
+        "critPowerBonus": 0.6,
+        "critChanceBonus": 0.06,
+        "speedBonus": 0.18,
+        "attackBonus": 0.32,
+        "pollenBonus": 0.24,
+        "whitePollenBonus": 0.26,
+        "redPollenBonus": 0.24,
+        "bluePollenBonus": 0.18
+      }
+    },
+    {
+      "tier": 5,
+      "name": "Высший муравьиный амулет",
+      "requiredBestScore": 1200,
+      "honeyCost": 140000,
+      "color": "#EF4444",
+      "baseBonuses": {
+        "critPowerBonus": 0.85,
+        "critChanceBonus": 0.09,
+        "speedBonus": 0.24,
+        "attackBonus": 0.45,
+        "pollenBonus": 0.34,
+        "whitePollenBonus": 0.36,
+        "redPollenBonus": 0.34,
+        "bluePollenBonus": 0.26,
+        "convertBonus": 0.25
+      }
+    }
+  ],
+  "SHELL_AMULET_TIERS": [
+    {
+      "tier": 1,
+      "name": "Бронзовый панцирный амулет",
+      "color": "#D97706",
+      "baseBonuses": {
+        "defenseBonus": 0.05,
+        "capacityBonus": 0.08,
+        "convertBonus": 0.1
+      }
+    },
+    {
+      "tier": 2,
+      "name": "Серебряный панцирный амулет",
+      "color": "#94A3B8",
+      "baseBonuses": {
+        "defenseBonus": 0.08,
+        "capacityBonus": 0.15,
+        "convertBonus": 0.18,
+        "pollenBonus": 0.06
+      }
+    },
+    {
+      "tier": 3,
+      "name": "Золотой панцирный амулет",
+      "color": "#FACC15",
+      "baseBonuses": {
+        "defenseBonus": 0.11,
+        "capacityBonus": 0.24,
+        "convertBonus": 0.28,
+        "pollenBonus": 0.12,
+        "attackBonus": 0.08
+      }
+    },
+    {
+      "tier": 4,
+      "name": "Алмазный панцирный амулет",
+      "color": "#38BDF8",
+      "baseBonuses": {
+        "defenseBonus": 0.14,
+        "capacityBonus": 0.36,
+        "convertBonus": 0.4,
+        "pollenBonus": 0.18,
+        "attackBonus": 0.14,
+        "instantConvertRatio": 0.04
+      }
+    },
+    {
+      "tier": 5,
+      "name": "Высший панцирный амулет",
+      "color": "#10B981",
+      "baseBonuses": {
+        "defenseBonus": 0.18,
+        "capacityBonus": 0.52,
+        "convertBonus": 0.55,
+        "pollenBonus": 0.26,
+        "attackBonus": 0.22,
+        "instantConvertRatio": 0.07
+      }
+    }
+  ]
+}

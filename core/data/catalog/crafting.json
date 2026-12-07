@@ -1,0 +1,151 @@
+{
+  "BLENDER_RECIPES": [
+    {
+      "id": "craft_oil",
+      "outputItemId": "oil",
+      "outputCount": 1,
+      "honeyCost": 400,
+      "durationSec": 18,
+      "ingredients": {
+        "sunflower_seed": 5,
+        "royal_jelly": 1
+      },
+      "description": "+20% скорости и +15% сбора на 2 мин, либо ингредиент для снаряжения."
+    },
+    {
+      "id": "craft_enzymes",
+      "outputItemId": "enzymes",
+      "outputCount": 1,
+      "honeyCost": 400,
+      "durationSec": 18,
+      "ingredients": {
+        "pineapple": 5,
+        "royal_jelly": 1
+      },
+      "description": "+25% конвертации и +15% сбора на 2 мин."
+    },
+    {
+      "id": "craft_red_extract",
+      "outputItemId": "red_extract",
+      "outputCount": 1,
+      "honeyCost": 450,
+      "durationSec": 20,
+      "ingredients": {
+        "strawberry": 5,
+        "royal_jelly": 1
+      },
+      "description": "+35% красной пыльцы на 2 мин."
+    },
+    {
+      "id": "craft_blue_extract",
+      "outputItemId": "blue_extract",
+      "outputCount": 1,
+      "honeyCost": 450,
+      "durationSec": 20,
+      "ingredients": {
+        "blueberry": 5,
+        "royal_jelly": 1
+      },
+      "description": "+35% синей пыльцы на 2 мин."
+    },
+    {
+      "id": "craft_glue",
+      "outputItemId": "glue",
+      "outputCount": 1,
+      "honeyCost": 600,
+      "durationSec": 24,
+      "ingredients": {
+        "gumdrops": 5,
+        "royal_jelly": 1
+      },
+      "description": "+30% белой пыльцы и +15% сбора на 2 мин."
+    },
+    {
+      "id": "craft_glitter",
+      "outputItemId": "glitter",
+      "outputCount": 1,
+      "honeyCost": 1200,
+      "durationSec": 30,
+      "ingredients": {
+        "moon_charm": 2,
+        "magic_bean": 1
+      },
+      "description": "Усиливает текущее поле на ×2 пыльцы (Бустер поля)."
+    },
+    {
+      "id": "craft_tropical_drink",
+      "outputItemId": "tropical_drink",
+      "outputCount": 1,
+      "honeyCost": 1500,
+      "durationSec": 35,
+      "ingredients": {
+        "oil": 1,
+        "enzymes": 1,
+        "pineapple": 3
+      },
+      "description": "+40% белой пыльцы и +8% шанса крит-сбора на 2 мин."
+    },
+    {
+      "id": "craft_micro_converter",
+      "outputItemId": "micro_converter",
+      "outputCount": 1,
+      "honeyCost": 650,
+      "durationSec": 15,
+      "ingredients": {
+        "moon_charm": 2,
+        "sunflower_seed": 2
+      },
+      "description": "Мгновенно превращает весь рюкзак пыльцы в мёд прямо в поле."
+    },
+    {
+      "id": "craft_moon_charm",
+      "outputItemId": "moon_charm",
+      "outputCount": 2,
+      "honeyCost": 500,
+      "durationSec": 14,
+      "ingredients": {
+        "pineapple": 2,
+        "gumdrops": 2
+      },
+      "description": "Лунные талисманы для блёсток и микро-конвертеров."
+    },
+    {
+      "id": "craft_smooth_dice",
+      "outputItemId": "smooth_dice",
+      "outputCount": 1,
+      "honeyCost": 2200,
+      "durationSec": 32,
+      "ingredients": {
+        "field_dice": 2
+      },
+      "description": "Усиливает сразу 2 случайных открытых поля на ×2.5 пыльцы!"
+    },
+    {
+      "id": "craft_loaded_dice",
+      "outputItemId": "loaded_dice",
+      "outputCount": 1,
+      "honeyCost": 5500,
+      "durationSec": 45,
+      "ingredients": {
+        "smooth_dice": 2,
+        "glue": 1
+      },
+      "description": "Усиливает текущее или старшее открытое поле на ×3.0 пыльцы!"
+    },
+    {
+      "id": "craft_super_smoothie",
+      "outputItemId": "super_smoothie",
+      "outputCount": 1,
+      "honeyCost": 12000,
+      "durationSec": 75,
+      "ingredients": {
+        "red_extract": 1,
+        "blue_extract": 1,
+        "enzymes": 1,
+        "oil": 1,
+        "tropical_drink": 1
+      },
+      "description": "Супер-смузи: мощнейший эликсир (+35% пыльцы, +40% конверт., +10% крит, +15% бег)."
+    }
+  ]
+}

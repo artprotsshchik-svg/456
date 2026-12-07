@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+    "core",
+    "game",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+rand = "0.10.4"
+rand_chacha = "0.10.0"
+bevy = { version = "=0.20.1", features = ["wav"] }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+

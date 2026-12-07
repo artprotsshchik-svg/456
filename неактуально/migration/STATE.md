@@ -1,0 +1,548 @@
+# STATE.md — Текущий статус миграции «Рой и Мёд»
+
+## Сделано
+- `SCAFFOLD` : создан Cargo workspace (`Cargo.toml`, `core/Cargo.toml`, `core/src/lib.rs`) с закреплёнными версиями зависимостей (`serde 1.0.229`, `serde_json 1.0.154`, `thiserror 2.0.21`, `rand 0.10.4`, `rand_chacha 0.10.0`) и smoke-тестом `workspace_scaffold_smoke`.
+- `CAT-EXPORT`: создан скрипт выгрузки каталогов `scripts/export_catalogs.ts` и сгенерированы 15 JSON-файлов каталогов + `manifest.json` в `core/data/catalog/` (227 093 байта данных, включая `ROAD_SEGMENTS` из `src/game/render/world.ts`). Проверено в Node/`tsx`, без `cargo`.
+- `CORE-RANDOM` : портирован `src/game/random.ts` в `core/src/random.rs` и реэкспортирован в `core/src/lib.rs`; перенесён тест L2797 (`hash2d_is_deterministic_and_bounded_in_0_1`) + добавлен `hash2d_matches_ts_bit_exact_vectors`.
+- `CORE-ERRORS` : добавлены `core/src/error.rs` (`CoreError`, `CoreResult`) и `core/src/math.rs` (`js_round` с точной семантикой `Math.round` из ECMAScript) + юнит-тесты; реэкспортированы в `core/src/lib.rs`.
+- `TYPES-1`, `TYPES-2`, `TYPES-3` : выполнен полный перенос `src/game/types.ts` (L1–1696) в `core/src/types/{mod.rs, part1.rs, part2.rs, part3.rs}` с реэкспортом `pub mod types;` в `core/src/lib.rs` и юнит-тестами сериализации enum-ключей и untagged union-типов.
+- `CAT-RUST` : реализован модуль `core/src/catalog/{mod.rs, models.rs, loader.rs}` (`GameCatalog::load_embedded()`, `global_catalog()` на `OnceLock`, все 15 JSON-каталогов из `core/data/catalog/*.json` и производные индексы `*_by_id` + `regular_bee_species_list`/`event_bee_species_list`), портированы 2 чистые функции каталогов (`get_sticker_ticket_price`, `get_sticker_def_ticket_price`, `get_moon_amulet_honey_cost`), и перенесены привязанные тесты из `logic.test.ts` в `#[cfg(test)]`.
+- `SYS-REALTIME` : портирован `src/game/systems/realtime.ts` в `core/src/systems/realtime.rs` (подключён `pub mod systems;` в `core/src/lib.rs`) с тестами из `logic.test.ts` L1008–1014.
+- `SYS-FORMAT` : портирован `src/game/systems/format.ts` (`format_num`) в `core/src/systems/format.rs` с разделителем разрядов `\u{00a0}` для `ru-RU` и юнит-тестами.
+- `SYS-BUFFS` : портирован `src/game/systems/buffs.ts` в `core/src/systems/buffs.rs` (29 баффов `BUFF_IDS`, индивидуальные таймеры стеков, продление `Inspire` до `inspire_max_duration_sec`) с тестами из `logic.test.ts` L523–534, L3172–3197, L3222–3227.
+- `SYS-WORLD` : портирован `src/game/systems/world.ts` в `core/src/systems/world.rs` (поля, ворота, открытие/просмотр, выбор цвета/особого типа цветка, телепорт, сводка горной карты) с тестами из `logic.test.ts` L593–614, L630–661, L663–679, L2628–2670.
+- `SYS-ITEMS` : портирован `src/game/systems/items.ts` в `core/src/systems/items.rs` (49 ключей `ItemId`, единый инвентарь и синхронизация legacy-контейнеров, покупки за билеты и Спецмагазин, расходники хотбара, 18 буст-предметов `USABLE_BOOST_ITEMS` и `use_boost_item`, 10 слотов хотбара) с тестами из `logic.test.ts` L699–738, L982–1007, L1162, L1327–1375, L1454–1463, L1743, L1760–1786, L1842–1850.
+- `SYS-BADGES` : портирован `src/game/systems/badges.ts` в `core/src/systems/badges.rs` (7 значков, 5 тиров «Кадет -> Грандмастер», получение наград и постоянные бонусы) с тестами из `logic.test.ts` L1666–1713.
+- `SYS-STICKERS` : портирован `src/game/systems/stickers.ts` в `core/src/systems/stickers.rs` (покупка стикеров за билеты, Sticker Stack +0.7% пыльцы за стикер + уникальные бонусы, детерминированный дроп) с тестами из `logic.test.ts` L2167–2205, L3015–3037.
+- `SYS-META` : портирован `src/game/systems/meta.ts` в `core/src/systems/meta.rs` (15 мета-вех, 10 рангов мастерства, индекс коллекции по 6 категориям) с тестами из `logic.test.ts` L2402–2499.
+- `SYS-BEEQUIPS-1`, `SYS-BEEQUIPS-2` : портирован `src/game/systems/beequips.ts` (L1–607) в `core/src/systems/beequips.rs` (масштаб по уровню, генерация 1–5 роллов LCG 1:1, покупка биквипов и 5 восков, совместимость по уровню и цвету, экипировка/снятие, `apply_wax_to_beequip`, множители на пчелу и улей, сводка бонусов, сортировка `sort_beequips`) с тестами из `logic.test.ts` L1551–1664 и L1902–1944.
+- `SYS-BEES-1`, `SYS-BEES-2` : портирован `src/game/systems/bees.ts` (L1–1140) в `core/src/systems/bees.rs` (одарённые бонусы всех 27 видов без стакинга, Tabby Love, сила пчелы, слоты улья 10x10 и перемещение, цены и ролл 5 яиц, ивентовые пчёлы, вылупление из магазина и инвентаря, прокачка XP/угощения/Star Treat, Royal/Star Jelly и авто-желе, swap, Neonberry/Bitterberry мутации, синергии) с тестами из `logic.test.ts` L440–444, L447–490, L492–521, L669–676, L903–964, L1377–1445, L2545–2626, L2700–2724.
+- `SYS-CRAFTING` : портирован `src/game/systems/crafting.ts` (L1–263) в `core/src/systems/crafting.rs` (скорость блендера от одарённых видов, мгновенный крафт и очередь с таймером, ускорение за билеты, сбор готового предмета, алиас `craft_recipe`) с тестами из `logic.test.ts` L1310–1325, L1796–1840 и L3001–3012.
+- `SYS-PLANTERS` : портирован `src/game/systems/planters.ts` (L1–540) в `core/src/systems/planters.rs` (покупка, посадка, рост с бонусом совпадения цвета поля, буст на поле, снятие, сбор с нектаром/дропом, распад нектаров, HUD-записи, оффлайн-прогресс и `compute_offline_summary`) с тестами из `logic.test.ts` L1169–1257, L1259–1308, L2501–2533 и L2939–2985.
+- `SYS-AMULETS-1`, `SYS-AMULETS-2` : портирован `src/game/systems/amulets.ts` (L1–682) в `core/src/systems/amulets.rs` (доступные тиры и ковка/реролл Star, Moon, King Beetle, Stick Bug, Cog, Ant амулетов, суммарные бонусы, форматирование, дроп King Beetle и Shell с боссов и выбор `Equip`/`KeepOld`) с тестами из `logic.test.ts` L2127–2136, L2367–2377 и L2896–2937.
+- `SYS-ROBO-1`, `SYS-ROBO-2` : портирован `src/game/systems/roboChallenge.ts` (L1–865) в `core/src/systems/robo_challenge.rs` (бонусы рана и Digital Bee Drive, Robo Pass, старт и расчёт целей раундов, выбор поля и 3 модулей, учёт пыльцы/мобов, завершение раунда с выдачей Drive, реролл/покупка/пропуск модулей, завершение рана, магазин драйвов, разблокировка и усиление Digital Bee) с тестом из `logic.test.ts` L2017–2165.
+- `SYS-ECONOMY-1` : создана первая часть `core/src/systems/economy.rs` (покупка/экипировка рюкзаков, инструментов, спринклеров, масок, ботинок, поясов и гвардов; активные сеты и `get_equipment_bonuses`, `get_backpack_capacity`, `is_backpack_full`, `is_point_in_tool_zone`, `get_gather_coefficient`, `compute_tool_swing_power`, `get_conversion_multiplier`, `add_direct_honey`, `convert_pollen_amount`) с привязанными тестами из `logic.test.ts` L351–389, L681–697, L822–875, L2672–2698.
+- `SYS-WIND-SHRINE` : портирован `src/game/systems/windShrine.ts` (L1–448) в `core/src/systems/wind_shrine.rs` (инициализация, открытие по пчёлам, кулдаун, титулы благосклонности, шанс приручения Windy Bee, ветры полей и их список для HUD, пожертвования с лутом/стикерами/ветрами и размещением Windy Bee) + юнит-тесты.
+- `SYS-ECONOMY-2` : дополнен `core/src/systems/economy.rs` (суммарная защита/HP, скорость, детализация множителей пыльцы по 3 категориям с капами и soft-cap убывающей доходностью `get_pollen_multiplier_breakdown`, множитель цвета `get_color_pollen_buff_multiplier`, атака роя `get_swarm_attack_multiplier`, шанс и множитель крита `get_crit_stats`) с привязанными тестами из `logic.test.ts` L523–542, L1293–1298, L1891–1896, L3101–3170 и L3203–3221.
+- `SYS-ECONOMY-3` : завершён `core/src/systems/economy.rs` (`get_convert_rate_per_sec`, `get_instant_conversion_ratio`, `get_player_stat_summary`, `add_pollen`, `add_colored_pollen_batch`, `get_tab_badge_counts`) с привязанными тестами из `logic.test.ts` L315–350, L391–413, L828–890 и L2770–2795.
+- `SYS-COMBAT` : портирован `src/game/systems/combat.ts` (L1–188) в `core/src/systems/combat.rs` (`get_progress_power`, `get_mob_level`, `get_boss_dynamic_level`, `get_scaled_mob_stats`, `get_scaled_boss_max_hp`, `get_boss_phase`, `compute_boss_strike_damage`, `compute_lead_aim_target`, `compute_boss_rewards`, `pick_rogue_field`, `apply_boss_defeat_rewards`) с привязанными тестами из `logic.test.ts` L1114–1143, L2828–2844 и L2846–2894.
+- `SYS-EVENTS-1`, `SYS-EVENTS-2` : портирован `src/game/systems/events.ts` (L1–640) в `core/src/systems/events.rs` (ростки Sprouts, Honey Storm, Stick Bug, Meteor Shower, Gumdrop Rain и статус расписания `get_scheduled_events_status`) с привязанными тестами из `logic.test.ts` L1447–1523 и L2208–2284.
+- `SYS-MINIGAMES` : портирован `src/game/systems/minigames.ts` (L1–359) в `core/src/systems/minigames.rs` (Memory Match 3 тиров и Ant Challenge) с привязанными тестами из `logic.test.ts` L2286–2378.
+- `SYS-SAVE-1`, `SYS-SAVE-2` : портирован `src/game/systems/save.ts` (L1–1103) в `core/src/systems/save.rs` (`SAVE_VERSION = 10`, ключи хранилища v3–v10, `create_initial_save_state`, `serialize_save_state`, санитайзеры всех подсистем, `deserialize_save_state` с миграциями v3→v10 и `tunnel_bear -> tunnel_golem`, `import_save_state_from_text`) с привязанными тестами из `logic.test.ts` L744–820, L891–900, L1017–1083, L1144–1156, L1524–1549, L1714–1740, L1897–1901, L1982–2015, L2379–2400, L2534–2543, L2725–2735 и L2756–2768.
+- `CORE-LOGIC-FACADE` : создан фасад `core/src/logic.rs` (`pub use crate::systems::<module>::*;` для всех 20 систем, 1:1 `src/game/logic.ts`) и детерминированный симулятор экономики `core/src/sim.rs` (порт `scripts/sim.ts`: `Mulberry32`, `estimate_tool_area_px2`, `estimate_field_economy`, `run_economy_simulation`) с привязанным интеграционным тестом из `logic.test.ts` L3229–3353; подключено в `core/src/lib.rs`.
+- `SIM-CTX` : создан слой контекста симуляции `core/src/engine/{mod.rs, entities.rs, ctx.rs}` (чистые сущности мира из `src/game/render/types.ts` без Canvas2D/DOM, контракт `EngineRuntimeContext`, очередь событий `SimEvent`/`SimSound`, боевая ссылка `WorldCombatTarget`/`WorldCombatTargetKind`, канонический сбор цветка `harvest_flower_entity`/`mark_flower_harvested_entity` + юнит-тесты); подключено в `core/src/lib.rs`.
+- `SIM-SPRINKLER` : портирован `src/game/engine/SprinklerController.ts` (L1–168) в `core/src/engine/sprinkler.rs` (`SprinklerController`: `clear`, `get_regrow_boost_at`, `place_sprinkler`, `update`) + юнит-тесты; реэкспортирован в `core/src/engine/mod.rs`.
+- `SIM-TOKEN` : портирован `src/game/engine/TokenController.ts` (L1–598) в `core/src/engine/token.rs` (`TokenController`: `clear`, `spawn_near_player`, `update`, `collect_tokens_in_radius`, `activate_token` для всех 19 `AbilityKind` с каноническим сбором цветов, уроном мобам/боссам/робо-мобам и рекурсивным притягиванием для `Tornado`) + юнит-тесты; реэкспортирован в `core/src/engine/mod.rs`.
+- `SIM-SWARM-1`, `SIM-SWARM-2` : портирован `src/game/engine/BeeSwarmController.ts` (L1–1038) и `get_hive_cell_world_position` (`src/game/render/characters.ts` L1393–1412) в `core/src/engine/swarm.rs` (`BeeSwarmController`: `init_from_save`, `sync_bees`, `reset_positions_near`, `update`, выбор цветка с учётом спрэда/цвета/редкости, конвертация у улья, боевые атаки/рывки, статика `Shocked`, сплэш `Bomber`/`Rascal`, синергии `ChainExplosion`/`StormHaste`/`GoldenAlchemy`) + юнит-тесты; реэкспортирован в `core/src/engine/mod.rs`.
+- `SIM-MOBS-1`, `SIM-MOBS-2` : портирован `src/game/engine/MobBossController.ts` (L1–1204) в `core/src/engine/mobs.rs` (`MobBossController`: инициализация мобов, боссов и пула 12 телеграфов, бродячие шипы и пробуждение Vicious Bee, ИИ-состояния `Patrol -> Chase -> Telegraph -> Dash -> Recover`, упреждающее прицеливание и паттерны всех боссов/мобов, урон/нокаут игрока, лут/стикеры/амулеты за убийство мобов и боссов) + юнит-тесты; реэкспортирован в `core/src/engine/mod.rs`.
+- `SIM-EVENTS-1`, `SIM-EVENTS-2`, `SIM-EVENTS-3` : портирован `src/game/engine/WorldEventController.ts` (L1–1652) в `core/src/engine/world_events.rs` (`WorldEventController`, `AntChallengeWorldState`: ростки Sprouts и Magic Bean, Honey Storm и золотые капли, Stick Bug с тотемами-щитами и масштабированием волн, Meteor Shower, Gumdrop Rain, Robo Challenge раунды/мобы/модули, Ant Challenge волны и финиш) + 5 юнит-тестов; реэкспортирован в `core/src/engine/mod.rs`.
+- `SIM-ENGINE-1` .. `SIM-ENGINE-6` : завершён 1:1 порт оркестратора симуляции `src/game/engine.ts` (L1–3347) и констант камеры/чанка `src/game/theme.ts` (L1–12) в `core/src/engine/simulation.rs` (`SimWorldState`, `WorldChunkMeta`/`WorldChunk`, `EngineCtxSlice`, `SwarmSimulationEngine`: генерация/реген чанков и цветов на `hash2d`, движение и коллизии с воротами полей, улей/блендер/шрайн триггеры, взмах инструментом и криты, тик роя/конвертации/баффов/плантаторов, боевой цикл, команды от UI и дедуплицированный `HudSnapshot` + 5 юнит-тестов), проведена ручная аудиторская сверка enum-ключей/сигнатур и выполнен реэкспорт в `core/src/engine/mod.rs`.
+- `GAME-SCAFFOLD` *(не проверено cargo)*: подключён крейт `game/` (`roymed_game`) в `Cargo.toml` (`bevy = { version = "=0.20.1", features = ["wav"] }` + `roymed_core`), созданы `game/Cargo.toml`, `game/src/{lib,main,app}.rs` (`SimEngineResource`, `HudSnapshotState`, `PendingRenderEvents`, наклонная top-down `Camera3d`, ввод клавиатура/мышь/колёсико, минимальный `bevy_ui` HUD поверх `HudSnapshot` и placeholder-сцена мира).
+- `GAME-THEME` *(не проверено cargo)*: портирован `src/game/theme.ts` (L1–323) в `game/src/theme.rs` (константы камеры/сетки, `get_responsive_camera_zoom`, полный `const THEME` в `Color::srgb_u8`/`Color::srgba`, парсер CSS-цветов `parse_theme_color`/`parse_theme_color_or` + 2 юнит-теста).
+- `GAME-AUDIO` *(не проверено cargo)*: портирован `src/game/audio.ts` (L1–320) в `game/src/audio.rs` (процедурный синтезатор WebAudio-осцилляторов в PCM-16 mono 44.1 кГц WAV в памяти при старте, `SoundBank`, `SoundEngineState`, `GameAudioPlugin`, `play_sim_sound` с `PlaybackSettings::DESPAWN.with_speed(...)` + 2 юнит-теста).
+- `GAME-RENDER-TYPES` *(не проверено cargo)*: портирован `src/game/render/types.ts` (L1–436) в `game/src/render/{mod,types}.rs` (маппинг координат `SIM_TO_WORLD = 0.05`, `sim_to_world_xz`/`world_xz_to_sim`, `BillboardSprite`, `sync_billboards_to_camera`, ECS-компоненты визуальных сущностей и VFX-пулов + юнит-тест).
+- `GAME-RENDER-FLOWERS-1`, `GAME-RENDER-FLOWERS-2` *(не проверено cargo)*: создан общий процедурный 3D-строитель вершин с vertex-colors (`game/src/render/mesh_builder.rs`) и полностью портирован `src/game/render/flowers.ts` (L1–1013) в `game/src/render/flowers.rs` (`FlowerRenderPlugin`: все 17 `FlowerStyle`, 7 фаз роста, тиры 0..2, кэширование мешей `FlowerAssetCache`, кольца инструмента/спринклеров/буста поля, гало многослойности, 3 орбитальных искры особых цветов + юнит-тесты).
+- `GAME-RENDER-EFFECTS-1` .. `GAME-RENDER-EFFECTS-3` *(не проверено cargo)*: портирован `src/game/render/effects.ts` (L1–1491 и визуальные пулы `engine.ts` L2495–2738) в `game/src/render/effects.rs` (`EffectsRenderPlugin`: 3D-зоны всех 16 инструментов, 19 `BillboardSprite`-жетонов способностей, телеграфы боссов, полевые шипы, ростки, капли медового шторма, палочник и тотемы, метеоры, гамдропы, стрелка возврата к улью, 6 бабочек, частицы, ударные волны, дуги взмаха, молнии, орбы мёда, 2D-UI проекция всплывающего текста + вспышка экрана, подключено в `app.rs` вместе с `hive_flow_orbs`).
+- `GAME-RENDER-CHARS-1` .. `GAME-RENDER-CHARS-5` *(не проверено cargo)*: портирован `src/game/render/characters.ts` (L1–2543) в `game/src/render/characters.rs` (`CharactersRenderPlugin`: 3D-персонаж со всей экипировкой — 16 инструментов, 10 рюкзаков с живой шкалой цветной пыльцы, 6 масок, сапоги, пояса, наплечники, ауры; 27 видов пчёл роя с крыльями и лучами сбора; 3D-площадка и стена улья до 100 сот с динамическим расширением рядов, мини-пчёлами, мутациями/биквипами; 9 полевых мобов, 7 боссов, 4 Robo-моба, 5 Ant-мобов + полосы HP, `EntityHotspotRegistry` и предвыделенный пул 160 UI-меток в `PostUpdate`), подключено в `app.rs` вместо `PlayerPlaceholderMarker` вместе с `GameUpdateSet` (`Input -> Sim -> Camera -> Render`).
+- `GAME-RENDER-WORLD-1` .. `GAME-RENDER-WORLD-5` *(не проверено cargo)*: портирован `src/game/render/world.ts` (L1–2836) в `game/src/render/world.rs` (`WorldRenderPlugin`: шахматные биомы в макро-чанках `3×3`, живая изгородь по границам мира 10800×10800, булыжные дороги с плитами мощения и детерминированный декор на `hash2d`/`is_clear_decor_spot`; площадь улья `HIVE_PLAZA` с мозаикой и ступенями; подиум и вращающийся кристалл Храма Ветра; все 17 полей с бордюрами, двойными оградами, паутиной Spider, многоуровневым рельефом `mountain_top`, 7 скульптурными `FieldLandmark`, декором углов и табличками; динамические блокировки полей, станция Блендера с вращающимся лезвием/колбой, 6 видов плантаторов и спринклеры + пул из 64 `WorldLabelUiSlot` и перенесённый тест `E1` из `logic.test.ts` L3039), подключено в `app.rs` через `WorldRenderPlugin`.
+- `GAME-UI-1` .. `GAME-UI-4` *(не проверено cargo)*: портирован полный Chunky Game UI на `bevy_ui` (`game/src/ui/{mod,common,hud,screens,swarm,shop,inventory_map_ranks,modals}.rs`): палитра `UiPalette` (`--ui-*`), локальное сохранение/загрузка JSON-сейва на диск + оффлайн-сводка при старте, постоянный HUD с 5 кнопками мастерской/баджами/баффами/босс-баром/контекстными кнопками/хотбаром 1–0, Title/Pause экраны и инспектор мобов/боссов по клику на `EntityInfoHotspot`, полные вкладки Swarm (сетка улья, инспектор пчелы, кормление, желе/авто-желе, биквипы, мутации, яйца, множители), Shop (8 подвкладок включая Robo Challenge), Inventory/Hotbar, Map/Events, Ranks/Badges/Collection и 5 модальных окон (`EggHatch`, `Blender`, `WindShrine`, `AmuletDrop`, `MemoryMatch`). Подключён `GameUiPlugin` в `game/src/{lib,app}.rs`, исправлен 1-based индекс хотбара (`1..=10`) и проброшены UI `SimEvent` (`ShowBanner`, `OpenWindShrine`, `OpenBlender`, `SelectHiveBee`, `BossAmuletDrop`, `PlayerDefeated`).
+
+### Добавленные `pub`-сигнатуры
+- `scripts/export_catalogs.ts`:
+  - `export function exportCatalogs(outDir?: string): { files: Array<{ fileName: string; keys: string[]; bytes: number }>; omittedDerivedKeys: string[]; omittedFunctionKeys: string[] }`
+- `core/src/random.rs` (`roymed_core::random`, реэкспорт в `roymed_core`):
+  - `pub fn hash2d(ix: i32, iy: i32) -> f64`
+- `core/src/error.rs` (`roymed_core::error`, реэкспорт в `roymed_core`):
+  - `pub type CoreResult<T> = std::result::Result<T, CoreError>`
+  - `pub enum CoreError { CatalogDeserialize { file: &'static str, source: serde_json::Error }, Json(serde_json::Error), UnknownId { kind: &'static str, id: String }, InvalidInput(String), InvalidState(String), UnsupportedSaveVersion(u32) }`
+- `core/src/math.rs` (`roymed_core::math`, реэкспорт в `roymed_core`):
+  - `pub fn js_round(x: f64) -> f64`
+- `core/src/types/part1.rs` (`roymed_core::types::part1`, реэкспорт в `roymed_core::types`):
+  - `GamePhase`, `BeeSpeciesId`, `BeeColor`, `EggRarityTier`, `RarityTier`, `AbilityKind`, `BeeSpecies`, `BeeMutationKind`, `BeeMutation`, `OwnedBee`, `EggId`, `EggDef`, `ItemCountCost`, `EventBeeOfferDef`, `EggHatchResult`, `BackpackId`, `BackpackDef`, `ToolId`, `ToolZoneShape`, `ToolDef`, `PollenColor`, `PollenByColor`, `PollenMultiplierCategoryId`, `PollenMultiplierPart`, `PollenMultiplierCategorySummary`, `PollenMultiplierBreakdown`, `FieldId`, `FlowerStyle`, `FlowerSpecialType`, `DominantColor`, `GateSide`, `FieldLandmark`, `FieldDef`, `SynergyId`, `SynergyDef`, `BuffId`, `BuffStackState`, `ActiveBuffs`, `BuffHudEntry`, `MobKind`, `BossKind`, `SprinklerId`, `SprinklerDef`, `PlacedSprinkler`, `ConsumableItemId`, `HotbarItemId`, `HotbarAssignableId`, `HotbarItemDef`, `MountainZoneTierDef`, `MobLootEntry`, `EntityAttackStyle`, `MobDef`, `BossSpawnMode`, `BossDef`, `GameStats`
+- `core/src/types/part2.rs` (`roymed_core::types::part2`, реэкспорт в `roymed_core::types`):
+  - `MaskId`, `BootsId`, `BeltId`, `GuardId`, `EquipmentSetId`, `EquipmentBonuses`, `PartialEquipmentBonuses`, `MaskDef`, `BootsDef`, `BeltDef`, `GuardDef`, `EquipmentSetDef`, `PlayerStatSummary`, `ItemId`, `ItemCategory`, `ItemDef`, `GiftedBonuses`, `PlanterId`, `PlanterDef`, `PlanterSaveEntry`, `NectarKind`, `NectarDef`, `NectarHudEntry`, `BlenderRecipeId`, `BlenderRecipeDef`, `BlenderJob`, `NectarLevelsSave`, `SproutTierId`, `SproutTierDef`, `SpecialShopItemDef`, `MemoryMatchTierId`, `MemoryMatchCurrency`, `MemoryMatchRewardItemId`, `MemoryMatchRewardDef`, `MemoryMatchTierDef`, `MemoryMatchCard`, `AntMobVariantKind`, `AntMobVariantDef`, `ScheduledWorldEventId`, `ScheduledEventStatus`, `WorldEventsSaveState`, `BeequipId`, `WaxItemId`, `BeequipDef`, `WaxShopOfferDef`, `BadgeId`, `BadgeTierBonus`, `BadgeTierDef`, `BadgeDef`, `BeequipStatKey`, `BeequipStatRoll`, `BeequipSaveEntry`, `AmuletKind`, `AmuletBonuses`, `PartialAmuletBonuses`, `EquippedAmuletEntry`, `AmuletSaveState`, `StarAmuletTierDef`, `StickBugAmuletTierDef`
+- `core/src/types/part3.rs` (`roymed_core::types::part3`, реэкспорт в `roymed_core::types`):
+  - `KingBeetleAmuletTierDef`, `CogAmuletTierDef`, `AntAmuletTierDef`, `ShellAmuletTierDef`, `BossAmuletDropOffer`, `DriveItemId`, `RoboUpgradeId`, `RoboUpgradeBonuses`, `RoboUpgradeDef`, `RoboMobKind`, `RoboMobDef`, `RoboRunPhase`, `RoboRunState`, `DigitalBeeEnhancements`, `RoboChallengeSaveState`, `StickerId`, `StickerRarity`, `StickerStackBonus`, `StickerDef`, `StickerSaveState`, `AchievementSaveState`, `FieldWindEntry`, `WindShrineGrantedWind`, `WindShrineDonationLog`, `WindShrineSaveState`, `ShrineOfferingDef`, `GameSaveState`, `TabBadgeCounts`, `BannerMessage`, `WorldPoint`, `HudBossBar`, `HudRogueKind`, `HudRogueHint`, `HudActiveSprout`, `HudStickBugChallenge`, `HudRoboChallenge`, `HudNearWindShrine`, `HudNearReadyPlanter`, `HudActiveFieldWind`, `HudCurrentFieldWind`, `HudAntChallenge`, `HudDebugStats`, `HudSnapshot`, `MasteryBonuses`, `MasteryRankDef`, `MetaMilestoneId`, `MetaMilestoneDef`, `MetaMilestoneView`, `MasteryRankSummary`, `CollectionProgressSummary`, `OfflineSummary`, `AutoJellyPreset`, `AutoJellyTarget`, `AutoJellyFailReason`, `AutoJellyResult`, `EntityInspectKind`, `EntityInfoInspect`
+- `core/src/catalog/{models.rs, loader.rs}` (`roymed_core::catalog`, реэкспорт `GameCatalog`, `global_catalog` в `roymed_core`):
+  - Модели каталогов: `TreatPackDef`, `HivePlazaDef`, `BlenderStationPosDef`, `PollenColorMeta`, `BuffMeta`, `FieldMobSpawnDef`, `BeeMutationMeta`, `JellyKind`, `JellyTransformConfig`, `BeequipRollDef`, `AmuletCatalogMeta`, `DigitalBeeUnlockRequirement`, `RoboDriveOfferDef`, `WindShrinePosDef`, `WindShrineFavorTitleDef`, `WindShrineSpiritQuotes`, `RoadSegment`, `ConstantsCatalog`, `BeesCatalog`, `EquipmentCatalog`, `WorldCatalog`, `EntitiesCatalog`, `PlantersCatalog`, `EventsCatalog`, `BeequipsCatalog`, `BadgesCatalog`, `AmuletsCatalog`, `RoboCatalog`, `StickersCatalog`, `WindShrineCatalog`, `RoadSegmentsCatalog`, `MetaCatalog`
+  - `pub struct GameCatalog` (`pub fn load_embedded() -> CoreResult<Self>`, `pub fn bee_species_by_id(&self, id: BeeSpeciesId) -> CoreResult<&BeeSpecies>`, `pub fn field(&self, id: FieldId) -> CoreResult<&FieldDef>`, `pub fn sticker(&self, id: StickerId) -> CoreResult<&StickerDef>`)
+  - `pub fn global_catalog() -> CoreResult<&'static GameCatalog>`
+  - `pub fn get_sticker_def_ticket_price(catalog: &GameCatalog, sticker: &StickerDef) -> f64`
+  - `pub fn get_sticker_ticket_price(catalog: &GameCatalog, sticker_id: StickerId) -> f64`
+  - `pub fn get_moon_amulet_honey_cost(current_rolls: f64) -> f64`
+- `core/src/systems/realtime.rs` (`roymed_core::systems::realtime`):
+  - `pub const DEFAULT_MAX_OFFLINE_SEC: f64 = 12.0 * 3600.0`
+  - `pub fn clamp_now_ms(now_ms: Option<f64>, fallback_ms: u64) -> u64`
+  - `pub fn get_elapsed_seconds(last_timestamp_ms: Option<u64>, now_ms: u64) -> f64`
+  - `pub fn get_remaining_seconds(last_timestamp_ms: Option<u64>, cooldown_sec: f64, now_ms: u64) -> f64`
+  - `pub fn is_cooldown_ready(last_timestamp_ms: Option<u64>, cooldown_sec: f64, now_ms: u64) -> bool`
+  - `pub fn compute_offline_elapsed_seconds(last_saved_at_ms: Option<u64>, now_ms: u64, max_offline_sec: f64) -> f64`
+- `core/src/systems/format.rs` (`roymed_core::systems::format`):
+  - `pub fn format_num(n: f64) -> String`
+- `core/src/systems/buffs.rs` (`roymed_core::systems::buffs`):
+  - `pub const BUFF_IDS: [BuffId; 29]`
+  - `pub fn create_initial_active_buffs(catalog: &GameCatalog) -> ActiveBuffs`
+  - `pub fn apply_buff_stack(catalog: &GameCatalog, buffs: &ActiveBuffs, id: BuffId, now_sec: f64, duration_sec: Option<f64>) -> ActiveBuffs`
+  - `pub fn get_active_buff_stacks(buffs: Option<&ActiveBuffs>, id: BuffId, now_sec: f64) -> u32`
+  - `pub fn get_buff_hud_entries(catalog: &GameCatalog, buffs: &ActiveBuffs, now_sec: f64) -> Vec<BuffHudEntry>`
+- `core/src/systems/world.rs` (`roymed_core::systems::world`):
+  - `pub struct DiscoverFieldResult`, `pub enum TeleportFailReason`, `pub struct CanTeleportToFieldResult<'a>`, `pub struct MountainZoneFieldEntry<'a>`, `pub struct MountainZoneTierSummary<'a>`
+  - `pub fn get_field<'a>(catalog: &'a GameCatalog, field_id: FieldId) -> CoreResult<&'a FieldDef>`
+  - `pub fn get_current_field<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> CoreResult<&'a FieldDef>`
+  - `pub fn get_field_at<'a>(catalog: &'a GameCatalog, wx: f64, wy: f64) -> Option<&'a FieldDef>`
+  - `pub fn get_nearest_field<'a>(catalog: &'a GameCatalog, wx: f64, wy: f64) -> CoreResult<&'a FieldDef>`
+  - `pub fn is_field_gate_open(state: &GameSaveState, required_bees: u32) -> bool`
+  - `pub fn is_field_unlocked(state: &GameSaveState, field: &FieldDef) -> bool`
+  - `pub fn get_unlocked_fields<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Vec<&'a FieldDef>`
+  - `pub fn mark_all_unlocked_fields_seen(catalog: &GameCatalog, state: &GameSaveState) -> GameSaveState`
+  - `pub fn discover_field(state: &GameSaveState, field_id: FieldId) -> DiscoverFieldResult`
+  - `pub fn pick_flower_pollen_color(field: &FieldDef, rng_sample: f64) -> PollenColor`
+  - `pub fn sample_flower_special_type(rng_sample: f64, field_golden_mult: f64) -> FlowerSpecialType`
+  - `pub fn can_teleport_to_field<'a>(catalog: &'a GameCatalog, state: &GameSaveState, field_id: FieldId) -> CanTeleportToFieldResult<'a>`
+  - `pub fn get_mountain_zone_summary<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Vec<MountainZoneTierSummary<'a>>`
+- `core/src/systems/items.rs` (`roymed_core::systems::items`):
+  - `pub const USABLE_BOOST_ITEMS: [ItemId; 18]`
+  - `pub struct SyncedInventoryContainers`, `pub struct RawInventoryInput<'a>`, `pub struct InventoryMutationResult`, `pub struct ConsumeHotbarResult`, `pub struct UseBoostOptions`, `pub struct BoostUseResult`
+  - `pub fn item_id_as_str(id: ItemId) -> &'static str`
+  - `pub fn parse_item_id(key: &str) -> Option<ItemId>`
+  - `pub fn hotbar_assignable_to_item_id(id: HotbarAssignableId) -> Option<ItemId>`
+  - `pub fn create_initial_consumable_items() -> BTreeMap<ConsumableItemId, u64>`
+  - `pub fn create_initial_inventory() -> BTreeMap<String, u64>`
+  - `pub fn build_inventory_from_state(catalog: &GameCatalog, state: &GameSaveState) -> BTreeMap<String, u64>`
+  - `pub fn build_inventory_from_raw(catalog: &GameCatalog, input: &RawInventoryInput<'_>) -> BTreeMap<String, u64>`
+  - `pub fn sync_legacy_containers_from_inventory(catalog: &GameCatalog, next_inventory: &BTreeMap<String, u64>) -> SyncedInventoryContainers`
+  - `pub fn get_item_count(catalog: &GameCatalog, state: &GameSaveState, item_id: ItemId) -> u64`
+  - `pub fn get_item_count_by_key(catalog: &GameCatalog, state: &GameSaveState, item_key: &str) -> u64`
+  - `pub fn add_inventory_item(catalog: &GameCatalog, state: &GameSaveState, item_id: ItemId, amount: i64) -> GameSaveState`
+  - `pub fn consume_inventory_item(catalog: &GameCatalog, state: &GameSaveState, item_id: ItemId, amount: i64) -> InventoryMutationResult`
+  - `pub fn buy_consumable_with_tickets(catalog: &GameCatalog, state: &GameSaveState, item_id: ConsumableItemId, amount: i64) -> InventoryMutationResult`
+  - `pub fn buy_special_shop_item(catalog: &GameCatalog, state: &GameSaveState, item_id: ItemId, amount: i64) -> InventoryMutationResult`
+  - `pub fn consume_hotbar_item(catalog: &GameCatalog, state: &GameSaveState, item_id: ConsumableItemId) -> ConsumeHotbarResult`
+  - `pub fn use_boost_item(catalog: &GameCatalog, state: &GameSaveState, item_id: ItemId, options: &UseBoostOptions, rng: &mut impl RngExt) -> BoostUseResult`
+  - `pub fn get_hotbar_slots(catalog: &GameCatalog, state: &GameSaveState) -> Vec<HotbarAssignableId>`
+  - `pub fn assign_hotbar_slot(catalog: &GameCatalog, state: &GameSaveState, slot_index: usize, item_id: HotbarAssignableId) -> InventoryMutationResult`
+  - `pub fn swap_hotbar_slots(catalog: &GameCatalog, state: &GameSaveState, slot_a: usize, slot_b: usize) -> InventoryMutationResult`
+- `core/src/systems/badges.rs` (`roymed_core::systems::badges`):
+  - `pub struct BadgeView<'a>`, `pub enum ClaimBadgeFailReason`, `pub struct ClaimBadgeResult<'a>`, `pub struct BadgeBonuses`
+  - `pub fn make_badge_tier_key(badge_id: BadgeId, tier: u8) -> String`
+  - `pub fn get_badge_metric_value(state: Option<&GameSaveState>, badge_id: BadgeId) -> f64`
+  - `pub fn get_badge_views<'a>(catalog: &'a GameCatalog, state: Option<&GameSaveState>) -> Vec<BadgeView<'a>>`
+  - `pub fn get_claimable_badges_count(catalog: &GameCatalog, state: Option<&GameSaveState>) -> u32`
+  - `pub fn sync_unlocked_badges(catalog: &GameCatalog, state: &GameSaveState) -> GameSaveState`
+  - `pub fn claim_badge_reward<'a>(catalog: &'a GameCatalog, state: &GameSaveState, badge_id: BadgeId) -> ClaimBadgeResult<'a>`
+  - `pub fn get_badge_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> BadgeBonuses`
+- `core/src/systems/stickers.rs` (`roymed_core::systems::stickers`):
+  - `pub const EMPTY_STICKER_BONUSES: StickerStackBonuses`
+  - `pub struct StickerStackBonuses`, `pub enum StackStickerFailReason`, `pub struct StackStickerResult<'a>`, `pub enum BuyStickerFailReason`, `pub struct BuyStickerResult<'a>`, `pub enum StickerDropSource`
+  - `pub fn create_initial_sticker_state() -> StickerSaveState`
+  - `pub fn get_sticker_count(state: Option<&GameSaveState>, sticker_id: StickerId) -> u64`
+  - `pub fn is_sticker_stacked(state: Option<&GameSaveState>, sticker_id: StickerId) -> bool`
+  - `pub fn add_sticker(catalog: &GameCatalog, state: &GameSaveState, sticker_id: StickerId, count: i64) -> GameSaveState`
+  - `pub fn stack_sticker<'a>(catalog: &'a GameCatalog, state: &GameSaveState, sticker_id: StickerId) -> StackStickerResult<'a>`
+  - `pub fn buy_sticker_with_tickets<'a>(catalog: &'a GameCatalog, state: &GameSaveState, sticker_id: StickerId) -> BuyStickerResult<'a>`
+  - `pub fn get_sticker_stack_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> StickerStackBonuses`
+  - `pub fn roll_sticker_drop<'a>(catalog: &'a GameCatalog, source: StickerDropSource, rng_chance: f64, rng_pick: f64) -> Option<&'a StickerDef>`
+- `core/src/systems/meta.rs` (`roymed_core::systems::meta`):
+  - `pub enum ClaimMetaMilestoneFailReason`, `pub struct ClaimMetaMilestoneResult<'a>`
+  - `pub fn make_meta_milestone_key(id: MetaMilestoneId) -> String`
+  - `pub fn get_meta_milestone_views(catalog: &GameCatalog, state: Option<&GameSaveState>) -> CoreResult<Vec<MetaMilestoneView>>`
+  - `pub fn get_claimable_meta_milestones_count(catalog: &GameCatalog, state: Option<&GameSaveState>) -> CoreResult<usize>`
+  - `pub fn claim_meta_milestone<'a>(catalog: &'a GameCatalog, state: &GameSaveState, id: MetaMilestoneId) -> CoreResult<ClaimMetaMilestoneResult<'a>>`
+  - `pub fn get_mastery_rank_summary(catalog: &GameCatalog, state: Option<&GameSaveState>) -> CoreResult<MasteryRankSummary>`
+  - `pub fn get_collection_progress(catalog: &GameCatalog, state: Option<&GameSaveState>) -> CollectionProgressSummary`
+- `core/src/systems/beequips.rs` (`roymed_core::systems::beequips`):
+  - `pub enum BuyBeequipFailReason`, `pub struct BuyBeequipResult`, `pub enum BuyWaxFailReason`, `pub struct BuyWaxResult`, `pub enum BeequipCompatFailReason`, `pub struct BeequipCompatResult`, `pub enum EquipBeequipFailReason`, `pub struct EquipBeequipResult`, `pub struct UnequipBeequipResult`, `pub enum WaxApplyFailReason`, `pub struct WaxApplyResult`, `pub struct BeeBeequipMultipliers`, `pub struct BeequipHiveBonuses`, `pub enum BeequipSortBy`
+  - `pub fn beequip_id_as_str(id: BeequipId) -> &'static str`
+  - `pub fn parse_beequip_id(raw: &str) -> Option<BeequipId>`
+  - `pub fn get_beequip_scale(catalog: &GameCatalog, level: u32) -> f64`
+  - `pub fn generate_beequip_rolls(catalog: &GameCatalog, def: &BeequipDef, rng_seed: f64) -> Vec<BeequipStatRoll>`
+  - `pub fn buy_beequip(catalog: &GameCatalog, state: &GameSaveState, beequip_id: BeequipId, now_ms: u64, rng_override: Option<f64>, rng: &mut impl RngExt) -> BuyBeequipResult`
+  - `pub fn buy_wax_item(catalog: &GameCatalog, state: &GameSaveState, wax_id: WaxItemId, amount: i64) -> BuyWaxResult`
+  - `pub fn can_equip_beequip_on_bee(catalog: &GameCatalog, beequip_id: &str, bee: &OwnedBee) -> BeequipCompatResult`
+  - `pub fn equip_beequip(catalog: &GameCatalog, state: &GameSaveState, beequip_uid: &str, bee_uid: &str) -> EquipBeequipResult`
+  - `pub fn unequip_beequip(state: &GameSaveState, beequip_uid: &str) -> UnequipBeequipResult`
+  - `pub fn apply_wax_to_beequip(catalog: &GameCatalog, state: &GameSaveState, beequip_uid: &str, wax_id: WaxItemId, rng_override: Option<f64>, bonus_rng_override: Option<f64>, rng: &mut impl RngExt) -> WaxApplyResult`
+  - `pub fn get_equipped_beequip_for_bee<'a>(state: Option<&'a GameSaveState>, bee_uid: &str) -> Option<&'a BeequipSaveEntry>`
+  - `pub fn get_bee_beequip_multipliers(catalog: &GameCatalog, state: Option<&GameSaveState>, bee_uid: &str) -> BeeBeequipMultipliers`
+  - `pub fn get_beequip_hive_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> BeequipHiveBonuses`
+  - `pub fn format_beequip_bonus_summary(catalog: &GameCatalog, def: &BeequipDef, level: u32, rolls: Option<&[BeequipStatRoll]>) -> String`
+  - `pub fn get_beequip_power_score(catalog: &GameCatalog, entry: &BeequipSaveEntry) -> f64`
+  - `pub fn sort_beequips(catalog: &GameCatalog, entries: &[BeequipSaveEntry], sort_by: BeequipSortBy) -> Vec<BeequipSaveEntry>`
+- `core/src/systems/bees.rs` (`roymed_core::systems::bees`):
+  - `pub struct BeeMutationSummary`, `pub struct MoveBeeSlotResult`, `pub struct BeeStateMutationResult`, `pub struct RolledEggBee`, `pub enum EventBeePayment`, `pub struct BuyOrPlaceEventBeeOptions<'a>`, `pub enum EventBeeFailReason`, `pub struct BuyOrPlaceEventBeeResult`, `pub enum HatchEggFailReason`, `pub struct HatchEggResult`, `pub struct FeedBeeTreatsResult`, `pub enum JellyTransformFailReason`, `pub struct JellyTransformResult`, `pub enum FeedNeonberryFailReason`, `pub struct FeedNeonberryResult`, `pub enum FeedBitterberryFailReason`, `pub struct FeedBitterberryResult`
+  - `pub fn bee_species_id_as_str(id: BeeSpeciesId) -> &'static str`
+  - `pub fn get_gifted_bonuses(bees: &[OwnedBee]) -> GiftedBonuses`
+  - `pub fn get_tabby_love_multiplier(catalog: &GameCatalog, species_id: BeeSpeciesId, state: Option<&GameSaveState>) -> f64`
+  - `pub fn add_tabby_love_stack(catalog: &GameCatalog, state: &GameSaveState, delta: i64) -> GameSaveState`
+  - `pub fn get_bee_power_multiplier(catalog: &GameCatalog, bee: &OwnedBee, state: Option<&GameSaveState>) -> f64`
+  - `pub fn get_bee_mutation_summary(catalog: &GameCatalog, bee: &OwnedBee) -> Option<BeeMutationSummary>`
+  - `pub fn get_bee_flower_color_multiplier(bee_color: BeeColor, flower_color: PollenColor) -> f64`
+  - `pub fn get_effective_bee_slot(catalog: &GameCatalog, bee: &OwnedBee, fallback_index: usize) -> u32`
+  - `pub fn get_hive_slot_map<'a>(catalog: &GameCatalog, bees: &'a [OwnedBee], total_slots: u32) -> Vec<Option<&'a OwnedBee>>`
+  - `pub fn get_first_empty_hive_slot(catalog: &GameCatalog, bees: &[OwnedBee], hive_slots: u32) -> Option<u32>`
+  - `pub fn move_bee_to_hive_slot(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str, target_slot: i64) -> MoveBeeSlotResult`
+  - `pub fn get_hive_slot_cost(catalog: &GameCatalog, current_slots: u32) -> f64`
+  - `pub fn buy_hive_slot(catalog: &GameCatalog, state: &GameSaveState) -> BeeStateMutationResult`
+  - `pub fn get_egg_price(catalog: &GameCatalog, state: &GameSaveState, egg_id: EggId) -> f64`
+  - `pub fn roll_rarity_from_egg(catalog: &GameCatalog, egg_id: EggId, rng_val: f64) -> EggRarityTier`
+  - `pub fn roll_bee_from_egg(catalog: &GameCatalog, egg_id: EggId, rng_rarity: f64, rng_species: f64, rng_gifted: f64) -> CoreResult<RolledEggBee>`
+  - `pub fn buy_or_place_event_bee(catalog: &GameCatalog, state: &GameSaveState, species_id: BeeSpeciesId, options: &BuyOrPlaceEventBeeOptions<'_>) -> BuyOrPlaceEventBeeResult`
+  - `pub fn buy_and_hatch_egg(catalog: &GameCatalog, state: &GameSaveState, egg_id: EggId, replace_uid: Option<&str>, rng_rarity: Option<f64>, rng_species: Option<f64>, rng_gifted: Option<f64>, now_ms: u64, rng: &mut impl RngExt) -> CoreResult<HatchEggResult>`
+  - `pub fn hatch_inventory_egg(catalog: &GameCatalog, state: &GameSaveState, egg_id: EggId, replace_uid: Option<&str>, rng_rarity: Option<f64>, rng_species: Option<f64>, rng_gifted: Option<f64>, now_ms: u64, rng: &mut impl RngExt) -> CoreResult<HatchEggResult>`
+  - `pub fn get_bee_xp_for_next_level(catalog: &GameCatalog, level: u32) -> f64`
+  - `pub fn get_treats_needed_for_next_level(catalog: &GameCatalog, bee: &OwnedBee) -> u64`
+  - `pub fn buy_treats_pack(catalog: &GameCatalog, state: &GameSaveState, amount: i64, custom_cost: Option<f64>) -> BeeStateMutationResult`
+  - `pub fn buy_star_treat(catalog: &GameCatalog, state: &GameSaveState) -> BeeStateMutationResult`
+  - `pub fn feed_bee_treats(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str, requested_treats: u64) -> FeedBeeTreatsResult`
+  - `pub fn give_bee_star_treat(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str) -> BeeStateMutationResult`
+  - `pub fn transform_bee_with_jelly(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str, jelly_id: JellyKind, rng_rarity: Option<f64>, rng_species: Option<f64>, rng_gifted: Option<f64>, rng: &mut impl RngExt) -> CoreResult<JellyTransformResult>`
+  - `pub fn auto_transform_bee_with_jelly_with_sampler<F: FnMut() -> f64>(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str, jelly_id: JellyKind, target: AutoJellyTarget, max_attempts: u64, rng_fn: F) -> CoreResult<AutoJellyResult>`
+  - `pub fn auto_transform_bee_with_jelly(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str, jelly_id: JellyKind, target: AutoJellyTarget, max_attempts: u64, rng: &mut impl RngExt) -> CoreResult<AutoJellyResult>`
+  - `pub fn swap_hive_bees(state: &GameSaveState, uid_a: &str, uid_b: &str) -> BeeStateMutationResult`
+  - `pub fn feed_neonberry_to_bee(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str) -> FeedNeonberryResult`
+  - `pub fn feed_bitterberry_to_bee(catalog: &GameCatalog, state: &GameSaveState, bee_uid: &str, rng_roll: Option<f64>, rng_kind: Option<f64>, rng_pct: Option<f64>, rng: &mut impl RngExt) -> FeedBitterberryResult`
+  - `pub fn get_active_synergies<'a>(catalog: &'a GameCatalog, bees: &[OwnedBee]) -> Vec<&'a SynergyDef>`
+- `core/src/systems/crafting.rs` (`roymed_core::systems::crafting`):
+  - `pub struct CraftBlenderResult`, `pub enum StartBlenderFailReason`, `pub struct StartBlenderCraftResult`, `pub struct CollectBlenderResult`, `pub struct SpeedUpBlenderResult`
+  - `pub fn get_blender_speed_multiplier(state: &GameSaveState) -> f64`
+  - `pub fn is_blender_ready(job: Option<&BlenderJob>) -> bool`
+  - `pub fn get_blender_speedup_ticket_cost(job: Option<&BlenderJob>, speed_mult: f64) -> f64`
+  - `pub fn can_craft_recipe(catalog: &GameCatalog, state: &GameSaveState, recipe_id: BlenderRecipeId, count: i64) -> bool`
+  - `pub fn craft_blender_recipe(catalog: &GameCatalog, state: &GameSaveState, recipe_id: BlenderRecipeId, count: i64) -> CraftBlenderResult`
+  - `pub fn start_blender_craft(catalog: &GameCatalog, state: &GameSaveState, recipe_id: BlenderRecipeId, count: i64, now_ms: u64) -> StartBlenderCraftResult`
+  - `pub fn craft_recipe(catalog: &GameCatalog, state: &GameSaveState, recipe_id: BlenderRecipeId, count: i64, now_ms: u64) -> StartBlenderCraftResult`
+  - `pub fn advance_blender_queue(state: &GameSaveState, dt_sec: f64) -> GameSaveState`
+  - `pub fn collect_blender_craft(catalog: &GameCatalog, state: &GameSaveState) -> CollectBlenderResult`
+  - `pub fn speed_up_blender_with_tickets(catalog: &GameCatalog, state: &GameSaveState) -> SpeedUpBlenderResult`
+
+- `core/src/systems/planters.rs` (`roymed_core::systems::planters`):
+  - `pub struct NectarBonuses`, `pub struct BuyPlanterResult`, `pub struct PlantPlanterResult`, `pub struct ReclaimPlanterResult`, `pub struct HarvestPlanterResult`
+  - `pub fn planter_id_as_str(id: PlanterId) -> &'static str`
+  - `pub fn parse_planter_id(raw: &str) -> Option<PlanterId>`
+  - `pub fn get_planter_owned_count(catalog: &GameCatalog, state: &GameSaveState, planter_id: PlanterId) -> u64`
+  - `pub fn is_planter_planted(state: &GameSaveState, planter_id: PlanterId) -> bool`
+  - `pub fn buy_planter(catalog: &GameCatalog, state: &GameSaveState, planter_id: PlanterId) -> BuyPlanterResult`
+  - `pub fn plant_planter(catalog: &GameCatalog, state: &GameSaveState, planter_id: PlanterId, field_id: FieldId, now_ms: u64, x: Option<f64>, y: Option<f64>) -> PlantPlanterResult`
+  - `pub fn advance_planters(catalog: &GameCatalog, state: &GameSaveState, dt_sec: f64) -> GameSaveState`
+  - `pub fn boost_planters_on_field(state: &GameSaveState, field_id: FieldId, bonus_sec: f64) -> GameSaveState`
+  - `pub fn is_planter_ready(entry: &PlanterSaveEntry) -> bool`
+  - `pub fn get_planter_field_bonus_mult(catalog: &GameCatalog, state: Option<&GameSaveState>, field_id: FieldId) -> f64`
+  - `pub fn reclaim_planter(catalog: &GameCatalog, state: &GameSaveState, slot: u32) -> ReclaimPlanterResult`
+  - `pub fn harvest_planter(catalog: &GameCatalog, state: &GameSaveState, slot: u32, rng: f64) -> HarvestPlanterResult`
+  - `pub fn decay_nectars(catalog: &GameCatalog, state: &GameSaveState, dt_sec: f64) -> GameSaveState`
+  - `pub fn get_nectar_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> NectarBonuses`
+  - `pub fn get_nectar_hud_entries(catalog: &GameCatalog, state: &GameSaveState) -> Vec<NectarHudEntry>`
+  - `pub fn apply_offline_progress(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> GameSaveState`
+  - `pub fn compute_offline_summary(catalog: &GameCatalog, prev_state: &GameSaveState, next_state: &GameSaveState, now_ms: u64) -> Option<OfflineSummary>`
+
+- `core/src/systems/amulets.rs` (`roymed_core::systems::amulets`):
+  - `pub enum AmuletForgeFailReason`, `pub struct ForgeAmuletResult`, `pub enum BossAmuletDecision`, `pub struct ResolveBossAmuletResult`
+  - `pub fn get_star_amulet_eligible_tier<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Option<&'a StarAmuletTierDef>`
+  - `pub fn get_king_beetle_amulet_eligible_tier<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Option<&'a KingBeetleAmuletTierDef>`
+  - `pub fn get_stick_bug_amulet_eligible_tier<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Option<&'a StickBugAmuletTierDef>`
+  - `pub fn get_cog_amulet_eligible_tier<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Option<&'a CogAmuletTierDef>`
+  - `pub fn get_ant_amulet_eligible_tier<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Option<&'a AntAmuletTierDef>`
+  - `pub fn forge_or_reroll_star_amulet(catalog: &GameCatalog, state: &GameSaveState, rng_bonus: Option<f64>, rng: &mut impl RngExt) -> ForgeAmuletResult`
+  - `pub fn forge_or_reroll_moon_amulet(catalog: &GameCatalog, state: &GameSaveState, rng_color: Option<f64>, rng_perk: Option<f64>, rng: &mut impl RngExt) -> ForgeAmuletResult`
+  - `pub fn forge_or_reroll_king_beetle_amulet(catalog: &GameCatalog, state: &GameSaveState, rng_color: Option<f64>, rng: &mut impl RngExt) -> ForgeAmuletResult`
+  - `pub fn forge_or_reroll_stick_bug_amulet(catalog: &GameCatalog, state: &GameSaveState, rng_perk: Option<f64>, rng: &mut impl RngExt) -> ForgeAmuletResult`
+  - `pub fn forge_or_reroll_cog_amulet(catalog: &GameCatalog, state: &GameSaveState, rng_color: Option<f64>, rng_perk: Option<f64>, rng: &mut impl RngExt) -> ForgeAmuletResult`
+  - `pub fn forge_or_reroll_ant_amulet(catalog: &GameCatalog, state: &GameSaveState, rng_color: Option<f64>, rng_perk: Option<f64>, rng: &mut impl RngExt) -> ForgeAmuletResult`
+  - `pub fn get_amulet_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> AmuletBonuses`
+  - `pub fn format_amulet_bonuses_summary(bonuses: &PartialAmuletBonuses) -> String`
+  - `pub fn roll_boss_amulet_drop(catalog: &GameCatalog, state: &GameSaveState, boss: &BossDef, boss_level: u32, rng_color: Option<f64>, rng_perk: Option<f64>, rng_drop: Option<f64>, rng: &mut impl RngExt) -> Option<BossAmuletDropOffer>`
+  - `pub fn resolve_boss_amulet_drop(state: &GameSaveState, offer: &BossAmuletDropOffer, decision: BossAmuletDecision) -> ResolveBossAmuletResult`
+  - `pub fn get_equipped_amulets_count(catalog: &GameCatalog, state: Option<&GameSaveState>) -> usize`
+  - `pub fn get_amulet_title<'a>(catalog: &'a GameCatalog, kind: AmuletKind) -> &'a str`
+
+- `core/src/systems/robo_challenge.rs` (`roymed_core::systems::robo_challenge`):
+  - `pub const EMPTY_ROBO_BONUSES: RoboRunBonuses`
+  - `pub struct RoboRunBonuses`, `pub struct DigitalDriveBonuses`, `pub struct RoboRoundTargets`, `pub enum RoboPassPayment`, `pub struct ClaimFreeRoboPassResult`, `pub struct BuyRoboPassResult`, `pub struct StartRoboRunResult`, `pub struct RecordRoboMobKillResult`, `pub struct CompleteRoboRoundResult`, `pub struct BuyRoboUpgradeResult`, `pub struct SkipRoboUpgradeResult`, `pub struct RerollRoboUpgradesResult`, `pub struct FinishRoboRunResult`, `pub struct BuyRoboDriveResult`, `pub struct UnlockDigitalBeeResult`, `pub struct EnhanceDigitalBeeResult` (+ `*FailReason` enums)
+  - `pub fn create_initial_robo_challenge_state() -> RoboChallengeSaveState`
+  - `pub fn get_robo_active_run_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> RoboRunBonuses`
+  - `pub fn get_digital_drive_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> DigitalDriveBonuses`
+  - `pub fn get_robo_pass_free_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn claim_free_robo_pass(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> ClaimFreeRoboPassResult`
+  - `pub fn buy_robo_pass(catalog: &GameCatalog, state: &GameSaveState, payment: RoboPassPayment) -> BuyRoboPassResult`
+  - `pub fn compute_robo_round_targets(catalog: &GameCatalog, round: u32, state: &GameSaveState, extra_time_sec: f64) -> RoboRoundTargets`
+  - `pub fn pick_robo_target_field(catalog: &GameCatalog, state: &GameSaveState, rng_override: Option<f64>, avoid_field_id: Option<FieldId>, rng: &mut impl RngExt) -> FieldId`
+  - `pub fn pick_three_robo_upgrades(catalog: &GameCatalog, selected_upgrades: &[RoboUpgradeId], rng1: Option<f64>, rng2: Option<f64>, rng3: Option<f64>, rng: &mut impl RngExt) -> Vec<RoboUpgradeId>`
+  - `pub fn start_robo_challenge_run(catalog: &GameCatalog, state: &GameSaveState, rng_field: Option<f64>, rng: &mut impl RngExt) -> StartRoboRunResult`
+  - `pub fn record_robo_run_pollen(state: &GameSaveState, field_id: Option<FieldId>, pollen_added: f64) -> GameSaveState`
+  - `pub fn record_robo_run_mob_kill(catalog: &GameCatalog, state: &GameSaveState, base_cog_reward: f64) -> RecordRoboMobKillResult`
+  - `pub fn is_robo_round_objective_met(run: Option<&RoboRunState>) -> bool`
+  - `pub fn complete_current_robo_round(catalog: &GameCatalog, state: &GameSaveState, rng1: Option<f64>, rng2: Option<f64>, rng3: Option<f64>, rng: &mut impl RngExt) -> CompleteRoboRoundResult`
+  - `pub fn advance_to_next_robo_round(catalog: &GameCatalog, state: &GameSaveState, rng_field: Option<f64>, rng: &mut impl RngExt) -> GameSaveState`
+  - `pub fn buy_robo_run_upgrade(catalog: &GameCatalog, state: &GameSaveState, upgrade_id: RoboUpgradeId, rng_field: Option<f64>, rng: &mut impl RngExt) -> BuyRoboUpgradeResult`
+  - `pub fn skip_robo_run_upgrade_and_continue(catalog: &GameCatalog, state: &GameSaveState, rng_field: Option<f64>, rng: &mut impl RngExt) -> SkipRoboUpgradeResult`
+  - `pub fn get_robo_reroll_cost(catalog: &GameCatalog, run: Option<&RoboRunState>) -> u64`
+  - `pub fn reroll_robo_run_upgrades(catalog: &GameCatalog, state: &GameSaveState, rng1: Option<f64>, rng2: Option<f64>, rng3: Option<f64>, rng: &mut impl RngExt) -> RerollRoboUpgradesResult`
+  - `pub fn finish_robo_challenge_run(state: &GameSaveState) -> FinishRoboRunResult`
+  - `pub fn buy_robo_drive_offer(catalog: &GameCatalog, state: &GameSaveState, item_id: DriveItemId) -> BuyRoboDriveResult`
+  - `pub fn unlock_or_place_digital_bee(catalog: &GameCatalog, state: &GameSaveState, replace_uid: Option<&str>, now_ms: u64) -> UnlockDigitalBeeResult`
+  - `pub fn enhance_digital_bee_with_drive(catalog: &GameCatalog, state: &GameSaveState, drive_id: DriveItemId) -> EnhanceDigitalBeeResult`
+  - `pub fn get_digital_bee_label(catalog: &GameCatalog) -> &str`
+
+- `core/src/systems/economy.rs` (`roymed_core::systems::economy`, `SYS-ECONOMY-1`):
+  - `pub struct EquipmentBonusesSummary`, `pub struct BuyOrEquipResult`, `pub struct ConvertPollenResult`
+  - `pub fn get_active_equipment_sets<'a>(catalog: &'a GameCatalog, state: Option<&GameSaveState>) -> Vec<&'a EquipmentSetDef>`
+  - `pub fn get_equipment_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> EquipmentBonusesSummary`
+  - `pub fn get_backpack<'a>(catalog: &'a GameCatalog, id: BackpackId) -> CoreResult<&'a BackpackDef>`
+  - `pub fn get_current_backpack<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> CoreResult<&'a BackpackDef>`
+  - `pub fn get_backpack_capacity(catalog: &GameCatalog, state: &GameSaveState, buffs: Option<&ActiveBuffs>, now_sec: f64) -> f64`
+  - `pub fn is_backpack_full(catalog: &GameCatalog, state: &GameSaveState, buffs: Option<&ActiveBuffs>, now_sec: f64) -> bool`
+  - `pub fn buy_or_equip_backpack(catalog: &GameCatalog, state: &GameSaveState, backpack_id: BackpackId) -> BuyOrEquipResult`
+  - `pub fn get_tool<'a>(catalog: &'a GameCatalog, id: ToolId) -> CoreResult<&'a ToolDef>`
+  - `pub fn get_current_tool<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> CoreResult<&'a ToolDef>`
+  - `pub fn buy_or_equip_tool(catalog: &GameCatalog, state: &GameSaveState, tool_id: ToolId) -> BuyOrEquipResult`
+  - `pub fn is_point_in_tool_zone(px: f64, py: f64, look_angle: f64, tool: &ToolDef, fx: f64, fy: f64) -> bool`
+  - `pub fn get_gather_coefficient(catalog: &GameCatalog, state: &GameSaveState) -> f64`
+  - `pub fn compute_tool_swing_power(catalog: &GameCatalog, tool_power: f64, gather_coeff: f64, field_pollen_mult: f64) -> f64`
+  - `pub fn get_sprinkler<'a>(catalog: &'a GameCatalog, id: Option<SprinklerId>) -> Option<&'a SprinklerDef>`
+  - `pub fn get_current_sprinkler<'a>(catalog: &'a GameCatalog, state: &GameSaveState) -> Option<&'a SprinklerDef>`
+  - `pub fn buy_or_equip_sprinkler(catalog: &GameCatalog, state: &GameSaveState, sprinkler_id: SprinklerId) -> BuyOrEquipResult`
+  - `pub fn buy_or_equip_mask(catalog: &GameCatalog, state: &GameSaveState, mask_id: MaskId) -> BuyOrEquipResult`
+  - `pub fn buy_or_equip_boots(catalog: &GameCatalog, state: &GameSaveState, boots_id: BootsId) -> BuyOrEquipResult`
+  - `pub fn buy_or_equip_belt(catalog: &GameCatalog, state: &GameSaveState, belt_id: BeltId) -> BuyOrEquipResult`
+  - `pub fn buy_or_equip_guard(catalog: &GameCatalog, state: &GameSaveState, guard_id: GuardId) -> BuyOrEquipResult`
+  - `pub fn get_conversion_multiplier(catalog: &GameCatalog, state: &GameSaveState, buffs: Option<&ActiveBuffs>, now_sec: f64) -> f64`
+  - `pub fn add_direct_honey(state: &GameSaveState, raw_honey: f64) -> GameSaveState`
+  - `pub fn convert_pollen_amount(catalog: &GameCatalog, state: &GameSaveState, pollen_to_convert: f64, buffs: Option<&ActiveBuffs>, now_sec: f64) -> ConvertPollenResult`
+
+- `core/src/systems/wind_shrine.rs` (`roymed_core::systems::wind_shrine`):
+  - `pub struct WindShrineFavorTitle<'a>`, `pub struct FieldWindBonus`, `pub enum WindShrineDonateFailReason`, `pub struct WindShrineDonateResult<'a>`
+  - `pub fn create_initial_wind_shrine_state() -> WindShrineSaveState`
+  - `pub fn is_wind_shrine_unlocked(catalog: &GameCatalog, state: &GameSaveState) -> bool`
+  - `pub fn get_wind_shrine_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn get_wind_shrine_favor_title<'a>(catalog: &'a GameCatalog, favor: f64) -> WindShrineFavorTitle<'a>`
+  - `pub fn has_windy_bee_unlocked_or_owned(state: &GameSaveState) -> bool`
+  - `pub fn get_windy_taming_chance(catalog: &GameCatalog, state: &GameSaveState) -> f64`
+  - `pub fn get_field_wind_bonus(catalog: &GameCatalog, state: Option<&GameSaveState>, field_id: Option<FieldId>, now_ms: u64) -> FieldWindBonus`
+  - `pub fn get_active_field_winds_list(catalog: &GameCatalog, state: Option<&GameSaveState>, now_ms: u64) -> Vec<HudActiveFieldWind>`
+  - `pub fn donate_to_wind_shrine<'a>(catalog: &'a GameCatalog, state: &GameSaveState, item_id: ItemId, raw_amount: i64, rng_field: Option<f64>, rng_bonus: Option<f64>, rng_wild: Option<f64>, now_ms: u64, rng: &mut impl RngExt) -> WindShrineDonateResult<'a>`
+
+- `core/src/systems/economy.rs` (`SYS-ECONOMY-2`):
+  - `pub struct TotalDefenseAndHp`, `pub struct CritStats`
+  - `pub fn get_total_defense_and_hp_bonuses(catalog: &GameCatalog, state: Option<&GameSaveState>) -> TotalDefenseAndHp`
+  - `pub fn get_total_speed_bonus(catalog: &GameCatalog, state: Option<&GameSaveState>) -> f64`
+  - `pub fn get_pollen_multiplier_breakdown(catalog: &GameCatalog, state: Option<&GameSaveState>, buffs: Option<&ActiveBuffs>, color: PollenColor, now_sec: f64, field_id: Option<FieldId>, now_ms: u64) -> PollenMultiplierBreakdown`
+  - `pub fn get_color_pollen_buff_multiplier(catalog: &GameCatalog, buffs: Option<&ActiveBuffs>, color: PollenColor, now_sec: f64, state: Option<&GameSaveState>, field_id: Option<FieldId>, now_ms: u64) -> f64`
+  - `pub fn get_swarm_attack_multiplier(catalog: &GameCatalog, buffs: Option<&ActiveBuffs>, bees: &[OwnedBee], now_sec: f64, state: Option<&GameSaveState>) -> f64`
+  - `pub fn get_crit_stats(catalog: &GameCatalog, buffs: Option<&ActiveBuffs>, bees: &[OwnedBee], now_sec: f64, state: Option<&GameSaveState>) -> CritStats`
+
+- `core/src/systems/economy.rs` (`SYS-ECONOMY-3`):
+  - `pub struct AddPollenResult`, `pub struct AddColoredPollenBatchResult`
+  - `pub fn get_convert_rate_per_sec(catalog: &GameCatalog, state: &GameSaveState, buffs: Option<&ActiveBuffs>, now_sec: f64) -> f64`
+  - `pub fn get_instant_conversion_ratio(catalog: &GameCatalog, state: &GameSaveState, field_id: Option<FieldId>, now_ms: u64) -> f64`
+  - `pub fn get_player_stat_summary(catalog: &GameCatalog, state: &GameSaveState, buffs: Option<&ActiveBuffs>, now_sec: f64) -> PlayerStatSummary`
+  - `pub fn add_pollen(catalog: &GameCatalog, state: &GameSaveState, amount: f64, color: PollenColor, buffs: Option<&ActiveBuffs>, now_sec: f64) -> AddPollenResult`
+  - `pub fn add_colored_pollen_batch(catalog: &GameCatalog, state: &GameSaveState, by_color: PollenByColor, buffs: Option<&ActiveBuffs>, now_sec: f64) -> AddColoredPollenBatchResult`
+  - `pub fn get_tab_badge_counts(catalog: &GameCatalog, state: &GameSaveState) -> TabBadgeCounts`
+
+- `core/src/systems/combat.rs` (`SYS-COMBAT`):
+  - `pub struct ScaledMobStats`, `pub struct ComputedBossRewards`, `pub struct ApplyBossDefeatResult`
+  - `pub fn get_progress_power(catalog: &GameCatalog, state: &GameSaveState) -> f64`
+  - `pub fn get_mob_level(catalog: &GameCatalog, state: &GameSaveState, base_difficulty: f64) -> u32`
+  - `pub fn get_boss_dynamic_level(catalog: &GameCatalog, state: &GameSaveState, kind: BossKind, base_difficulty: f64) -> u32`
+  - `pub fn get_scaled_mob_stats(def: &MobDef, level: u32) -> ScaledMobStats`
+  - `pub fn get_scaled_boss_max_hp(base_hp: f64, level: u32) -> f64`
+  - `pub fn get_boss_phase(hp: f64, max_hp: f64) -> u8`
+  - `pub fn compute_boss_strike_damage(base_damage: f64, phase: u8, phase2_mult: f64) -> f64`
+  - `pub fn compute_lead_aim_target(shooter: WorldPoint, target: WorldPoint, target_vel: WorldPoint, projectile_speed: f64, max_lead_sec: f64) -> WorldPoint`
+  - `pub fn compute_boss_rewards(def: &BossDef, level: u32) -> ComputedBossRewards`
+  - `pub fn pick_rogue_field<'a>(catalog: &'a GameCatalog, state: &GameSaveState, preferred_field_ids: &[FieldId], rng_val: f64) -> CoreResult<&'a FieldDef>`
+  - `pub fn apply_boss_defeat_rewards(catalog: &GameCatalog, state: &GameSaveState, def: &BossDef, level: u32, now_ms: u64) -> ApplyBossDefeatResult`
+
+- `core/src/systems/events.rs` (`SYS-EVENTS-1`, `SYS-EVENTS-2`):
+  - `pub struct SproutItemDrop`, `pub struct SproutRewardSummary`, `pub struct StickBugRewardSummary`, `pub struct ApplyStickBugResult`, `pub enum EventStartFailReason`, `pub struct EventCheckResult`, `pub struct EventStartResult`, `pub struct MeteorDropReward`, `pub struct GumdropDropReward`, `pub struct ActiveWorldEventFlags`
+  - `pub fn roll_sprout_tier<'a>(catalog: &'a GameCatalog, rng_override: Option<f64>, special_weight_mult: f64, rng: &mut impl RngExt) -> CoreResult<&'a SproutTierDef>`
+  - `pub fn compute_sprout_pollen_target(catalog: &GameCatalog, field: &FieldDef, tier_id: SproutTierId) -> CoreResult<f64>`
+  - `pub fn compute_sprout_rewards(catalog: &GameCatalog, tier_id: SproutTierId, field: &FieldDef, rng_override: Option<f64>, rng: &mut impl RngExt) -> CoreResult<SproutRewardSummary>`
+  - `pub fn apply_sprout_rewards(catalog: &GameCatalog, state: &GameSaveState, summary: &SproutRewardSummary, now_ms: u64) -> GameSaveState`
+  - `pub fn pick_sprout_field<'a>(catalog: &'a GameCatalog, state: &GameSaveState, rng_override: Option<f64>, rng: &mut impl RngExt) -> CoreResult<&'a FieldDef>`
+  - `pub fn get_honeystorm_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn can_start_honeystorm(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventCheckResult`
+  - `pub fn start_honeystorm_save(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventStartResult`
+  - `pub fn get_stick_bug_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn can_start_stick_bug(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventCheckResult`
+  - `pub fn start_stick_bug_save(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventStartResult`
+  - `pub fn compute_stick_bug_max_hp(catalog: &GameCatalog, bee_count: usize) -> f64`
+  - `pub fn compute_stick_bug_rewards(damage: f64, prev_best: f64, rng_override: Option<f64>, rng: &mut impl RngExt) -> StickBugRewardSummary`
+  - `pub fn apply_stick_bug_rewards(catalog: &GameCatalog, state: &GameSaveState, damage: f64, now_ms: u64, rng_override: Option<f64>, rng: &mut impl RngExt) -> ApplyStickBugResult`
+  - `pub fn has_mythic_or_greater_event_access(catalog: &GameCatalog, state: &GameSaveState) -> bool`
+  - `pub fn get_meteor_shower_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn can_start_meteor_shower(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventCheckResult`
+  - `pub fn start_meteor_shower_save(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventStartResult`
+  - `pub fn compute_meteor_drop_reward(bee_count: usize, rng_override: Option<f64>, rng: &mut impl RngExt) -> MeteorDropReward`
+  - `pub fn get_gumdrop_rain_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn can_start_gumdrop_rain(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventCheckResult`
+  - `pub fn start_gumdrop_rain_save(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> EventStartResult`
+  - `pub fn compute_gumdrop_drop_reward(rng_override: Option<f64>, rng: &mut impl RngExt) -> GumdropDropReward`
+  - `pub fn get_scheduled_events_status(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64, active_flags: &ActiveWorldEventFlags) -> Vec<ScheduledEventStatus>`
+
+- `core/src/systems/minigames.rs` (`SYS-MINIGAMES`):
+  - `pub struct AntChallengeItemDrop`, `pub struct AntChallengeRewardSummary`, `pub enum MemoryMatchPlayFailReason`, `pub struct MemoryMatchCheckResult`, `pub struct StartMemoryMatchResult`, `pub struct ClaimFreeAntPassResult`, `pub enum AntPassPayment`, `pub enum BuyAntPassFailReason`, `pub struct BuyAntPassResult`, `pub enum AntStartFailReason`, `pub struct CanStartAntResult`, `pub struct StartAntChallengeResult`, `pub struct ApplyAntRewardsResult`
+  - `pub fn get_memory_match_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, tier_id: MemoryMatchTierId, now_ms: u64) -> CoreResult<f64>`
+  - `pub fn can_play_memory_match(catalog: &GameCatalog, state: &GameSaveState, tier_id: MemoryMatchTierId, now_ms: u64) -> CoreResult<MemoryMatchCheckResult>`
+  - `pub fn create_memory_match_board_with_sampler<F: FnMut() -> f64>(catalog: &GameCatalog, tier_id: MemoryMatchTierId, rng_fn: F) -> CoreResult<Vec<MemoryMatchCard>>`
+  - `pub fn create_memory_match_board(catalog: &GameCatalog, tier_id: MemoryMatchTierId, rng: &mut impl RngExt) -> CoreResult<Vec<MemoryMatchCard>>`
+  - `pub fn start_memory_match_session_with_sampler<F: FnMut() -> f64>(catalog: &GameCatalog, state: &GameSaveState, tier_id: MemoryMatchTierId, now_ms: u64, rng_fn: F) -> CoreResult<StartMemoryMatchResult>`
+  - `pub fn start_memory_match_session(catalog: &GameCatalog, state: &GameSaveState, tier_id: MemoryMatchTierId, now_ms: u64, rng: &mut impl RngExt) -> CoreResult<StartMemoryMatchResult>`
+  - `pub fn apply_memory_match_completion(catalog: &GameCatalog, state: &GameSaveState, collected_rewards: &[MemoryMatchRewardDef]) -> GameSaveState`
+  - `pub fn get_ant_pass_free_cooldown_remaining_sec(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> f64`
+  - `pub fn claim_free_ant_pass(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> ClaimFreeAntPassResult`
+  - `pub fn buy_ant_pass(catalog: &GameCatalog, state: &GameSaveState, payment: AntPassPayment) -> BuyAntPassResult`
+  - `pub fn can_start_ant_challenge(catalog: &GameCatalog, state: &GameSaveState) -> CanStartAntResult`
+  - `pub fn start_ant_challenge_save(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> StartAntChallengeResult`
+  - `pub fn get_ant_rank_label(score: u32) -> &'static str`
+  - `pub fn compute_ant_challenge_rewards(score: u32, prev_best: f64, rng_override: Option<f64>, rng: &mut impl RngExt) -> AntChallengeRewardSummary`
+  - `pub fn apply_ant_challenge_rewards(catalog: &GameCatalog, state: &GameSaveState, score: f64, now_ms: u64, rng_override: Option<f64>, rng: &mut impl RngExt) -> ApplyAntRewardsResult`
+
+- `core/src/systems/save.rs` (`SYS-SAVE-1`, `SYS-SAVE-2`):
+  - `pub const SAVE_VERSION: u32 = 10`
+  - `pub const SAVE_STORAGE_KEY: &str = "roy_i_med_save_v10"`
+  - `pub const LEGACY_SAVE_STORAGE_KEY_V9: &str` .. `LEGACY_SAVE_STORAGE_KEY_V3: &str`
+  - `pub struct ImportSaveResult`
+  - `pub fn create_initial_save_state(catalog: &GameCatalog, now_ms: u64) -> GameSaveState`
+  - `pub fn serialize_save_state(catalog: &GameCatalog, state: &GameSaveState, now_ms: u64) -> CoreResult<String>`
+  - `pub fn sanitize_planters(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> Vec<PlanterSaveEntry>`
+  - `pub fn sanitize_nectars(raw: Option<&serde_json::Value>) -> NectarLevelsSave`
+  - `pub fn sanitize_events(raw: Option<&serde_json::Value>) -> WorldEventsSaveState`
+  - `pub fn sanitize_beequips(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> Vec<BeequipSaveEntry>`
+  - `pub fn sanitize_hotbar_slots(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> Vec<HotbarAssignableId>`
+  - `pub fn sanitize_blender_queue(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> Option<BlenderJob>`
+  - `pub fn sanitize_achievements(raw: Option<&serde_json::Value>) -> AchievementSaveState`
+  - `pub fn sanitize_amulets(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> AmuletSaveState`
+  - `pub fn sanitize_purchased_event_bees(catalog: &GameCatalog, raw: Option<&serde_json::Value>, bees: &[OwnedBee]) -> Vec<BeeSpeciesId>`
+  - `pub fn sanitize_robo_run_state(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> Option<RoboRunState>`
+  - `pub fn sanitize_robo_challenge(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> RoboChallengeSaveState`
+  - `pub fn sanitize_stickers(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> StickerSaveState`
+  - `pub fn sanitize_wind_shrine(catalog: &GameCatalog, raw: Option<&serde_json::Value>) -> WindShrineSaveState`
+  - `pub fn deserialize_save_state(catalog: &GameCatalog, raw: Option<&str>) -> GameSaveState`
+  - `pub fn import_save_state_from_text(catalog: &GameCatalog, raw_text: &str) -> ImportSaveResult`
+- `core/src/logic.rs` (`roymed_core::logic`):
+  - реэкспорт `pub use crate::systems::<mod>::*;` для всех 20 модулей логики (`amulets`, `badges`, `beequips`, `bees`, `buffs`, `combat`, `crafting`, `economy`, `events`, `format`, `items`, `meta`, `minigames`, `planters`, `realtime`, `robo_challenge`, `save`, `stickers`, `wind_shrine`, `world`)
+- `core/src/sim.rs` (`roymed_core::sim`, ключевые типы и функции реэкспортированы в `roymed_core`):
+  - `pub const CHUNK_SIZE: f64 = 360.0`, `pub const FLOWERS_GRID: u32 = 10`
+  - `pub struct FieldEconomyEstimate`, `pub struct MilestoneRecord`, `pub struct SimStepMetrics`, `pub struct SimulationResult`, `pub struct Mulberry32`
+  - `pub fn estimate_tool_area_px2(tool: &ToolDef) -> f64`
+  - `pub fn estimate_field_economy(catalog: &GameCatalog, state: &GameSaveState, field: &FieldDef, steady_buffs: Option<&ActiveBuffs>) -> CoreResult<FieldEconomyEstimate>`
+  - `pub fn run_economy_simulation(catalog: &GameCatalog, seed: Option<u32>, max_sim_sec: Option<f64>) -> CoreResult<SimulationResult>`
+- `core/src/engine/{mod.rs, entities.rs, ctx.rs}` (`roymed_core::engine`, `SIM-CTX`):
+  - сущности: `FloatGroupKey`, `FlowerEntity`, `AbilityTokenEntity`, `BeeState`, `BeeConvertPhase`, `BeeActor`, `CombatAiState`, `MobPatternKind`, `MobEntity`, `RoboMobEntity`, `BossEntity`, `FieldStingerEntity`, `TelegraphShape`, `TelegraphStrike`, `ActiveSproutEntity`, `HoneyDropEntity`, `StickTotemEntity`, `StickBugEntity`, `MeteorDropEntity`, `GumdropDropEntity`, `AntChallengeMobEntity`
+  - события и контекст: `SimAbilitySound`, `SimSound`, `SimEvent`, `WorldCombatTargetKind`, `WorldCombatTarget`, `EngineRuntimeContext` (включая `mutate_save_with_env`)
+  - `pub fn harvest_flower_entity(...) -> f64`, `pub fn mark_flower_harvested_entity(...)`, `pub fn resolve_layer_break(layer_break: Option<u32>) -> u32`
+- `core/src/engine/sprinkler.rs` (`roymed_core::engine::sprinkler`, `SIM-SPRINKLER`):
+  - `pub struct SprinklerController` (`new`, `clear`, `get_regrow_boost_at`, `place_sprinkler`, `update`)
+- `core/src/engine/token.rs` (`roymed_core::engine::token`, `SIM-TOKEN`):
+  - `pub struct TokenController` (`new`, `clear`, `spawn_near_player`, `update`, `collect_tokens_in_radius`, `activate_token`)
+- `core/src/engine/swarm.rs` (`roymed_core::engine::swarm`, `SIM-SWARM-1`, `SIM-SWARM-2`):
+  - `pub fn get_hive_cell_world_position(catalog: &GameCatalog, slot_index: usize) -> WorldPoint`
+  - `pub struct BeeSwarmController` (`new`, `init_from_save`, `sync_bees`, `reset_positions_near`, `update`)
+
+- `core/src/engine/mobs.rs` (`roymed_core::engine::mobs`, `SIM-MOBS-1`, `SIM-MOBS-2`):
+  - `pub type RogueHintSnapshot = HudRogueHint`
+  - `pub struct MobBossController` (`new`, `init`, `reset_player_hp`, `get_nearest_alive_boss`, `get_rogue_hint`, `check_stinger_interact`, `update`, `damage_player`, `damage_mob_by_id`, `damage_mob_at`, `damage_boss_by_kind`, `damage_boss_at`)
+- `core/src/engine/world_events.rs` (`roymed_core::engine::world_events`, `SIM-EVENTS-1`, `SIM-EVENTS-2`, `SIM-EVENTS-3`):
+  - `pub struct AntChallengeWorldState { pub active: bool, pub field_id: FieldId, pub wave: u32, pub score: u32, pub remaining_sec: f64 }`
+  - `pub struct WorldEventController` (`new`, `clear`, `plant_magic_bean`, `on_field_pollen_gathered`, `start_honeystorm`, `start_stick_bug`, `damage_stick_totem_by_id`, `damage_stick_bug`, `damage_stick_target`, `update`, `damage_robo_mob_by_id`, `start_robo_challenge`, `buy_robo_upgrade`, `skip_robo_upgrade`, `reroll_robo_upgrades`, `abandon_robo_challenge`, `start_meteor_shower`, `start_gumdrop_rain`, `start_ant_challenge`, `damage_ant_mob_by_id`, `damage_ant_target`, `handle_player_defeat_in_challenge`)
+- `core/src/engine/simulation.rs` (`roymed_core::engine::simulation`, `SIM-ENGINE-1`..`SIM-ENGINE-6`, реэкспорт в `roymed_core::engine`):
+  - константы/функции: `pub const CAMERA_ZOOM: f64 = 0.95`, `pub const MOBILE_CAMERA_ZOOM: f64 = 0.78`, `pub const CHUNK_SIZE: f64 = 360.0`, `pub const FLOWERS_GRID: i32 = 10`, `pub const HIVE_ZONE_RADIUS: f64 = 98.0`, `pub fn get_responsive_camera_zoom(viewport_width: f64) -> f64`
+  - структуры: `pub struct WorldChunkMeta`, `pub type WorldChunk = WorldChunkMeta`, `pub struct SimWorldState`
+  - `pub struct SwarmSimulationEngine`: `new`, `with_catalog`, `catalog`, `world`, `save`, `replace_save_state`, `mutate_save`, `set_now_ms`, `set_debug_mode`, `swarm`, `mobs_and_bosses`, `tokens`, `sprinklers`, `world_events`, `latest_hud_snapshot`, `drain_events`, `set_phase`, `clear_inputs`, `handle_key_down`, `handle_key_up`, `handle_pointer_move_world`, `handle_pointer_down_world`, `handle_pointer_up`, `announce_banner`, `resize`, `set_zoom_scale`, `adjust_zoom`, `set_selected_bee_uid`, `is_in_hive_zone`, `notify_location_changed`, `sync_bees`, `step`, `step_at`, `trigger_net_swing`, `place_sprinkler`, `teleport_to_field`, `teleport_to_hive`, `interact_nearby`, `plant_planter_on_current_field`, `reclaim_planter_at_slot`, `harvest_planter_at_slot`, `plant_magic_bean_on_current_field`, `start_honeystorm_event`, `start_stick_bug_challenge`, `start_meteor_shower_event`, `start_gumdrop_rain_event`, `start_ant_challenge_event`, `start_robo_challenge`, `buy_robo_upgrade_choice`, `skip_robo_upgrade_choice`, `reroll_robo_upgrade_choices`, `abandon_robo_challenge`, `use_inventory_boost`, `use_hotbar_slot`, `start_conversion`, `build_hud_snapshot`, `emit_hud_snapshot`
+- `game/src/app.rs` (`roymed_game::app`, `GAME-SCAFFOLD`):
+  - `pub struct SimEngineResource`, `pub struct HudSnapshotState`, `pub struct PendingRenderEvents`
+  - `pub fn run() -> CoreResult<()>`
+- `game/src/theme.rs` (`roymed_game::theme`, `GAME-THEME`):
+  - `pub const CAMERA_ZOOM`, `MOBILE_CAMERA_ZOOM`, `CHUNK_SIZE`, `FLOWERS_GRID`, `TILE_GRID`, `HIVE_ZONE_RADIUS`, `THEME: Theme`
+  - `pub fn get_responsive_camera_zoom(viewport_width: f64) -> f64`
+  - `pub fn parse_theme_color(raw: &str) -> Option<Color>`, `pub fn parse_theme_color_or(raw: &str, fallback: Color) -> Color`
+- `game/src/audio.rs` (`roymed_game::audio`, `GAME-AUDIO`):
+  - `pub enum OscShape`, `pub struct SynthNoteSpec`, `pub struct SoundEngineState`, `pub struct SoundBank`, `pub struct GameAudioPlugin`
+  - `pub fn synth_notes_wav(notes: &[SynthNoteSpec], sample_rate: u32) -> Vec<u8>`, `pub fn encode_wav_mono_i16(samples: &[i16], sample_rate: u32) -> Vec<u8>`, `pub fn build_*_wav()`, `pub fn play_sim_sound(...)`, `pub fn play_memory_flip_sound(...)`
+- `game/src/render/{mod.rs, types.rs}` (`roymed_game::render`, `GAME-RENDER-TYPES`):
+  - `pub const SIM_TO_WORLD: f32 = 0.05`, `pub fn sim_to_world_xz(x: f64, y: f64, y_up: f32) -> Vec3`, `pub fn world_xz_to_sim(pos: Vec3) -> (f64, f64)`
+  - `pub struct BillboardSprite`, `pub enum GameUpdateSet`, `RoadRect`, `FlowerPhase`, `FlowerVisual`, `FlowerToolHighlight`, `FlowerRenderState`, `WorldChunkVisual`, `AbilityTokenVisual`, `BeeVisual`, `ParticleVfx`, `FlyingOrbVfx`, `HiveFlowOrbVfx`, `FloatingTextPriority`, `FloatingTextVfx`, `ShockwaveVfx`, `LightningArcVfx`, `ButterflyVfx`, `SwingArcVfx`, `MobVisual`, `RoboMobVisual`, `BossVisual`, `FieldStingerVisual`, `TelegraphStrikeVfx`, `ActiveSproutVisual`, `HoneyDropVisual`, `StickTotemVisual`, `StickBugVisual`, `MeteorDropVisual`, `GumdropDropVisual`, `AntChallengeMobVisual`
+- `game/src/render/mesh_builder.rs` (`roymed_game::render::mesh_builder`):
+  - `pub struct ColorMeshBuilder` (`new`, `push_tri_oriented`, `push_quad_oriented`, `push_box`, `push_tapered_cylinder`, `push_oriented_ellipsoid`, `push_ring_band`, `build`)
+- `game/src/render/flowers.rs` (`roymed_game::render::flowers`, `GAME-RENDER-FLOWERS-1..2`):
+  - `pub struct FlowerRenderPlugin`
+  - `pub fn get_flower_draw_size(...) -> f64`, `pub fn get_flower_phase(...) -> FlowerPhase`, `pub fn get_flower_phase_sprite_key(...) -> String`, `pub fn compute_flower_scale(...) -> f64`, `pub fn compute_flower_sway_angle(...) -> f64`, `pub fn compute_flower_hop_px(...) -> f64`, `pub fn build_flower_mesh_for_spec(...) -> Mesh`
+- `game/src/render/effects.rs` (`roymed_game::render::effects`, `GAME-RENDER-EFFECTS-1..3`):
+  - `pub struct EffectsStateResource`, `pub struct EffectsRenderPlugin`
+  - `pub fn build_tool_zone_mesh(tool: &ToolDef, fill: Color, stroke: Color) -> Mesh`, `pub fn build_ability_token_mesh(kind: AbilityKind, token_color: Color) -> Mesh`
+- `game/src/render/characters.rs` (`roymed_game::render::characters`, `GAME-RENDER-CHARS-1..5`):
+  - `pub struct EntityInfoHotspot`, `pub struct EntityHotspotRegistry`, `pub struct CharactersRenderPlugin`
+  - `pub fn build_equipped_tool_mesh(catalog: &GameCatalog, tool_id: ToolId) -> Mesh`, `pub fn build_backpack_shell_mesh(catalog: &GameCatalog, backpack_id: BackpackId) -> Mesh`, `pub fn build_bee_body_mesh(species: &BeeSpecies, gifted: bool) -> Mesh`, `pub fn build_mob_mesh(kind: MobKind, fill_body: Color) -> Mesh`, `pub fn build_boss_mesh(catalog: &GameCatalog, kind: BossKind, phase: u8, hit_flash: bool) -> Mesh`
+- `game/src/render/world.rs` (`roymed_game::render::world`, `GAME-RENDER-WORLD-1..5`):
+  - `pub struct WorldRenderPlugin`
+  - `pub fn is_clear_decor_spot(catalog: &GameCatalog, wx: f64, wy: f64, wall_inset: f64) -> bool`
+  - `pub fn build_world_macro_chunk_mesh(catalog: &GameCatalog, macro_x: i32, macro_y: i32) -> Mesh`
+  - `pub fn build_hive_plaza_mesh(catalog: &GameCatalog) -> Mesh`
+  - `pub fn build_wind_shrine_dais_mesh(catalog: &GameCatalog) -> Mesh`
+  - `pub fn build_field_structure_mesh(catalog: &GameCatalog, field: &FieldDef) -> Mesh`
+  - `pub fn build_planter_pot_mesh(catalog: &GameCatalog, planter_id: PlanterId) -> Mesh`
+  - `pub fn build_sprinkler_body_mesh(catalog: &GameCatalog, id: SprinklerId) -> Mesh`
+- `game/src/ui/{mod,common,hud,screens,swarm,shop,inventory_map_ranks,modals}.rs` (`roymed_game::ui`, `GAME-UI-1..4`):
+  - `pub enum WorkshopTab`, `pub enum ShopSubtab`, `pub struct MemoryMatchSession`, `pub struct ActiveBannerToast`, `pub struct UiState`, `pub struct UiRootMarker`, `pub struct UiScrollContainer`, `pub enum UiAction`, `pub struct GameUiPlugin`
+  - `common`: `UiPalette`, `BtnVariant`, `now_epoch_ms`, `format_ascii_num`, `format_cooldown_ascii`, `ascii_text`, `field_id_ascii`, `hotbar_short_ascii`, `item_name_ascii`, `amulet_kind_ascii`, `local_save_file_path`, `load_save_from_disk`, `save_state_to_disk`, `spawn_label`, `spawn_action_button`, `spawn_badge`, `spawn_progress_bar`
+  - `hud::spawn_hud_overlay`, `screens::{spawn_title_screen, spawn_pause_modal, spawn_entity_inspect_popover}`, `swarm::spawn_swarm_tab`, `shop::spawn_shop_tab`, `inventory_map_ranks::{spawn_inventory_tab, spawn_map_tab, spawn_ranks_tab}`, `modals::{spawn_egg_hatch_modal, spawn_blender_modal, spawn_wind_shrine_modal, spawn_amulet_drop_modal, spawn_memory_match_modal}`
+
+## В работе
+- нет (Этапы 0–4 полностью портированы; ожидается финальный прогон `cargo build` / `cargo test` для крейта `roymed_game`)
+
+## Решения
+- В `core/data/catalog/*.json` выгружаются только канонические данные; производные индексные словари (`*_BY_ID`, `BEE_SPECIES` как map, `REGULAR_BEE_SPECIES_LIST`, `EVENT_BEE_SPECIES_LIST`) намеренно исключены и будут строиться в `CAT-RUST` из массивов (для `BEE_SPECIES` сохранён упорядоченный массив `BEE_SPECIES_LIST`).
+- Скрипт `scripts/export_catalogs.ts` валидирует, что все экспорты каждого модуля каталога учтены (исключая только явно перечисленные `omitDerivedKeys` и `omitFunctionKeys`) и не содержат `NaN`/`Infinity`/`undefined` в массивах/`Set`/`Map`/функций.
+- Для `hash2d` сигнатура принимает `(ix: i32, iy: i32)` (вместо `f64`), так как во всех вызовах по кодовой базе передаются целочисленные координаты сетки и побитовая логика в TS работает над `ToInt32`.
+- `js_round` реализован через `x.floor()` и разность `x - f >= 0.5` с явной обработкой `[-0.5, 0.0) -> -0.0`, чтобы избежать IEEE-754 ошибок округления на `0.49999999999999994` и целых `>= 2^52`.
+- В `MetaMilestoneId` применены явные `#[serde(rename = "...")]` для вариантов с цифрами (`bee_collector_10`, `hive_25`, `hive_50`, `gifted_swarm_8`, `field_explorer_10`, `field_master_17`, `boss_hunter_5`, `amulet_forger_4`, `badge_master_15`, `sticker_curator_5`), а в `BackpackId` — для `port_o_hive` и `porcelain_port_o_hive`, чтобы `serde` не склеивал буквы с цифрами/буквами иначе, чем в TS.
+- TS union-типы без дискриминатора (`MemoryMatchRewardItemId`, `AutoJellyTarget`, `EntityInspectKind`) представлены как `#[serde(untagged)] enum` (множества строковых значений попарно не пересекаются).
+- `MaskDef`/`BootsDef`/`BeltDef`/`GuardDef` используют `#[serde(flatten)] pub bonuses: EquipmentBonuses` для плоской JSON-структуры из `equipment.json`.
+- В `CAT-RUST` загрузка каталогов сделана через `include_str!` + `serde_json::from_str` + `std::sync::OnceLock` с возвратом `CoreResult` (без `unwrap`). Все 15 JSON проверены Node-скриптом на точное совпадение ключей с полями структур моделей.
+
+## Отличия от TS
+- Внутри `src/game/catalog/` обнаружены 2 чистые функции (`getMoonAmuletHoneyCost` в `amulets.ts`, `getStickerTicketPrice` в `stickers.ts`) — перенесены в `core/src/catalog/loader.rs`.
+- В `core/data/catalog/bees.json` вместо объекта `BEE_SPECIES` выгружен массив `BEE_SPECIES_LIST`, чтобы при десериализации в Rust гарантированно сохранить порядок вставки из JS без зависимости от `indexmap`.
+- Параметры `hash2d` типизированы как `i32` (в TS `number` приводится через `| 0`).
+- В Rust-структурах выделены именованные вспомогательные типы для inline-объектов и `Partial<...>` из TS (`ItemCountCost`, `PartialEquipmentBonuses`, `BadgeTierBonus`, `PartialAmuletBonuses`, `RoboUpgradeBonuses`, `StickerStackBonus`, `WorldPoint`, `Hud*`, `MemoryMatchCurrency`, `AutoJellyPreset`, `AutoJellyFailReason`, `EntityInspectKind`, а также `JellyKind`, `BuffMeta`, `PollenColorMeta`, `TreatPackDef`, `HivePlazaDef`, `BlenderStationPosDef` и др. в `catalog::models`).
+- `get_sticker_ticket_price` разделена на `get_sticker_ticket_price(catalog, StickerId)` и `get_sticker_def_ticket_price(catalog, &StickerDef)`.
+- `get_moon_amulet_honey_cost(current_rolls: f64)` принимает `f64` (вместо union или int), сохраняя семантику `Math.max(0, currentRolls)`.
+- В `SYS-REALTIME` разделены типы: `clamp_now_ms(now_ms: Option<f64>, fallback_ms: u64) -> u64` используется для санитизации внешних `f64`/JSON значений, а `get_elapsed_seconds` / `get_remaining_seconds` / `is_cooldown_ready` / `compute_offline_elapsed_seconds` принимают типизированные `Option<u64>` / `u64` (согласно `CONTRACT.md`).
+- В `SYS-FORMAT` группировка тысяч `\u{00a0}` для `ru-RU` и вывод `"-0"` / `"не\u{00a0}число"` / `"-∞"` реализованы детерминированно без зависимости от системной локали.
+- В `SYS-BUFFS` `apply_buff_stack` принимает `duration_sec: Option<f64>` (где `None` соответствует значению по умолчанию `BUFF_META[id].durationSec` из каталога).
+- В `SYS-WORLD` `get_field`, `get_current_field` и `get_nearest_field` возвращают `CoreResult<&FieldDef>` (вместо `unwrap()` при пустом каталоге), сохраняя fallback к первому полю при неизвестном `field_id` в `get_field`.
+- В `SYS-ITEMS` выделены `build_inventory_from_state` (для типизированного `GameSaveState`) и `build_inventory_from_raw` (для необработанных JSON-объектов в `SYS-SAVE-2`), `use_boost_item` принимает детерминированный `&mut impl RngExt` (с приоритетом `options.rng` для тестов), а `assign_hotbar_slot` / `swap_hotbar_slots` принимают индексы `usize` (`0..10`).
+- В `SYS-BADGES` списки `unlocked_ids` и `claimed_ids` сохраняют порядок вставки (без `HashSet::into_iter()`) и `get_badge_metric_value` возвращает `f64`, как в TS.
+- В `SYS-STICKERS` `roll_sticker_drop` принимает 2 явных сэмпла `(rng_chance, rng_pick)` в `[0, 1)`, аналогично TS-сигнатуре.
+- В `SYS-META` `get_meta_milestone_views`, `get_claimable_meta_milestones_count`, `claim_meta_milestone` и `get_mastery_rank_summary` возвращают `CoreResult<...>` для защиты от отсутствия `grand_beekeeper` или пустого `mastery_ranks` в каталоге (без `unwrap`).
+- В `SYS-BEEQUIPS` `buy_beequip` и `apply_wax_to_beequip` принимают `rng_override: Option<f64>` (и `bonus_rng_override: Option<f64>`) + `&mut impl RngExt`, сохраняя внутренний LCG внутри `generate_beequip_rolls` 1:1; `sort_beequips` использует `f64::total_cmp` для детерминированной сортировки без паник.
+- В `SYS-BEES` добавлен `auto_transform_bee_with_jelly_with_sampler` для детерминированных циклов тестов наряду с основным `auto_transform_bee_with_jelly(..., rng: &mut impl RngExt)`; `move_bee_to_hive_slot` и `buy_treats_pack` принимают `i64` для точной 1:1 обработки отрицательных/нулевых аргументов.
+- В `SYS-PLANTERS` добавлены `planter_id_as_str` / `parse_planter_id` для типизированного сопоставления со строковым полем `PlanterSaveEntry.planter_id`; `harvest_planter` принимает `rng: f64` напрямую (1:1 с TS `rng = 0`), а сортировка в `get_nectar_hud_entries` использует `f64::total_cmp`.
+- В `SYS-AMULETS` функции крафта амулетов и `roll_boss_amulet_drop` принимают `Option<f64>` для детерминированных тестов наряду с `&mut impl RngExt`; `resolve_boss_amulet_drop` принимает enum `BossAmuletDecision` (`Equip | KeepOld`).
+- В `SYS-ROBO` функции выбора поля/модулей и раунда принимают `Option<f64>` для детерминированных тестов + `&mut impl RngExt`; `buy_robo_pass` принимает enum `RoboPassPayment` (`Honey | Tickets`).
+- В `SYS-ECONOMY-1` для устранения циклической зависимости с `SYS-WIND-SHRINE` функции `get_active_equipment_sets`, `get_equipment_bonuses` и `get_conversion_multiplier` включены сразу в первую часть `economy.rs`; для `get_equipment_bonuses` выделена структура `EquipmentBonusesSummary` (9 полей `EquipmentBonuses` + `max_hp_bonus`), а `get_backpack`/`get_tool` возвращают `CoreResult`.
+- В `SYS-WIND-SHRINE` `donate_to_wind_shrine` принимает `Option<f64>` для детерминированных тестов наряду с `&mut impl RngExt` и явный `now_ms: u64`; `get_active_field_winds_list` возвращает `Vec<HudActiveFieldWind>`.
+- В `SYS-ECONOMY-2` функции `get_pollen_multiplier_breakdown` и `get_color_pollen_buff_multiplier` принимают явный `now_ms: u64` вместо `Date.now()`; для возвращаемых структур добавлены `TotalDefenseAndHp` и `CritStats`.
+- В `SYS-ECONOMY-3` `add_colored_pollen_batch` принимает типизированный `PollenByColor` (вместо `Partial<PollenByColor>`), а `get_player_stat_summary` вызывает `get_backpack_capacity(..., None, 0.0)` 1:1 с TS (помечено `// TS-QUIRK`).
+- В `SYS-COMBAT` `pick_rogue_field` возвращает `CoreResult<&FieldDef>` (защита от пустого каталога), а `apply_boss_defeat_rewards` принимает явный `now_ms: u64`.
+- В `SYS-EVENTS` для детерминированных тестов добавлен `Option<f64>` + `&mut impl RngExt`, явный `now_ms: u64`, enum `EventStartFailReason`, а состояние активных событий для `get_scheduled_events_status` передаётся через `ActiveWorldEventFlags`.
+- В `SYS-MINIGAMES` добавлены `*_with_sampler` варианты для `create_memory_match_board` и `start_memory_match_session` (для LCG-тестов на замыканиях), enum `AntPassPayment` (`Honey | Tickets`), а `apply_ant_challenge_rewards` принимает `Option<f64>` + `&mut impl RngExt` и `now_ms: u64`.
+- В `SYS-SAVE` `create_initial_save_state` и `serialize_save_state` принимают явный `now_ms: u64`, `serialize_save_state` возвращает `CoreResult<String>`, а `deserialize_save_state` разбирает вход через `serde_json::Value` для толерантной 1:1 санитизации произвольных/битых JSON-полей без падения всей десериализации.
+- В `CORE-LOGIC-FACADE` `estimate_field_economy` и `run_economy_simulation` возвращают `CoreResult<...>`; `Mulberry32` оформлен как структура с методом `next_f64(&mut self)`; в `build_steady_state_buffs` выделен маппинг `AbilityKind -> Option<BuffId>` для не-мгновенных баффов из `TOKEN_META`.
+- В `SIM-CTX` вместо прямых вызовов Canvas2D/`AudioContext` контроллеры эмитят типизированные события `SimEvent`/`SimSound`; вместо callback `applyDamage` в `WorldCombatTarget` используется `WorldCombatTargetKind`; изменение состояния цветков и нанесение урона по ID/виду выполняется через методы `EngineRuntimeContext` без конфликтов заимствования.
+- В `SIM-SPRINKLER` для `PlacedSprinkler.id` вместо `Date.now() + Math.random()` используются детерминированные `ctx.now_ms()` и `ctx.random_f64()`; `EngineRuntimeContext` дополнен `mutate_save_with_env` для доступа к `catalog`, `buffs` и `elapsed_sec` внутри апдейтера сейва без клонирования каталога.
+- В `SIM-TOKEN` и `SIM-SWARM` все вызовы `Math.random()` заменены на `ctx.random_f64()`, сбор цветов в `TokenController::collect_flowers` принимает `CollectFlowersOptions`, а перекрёстный вызов `ctx.mutate_save_with_env` заменяет прямые замыкания `setSaveState` без захвата ссылок на каталог/баффы.
+- В `SIM-MOBS` `MobBossController::get_nearest_alive_boss` и `get_rogue_hint` принимают `&GameCatalog`, `init` принимает `ctx: &mut dyn EngineRuntimeContext` для детерминированных фаз, а `damage_mob_by_id` / `damage_boss_by_kind` работают по ID/виду сущности вместо прямой мутабельной ссылки; генерация дропа амулетов передаёт предсэмплированные `ctx.random_f64()` в `roll_boss_amulet_drop`.
+- В `SIM-EVENTS` методы прямого урона по сущностям (`damageStickTotemDirect`, `damageStickBugDirect`, `damageRoboMob`, `damageAntMobDirect`) переведены на идентификаторы (`damage_stick_totem_by_id`, `damage_stick_bug`, `damage_robo_mob_by_id`, `damage_ant_mob_by_id`) для исключения алиасинга; все `Math.random()`/`Date.now()` заменены на `ctx.random_f64()`/`ctx.now_ms()`, а палитра гамдропов `GUMDROP_PALETTE` зафиксирована 1:1 с `THEME.effects.gumdropPalette`.
+- В `SIM-ENGINE` симуляция полностью отделена от DOM, Canvas2D, `ResizeObserver`, `requestAnimationFrame` и `AudioContext`: рендер и экранная инспекция (`getEntityInfoHotspots`/`onInspectEntity`, `WorldChunk.bgCanvas`, спрайты, частицы, плавающий текст, телеграфные VFX) эмитятся как `SimEvent` для будущего крейта `game`; ввод, ресайз и время подаются извне через `handle_key_*`/`handle_pointer_*`/`resize`/`step`/`step_at`; оффлайн-синк и автосохранение остаются ответственностью хоста через `replace_save_state`/`save`/`drain_events`.
+- В `GAME-SCAFFOLD`, `GAME-THEME`, `GAME-AUDIO`, `GAME-RENDER-TYPES`: в корневом `Cargo.toml` включена фича `"wav"` для `bevy = "=0.20.1"`; 2D-координаты симуляции проецируются в 3D `(X, Y_up, Z)` с масштабом `SIM_TO_WORLD = 0.05`; минимальный HUD использует ASCII-подписи для корректной работы встроенного шрифта Bevy без внешних `.ttf`; звуки `gather`/`convert_tick` получают рандомизацию питча через `PlaybackSettings::DESPAWN.with_speed(...)` поверх заранее синтезированных в памяти WAV-буферов.
+- В `GAME-RENDER-FLOWERS` и `GAME-RENDER-EFFECTS`: процедурные спрайты цветов, иконки жетонов и эффекты поля перенесены в вертексно-окрашенные low-poly 3D меши (`ColorMeshBuilder`) с кэшированием мешей и квантованных материалов; всплывающие числа урона/пыльцы и орбы к счётчику мёда проецируются через `camera.world_to_viewport(...)` в предвыделенный пул `bevy_ui` с транслитерацией кириллицы в ASCII для встроенного шрифта Bevy.
+- В `GAME-RENDER-WORLD`: чанки земли объединены в статические макро-чанки `3×3` (`1080×1080` px), полупрозрачные акценты на непрозрачных vertex-colored поверхностях (`paver_col`, `seam_col`, `hex_col`, лужи на `BlueFlower`, узоры горшков плантаторов) смешаны через `lerp_color(...)` под `mat_vtx_opaque`, а подписи табличек полей/ворот/замков/станций/плантаторов выводятся через `WorldLabelUiSlot` пул (64 слота в `PostUpdate`) с `world_ascii_label(...)` транслитерацией.
+- В `GAME-UI`: весь интерфейс построен строго на встроенном `bevy_ui` (без `bevy_egui`) и перестраивается реактивно по флагу `UiState::dirty`, с локальным сохранением JSON в файл `{SAVE_STORAGE_KEY}.json` (автосохранение каждые 15 с + ручное сохранение). При старте открывается `GamePhase::Title` (флаг CLI `--autostart` запускает сразу `Playing`), клик по мировому `EntityInfoHotspot` `(i)` открывает инспектор моба/босса, хотбар использует 1-based слоты `1..=10` (устранена ошибка `0..=9` в раннем каркасе `app.rs`), а блокирующие оверлеи/дроуэры перехватывают клики, зум и клавиши перед симуляцией.
+
+
+## Проверка cargo
+
+- Модули `core` (`roymed_core`): проверены ранее — `cargo build -p roymed_core` и `cargo test -p roymed_core` (107 тестов) проходят.
+- Модули `game` (`roymed_game`, весь Этап 4): *(не проверено cargo)* — в текущем контейнере AI Studio отсутствуют `cargo`/`rustc`; необходим прогон `cargo build -p roymed_game && cargo test -p roymed_game` в среде с установленным Rust toolchain.

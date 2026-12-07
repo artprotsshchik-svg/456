@@ -1,0 +1,695 @@
+   Compiling variadics_please v2.0.0
+   Compiling async-executor v1.14.1
+   Compiling crossbeam-queue v0.3.14
+   Compiling zerocopy v0.8.66
+   Compiling nonmax v0.5.5
+   Compiling bumpalo v3.20.4
+   Compiling ctrlc v3.5.4
+   Compiling tracing-core v0.1.36
+   Compiling either v1.19.0
+   Compiling rustversion v1.0.23
+   Compiling winapi v0.3.9
+   Compiling ntapi v0.4.3
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling libc v0.2.191
+   Compiling cc v1.13.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling constant_time_eq v0.6.2
+   Compiling piper v0.2.5
+   Compiling blocking v1.7.0
+   Compiling async-lock v3.5.0
+   Compiling const-fnv1a-hash v1.1.0
+   Compiling futures-task v0.3.34
+   Compiling async-fs v2.3.0
+   Compiling stackfuture v0.3.1
+   Compiling async-broadcast v0.7.2
+   Compiling atomicow v1.2.0
+   Compiling simd-adler32 v0.3.10
+   Compiling aho-corasick v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling cfg_aliases v0.2.2
+   Compiling miniz_oxide v0.9.1
+   Compiling itertools v0.14.0
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling pxfm v0.1.30
+   Compiling blake3 v1.8.9
+   Compiling const_soft_float v0.1.4
+   Compiling constgebra v0.1.4
+   Compiling rand_distr v0.6.0
+   Compiling synstructure v0.14.0
+   Compiling euclid v0.22.14
+   Compiling twox-hash v2.1.5
+   Compiling byteorder-lite v0.1.0
+   Compiling moxcms v0.8.1
+   Compiling ruzstd v0.9.1
+   Compiling guillotiere v0.7.0
+   Compiling rectangle-pack v0.4.2
+   Compiling lazy_static v1.5.1
+   Compiling bevy_mikktspace v1.0.0
+   Compiling sharded-slab v0.1.7
+   Compiling matchers v0.2.0
+   Compiling tracing-log v0.2.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling stable_deref_trait v1.2.1
+   Compiling unicode-width v0.2.3
+   Compiling lexical-util v1.0.7
+   Compiling fnv v1.0.7
+   Compiling writeable v0.6.4
+   Compiling derive_more-impl v2.1.1
+   Compiling windows-implement v0.60.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling windows-interface v0.59.3
+   Compiling encase_derive v0.12.1
+   Compiling assert_type_match v0.1.1
+   Compiling bytemuck v1.25.2
+   Compiling bitflags v2.13.2
+   Compiling bevy_reflect_derive v0.20.1
+   Compiling zerocopy-derive v0.8.66
+   Compiling windows-core v0.62.2
+   Compiling windows-numerics v0.3.1
+   Compiling windows-future v0.3.2
+   Compiling windows-collections v0.3.2
+   Compiling bevy_ecs_macros v0.20.1
+   Compiling windows v0.62.2
+   Compiling encase v0.12.1
+   Compiling glam v0.33.12
+   Compiling bevy_derive v0.20.1
+   Compiling naga-types v30.0.2
+   Compiling wgpu-types v30.0.2
+   Compiling bevy_platform v0.20.1
+   Compiling smol_str v0.2.2
+   Compiling bevy_utils v0.20.1
+   Compiling petgraph v0.8.3
+   Compiling tracing-attributes v0.1.31
+   Compiling derive_more v2.1.1
+   Compiling bevy_tasks v0.20.1
+   Compiling futures-macro v0.3.34
+   Compiling ron v0.12.3
+   Compiling bevy_asset_macros v0.20.1
+   Compiling png v0.18.1
+   Compiling image v0.25.10
+   Compiling hexasphere v19.0.0
+   Compiling bevy_reflect v0.20.1
+   Compiling ktx2 v0.5.0
+   Compiling bevy_encase_derive v0.20.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling half v2.7.1
+   Compiling yoke-derive v0.8.4
+   Compiling bevy_ecs v0.20.1
+   Compiling bevy_math v0.20.1
+   Compiling tracing v0.1.44
+   Compiling futures-util v0.3.34
+   Compiling bevy_curve v0.20.1
+   Compiling bevy_color v0.20.1
+   Compiling bevy_app v0.20.1
+   Compiling sysinfo v0.39.6
+   Compiling bevy_shape v0.20.1
+   Compiling bevy_time v0.20.1
+   Compiling bevy_diagnostic v0.20.1
+   Compiling bevy_asset v0.20.1
+   Compiling bevy_transform v0.20.1
+   Compiling bevy_input v0.20.1
+   Compiling bevy_mesh v0.20.1
+   Compiling bevy_image v0.20.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling bevy_window v0.20.1
+   Compiling tracing-subscriber v0.3.23
+   Compiling bevy_log v0.20.1
+   Compiling bevy_camera v0.20.1
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerovec v0.11.9
+   Compiling lexical-write-integer v1.0.6
+   Compiling lexical-parse-integer v1.0.6
+   Compiling anstyle v1.0.15
+   Compiling lexical-parse-float v1.0.6
+   Compiling lexical-write-float v1.0.6
+   Compiling logos-codegen v0.16.2
+   Compiling tinystr v0.8.5
+   Compiling naga v30.0.2
+   Compiling parking_lot_core v0.9.12
+   Compiling ash v0.38.0+1.3.281
+   Compiling litemap v0.8.3
+   Compiling bit-vec v0.9.1
+   Compiling lalrpop-util v0.23.2
+   Compiling bit-set v0.10.0
+   Compiling icu_locale_core v2.4.0
+   Compiling lexical-core v1.0.6
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling codespan-reporting v0.13.1
+   Compiling itertools v0.15.0
+   Compiling libloading v0.8.9
+   Compiling utf8parse v0.2.2
+   Compiling utf_types v1.0.0
+   Compiling scopeguard v1.2.0
+   Compiling once_cell_polyfill v1.70.2
+   Compiling lock_api v0.4.14
+   Compiling anstyle-wincon v3.0.12
+   Compiling utf8_iter v1.1.0
+   Compiling wgsl-types v0.6.0
+   Compiling anstyle-parse v1.0.1
+   Compiling icu_provider v2.4.0
+   Compiling lexical v7.0.5
+   Compiling annotate-snippets v0.12.18
+   Compiling logos-derive v0.16.2
+   Compiling logos v0.16.2
+   Compiling font-types v0.12.7
+   Compiling wgpu-hal v30.0.2
+   Compiling anstyle-query v1.1.6
+   Compiling serde_spanned v1.1.3
+   Compiling colorchoice v1.0.6
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling presser v0.3.1
+   Compiling anstream v1.0.1
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling wgpu-naga-bridge v30.0.2
+   Compiling read-fonts v0.41.0
+   Compiling gpu-allocator v0.28.0
+   Compiling wgsl-parse v0.6.0
+   Compiling parking_lot v0.12.5
+   Compiling wesl-macros v0.6.0
+   Compiling icu_collections v2.4.0
+   Compiling ordered-float v5.5.1
+   Compiling profiling v1.0.18
+   Compiling renderdoc-sys v1.1.0
+   Compiling icu_properties_data v2.4.0
+   Compiling range-alloc v0.1.5
+   Compiling glob v0.3.4
+   Compiling wesl-core v0.1.0
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling wgpu-core v30.0.2
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling litrs v1.1.0
+   Compiling document-features v0.2.12
+   Compiling bevy_extract_macros v0.20.1
+   Compiling wgpu-core-deps-windows-linux-android v30.0.2
+   Compiling bevy_material_macros v0.20.1
+   Compiling wesl v0.6.0
+   Compiling bevy_gizmos_macros v0.20.1
+   Compiling wgpu v30.0.2
+   Compiling bevy_shader v0.20.1
+   Compiling bevy_gizmos v0.20.1
+   Compiling bevy_material v0.20.1
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling skrifa v0.44.0
+   Compiling memmap2 v0.9.12
+   Compiling zmij v1.0.23
+   Compiling parlance v0.1.2
+   Compiling linebender_resource_handle v0.1.1
+   Compiling fontique v0.11.1
+   Compiling icu_segmenter v2.4.0
+   Compiling parley_data v0.11.1
+   Compiling icu_normalizer v2.4.0
+   Compiling bevy_light v0.20.1
+   Compiling bevy_render_macros v0.20.1
+   Compiling bevy_extract v0.20.1
+   Compiling harfrust v0.12.0
+   Compiling bevy_picking v0.20.1
+   Compiling offset-allocator v0.2.0
+   Compiling accesskit v0.24.1
+   Compiling weak-table v0.4.0
+   Compiling yazi v0.2.2
+   Compiling byteorder v1.5.1
+   Compiling zeno v0.3.3
+   Compiling serde_json v1.0.157
+   Compiling bevy_render v0.20.1
+   Compiling swash v0.2.10
+   Compiling parley v0.11.1
+   Compiling bevy_clipboard v0.20.1
+   Compiling windows_x86_64_msvc v0.52.6
+   Compiling radium v0.7.0
+   Compiling sys-locale v0.3.2
+   Compiling itoa v1.0.19
+   Compiling bevy_text v0.20.1
+   Compiling bevy_core_pipeline v0.20.1
+   Compiling radsort v0.1.1
+   Compiling tap v1.0.1
+   Compiling inflections v1.1.1
+   Compiling gltf-derive v1.4.1
+   Compiling wyz v0.5.1
+   Compiling bevy_sprite v0.20.1
+   Compiling funty v2.0.0
+   Compiling bitvec v1.1.1
+   Compiling windows-targets v0.52.6
+   Compiling gltf-json v1.4.1
+   Compiling bevy_input_focus v0.20.1
+   Compiling bevy_a11y v0.20.1
+   Compiling bevy_animation_macros v0.20.1
+   Compiling winit v0.30.13
+   Compiling num-integer v0.1.47
+   Compiling cpal v0.17.3
+   Compiling num-bigint v0.4.8
+   Compiling bevy_animation v0.20.1
+   Compiling gltf v1.4.1
+   Compiling windows-sys v0.52.0
+   Compiling ogg v0.8.0
+   Compiling accesskit_consumer v0.38.0
+   Compiling bevy_world_serialization v0.20.1
+   Compiling taffy v0.14.0
+   Compiling dpi v0.1.2
+   Compiling percent-encoding v2.3.2
+   Compiling base64 v0.23.1
+   Compiling dasp_sample v0.11.0
+   Compiling cursor-icon v1.2.0
+   Compiling tinyvec v1.13.3
+   Compiling gilrs v0.11.2
+   Compiling lewton v0.10.2
+   Compiling bevy_gltf v0.20.1
+   Compiling bevy_ui v0.20.1
+   Compiling accesskit_windows v0.34.0
+   Compiling num-rational v0.4.2
+   Compiling bevy_sprite_render v0.20.1
+   Compiling gilrs-core v0.6.8
+   Compiling vec_map v0.8.2
+   Compiling hound v3.5.1
+   Compiling rodio v0.22.2
+   Compiling accesskit_winit v0.33.2
+   Compiling bevy_pbr v0.20.1
+   Compiling bevy_state_macros v0.20.1
+   Compiling bevy_scene_macros v0.20.1
+   Compiling bevy_state v0.20.1
+   Compiling bevy_winit v0.20.1
+   Compiling bevy_scene v0.20.1
+   Compiling bevy_gizmos_render v0.20.1
+   Compiling bevy_audio v0.20.1
+   Compiling bevy_gilrs v0.20.1
+   Compiling bevy_ui_render v0.20.1
+   Compiling bevy_ui_widgets v0.20.1
+   Compiling bevy_post_process v0.20.1
+   Compiling bevy_anti_alias v0.20.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.10.0
+   Compiling bevy_internal v0.20.1
+   Compiling bevy v0.20.1
+   Compiling roymed_core v0.1.0 (C:\Users\gg\Downloads\2d-dec-7-2026-4-47-45-pm\core)
+warning: unused import: `FieldId`
+  --> core\src\engine\mobs.rs:21:79
+   |
+21 |     BossAmuletDropOffer, BossDef, BossKind, BossSpawnMode, EntityAttackStyle, FieldId, GamePhase,
+   |                                                                               ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `item_id_as_str`
+  --> core\src\engine\simulation.rs:30:5
+   |
+30 |     item_id_as_str, pick_flower_pollen_color,
+   |     ^^^^^^^^^^^^^^
+
+warning: unused import: `SimAbilitySound`
+  --> core\src\engine\swarm.rs:21:40
+   |
+21 | use super::ctx::{EngineRuntimeContext, SimAbilitySound, SimSound, WorldCombatTargetKind};
+   |                                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `item_id_as_str`
+  --> core\src\engine\world_events.rs:20:34
+   |
+20 |     is_robo_round_objective_met, item_id_as_str, pick_sprout_field, record_robo_run_mob_kill,
+   |                                  ^^^^^^^^^^^^^^
+
+warning: unused imports: `FieldId` and `ItemId`
+  --> core\src\sim.rs:26:85
+   |
+26 |     AbilityKind, ActiveBuffs, BackpackId, BeltId, BootsId, BuffId, EggId, FieldDef, FieldId,
+   |                                                                                     ^^^^^^^
+27 |     GameSaveState, GuardId, ItemId, MaskId, PollenByColor, PollenColor, SprinklerId,
+   |                             ^^^^^^
+
+warning: unused import: `amulet_tier_name`
+ --> core\src\systems\amulets.rs:6:19
+  |
+6 | use crate::i18n::{amulet_tier_name, pick};
+  |                   ^^^^^^^^^^^^^^^^
+
+warning: unused import: `FieldId`
+  --> core\src\systems\combat.rs:11:49
+   |
+11 |     AmuletKind, AppLanguage, BossDef, BossKind, FieldId, GameSaveState, ItemId, MobDef,
+   |                                                 ^^^^^^^
+
+warning: unused imports: `BeeColor`, `FieldId`, and `PollenColor`
+  --> core\src\types\part2.rs:9:5
+   |
+ 9 |     BeeColor, BeeSpeciesId, ConsumableItemId, DriveItemId, EggId, FieldId, ItemCountCost,
+   |     ^^^^^^^^                                                      ^^^^^^^
+10 |     PollenColor,
+   |     ^^^^^^^^^^^
+
+warning: unused import: `ItemId`
+  --> core\src\types\part3.rs:11:69
+   |
+11 |     FieldId, GameStats, GuardId, HotbarAssignableId, ItemCountCost, ItemId, MaskId, MobKind,
+   |                                                                     ^^^^^^
+
+warning: variable `sim_ms` is assigned to, but never used
+   --> core\src\sim.rs:775:9
+    |
+775 |     let mut sim_ms: u64 = 1_000_000;
+    |         ^^^^^^^^^^
+    |
+    = note: consider using `_sim_ms` instead
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `sim_ms` is never read
+    --> core\src\sim.rs:1054:13
+     |
+1054 |             sim_ms += js_round(wait_sec * 1000.0) as u64;
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling roymed_game v0.1.0 (C:\Users\gg\Downloads\2d-dec-7-2026-4-47-45-pm\game)
+error[E0432]: unresolved import `roymed_core::types::BeeSpeciesDef`
+  --> game\src\ui\common.rs:18:43
+   |
+18 |     AbilityKind, AmuletKind, AppLanguage, BeeSpeciesDef, BeeSpeciesId, BossKind,
+   |                                           ^^^^^^^^^^^^^ no `BeeSpeciesDef` in `types`
+   |
+help: a similar name exists in the module
+   |
+18 -     AbilityKind, AmuletKind, AppLanguage, BeeSpeciesDef, BeeSpeciesId, BossKind,
+18 +     AbilityKind, AmuletKind, AppLanguage, BeeSpeciesId, BeeSpeciesId, BossKind,
+   |
+
+warning: unused import: `item_short_name`
+  --> game\src\ui\inventory_map_ranks.rs:10:16
+   |
+10 |     item_name, item_short_name, mastery_rank_title, memory_match_tier_name,
+   |                ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `spawn_badge`
+  --> game\src\ui\inventory_map_ranks.rs:35:5
+   |
+35 |     spawn_badge, spawn_bss_checkbox, spawn_bss_circle_badge, spawn_bss_pill,
+   |     ^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `new_with_justify` found for struct `bevy::bevy_text::TextLayout` in the current scope
+    --> game\src\ui\common.rs:1040:29
+     |
+1040 |                 TextLayout::new_with_justify(Justify::Center),
+     |                             ^^^^^^^^^^^^^^^^ associated function or constant not found in `bevy::bevy_text::TextLayout`
+     |
+note: if you're trying to build a new `bevy::bevy_text::TextLayout` consider using one of the following associated functions:
+      bevy::bevy_text::TextLayout::new
+      bevy::bevy_text::TextLayout::justify
+      bevy::bevy_text::TextLayout::linebreak
+      bevy::bevy_text::TextLayout::no_wrap
+    --> C:\Users\gg\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bevy_text-0.20.1\src\text.rs:144:5
+     |
+ 144 |     pub const fn new(justify: Justify, linebreak: LineBreak) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 149 |     pub fn justify(justify: Justify) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 154 |     pub fn linebreak(linebreak: LineBreak) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 160 |     pub fn no_wrap() -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^
+help: there is a method `with_justify` with a similar name
+     |
+1040 -                 TextLayout::new_with_justify(Justify::Center),
+1040 +                 TextLayout::with_justify(Justify::Center),
+     |
+
+error[E0599]: no associated function or constant named `new_with_justify` found for struct `bevy::bevy_text::TextLayout` in the current scope
+   --> game\src\ui\inventory_map_ranks.rs:472:45
+    |
+472 | ...                   TextLayout::new_with_justify(Justify::Center),
+    |                                   ^^^^^^^^^^^^^^^^ associated function or constant not found in `bevy::bevy_text::TextLayout`
+    |
+note: if you're trying to build a new `bevy::bevy_text::TextLayout` consider using one of the following associated functions:
+      bevy::bevy_text::TextLayout::new
+      bevy::bevy_text::TextLayout::justify
+      bevy::bevy_text::TextLayout::linebreak
+      bevy::bevy_text::TextLayout::no_wrap
+   --> C:\Users\gg\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bevy_text-0.20.1\src\text.rs:144:5
+    |
+144 |     pub const fn new(justify: Justify, linebreak: LineBreak) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+149 |     pub fn justify(justify: Justify) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+154 |     pub fn linebreak(linebreak: LineBreak) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+160 |     pub fn no_wrap() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+help: there is a method `with_justify` with a similar name
+    |
+472 -                                 TextLayout::new_with_justify(Justify::Center),
+472 +                                 TextLayout::with_justify(Justify::Center),
+    |
+
+error[E0599]: no associated function or constant named `new_with_justify` found for struct `bevy::bevy_text::TextLayout` in the current scope
+   --> game\src\ui\inventory_map_ranks.rs:481:45
+    |
+481 | ...                   TextLayout::new_with_justify(Justify::Center),
+    |                                   ^^^^^^^^^^^^^^^^ associated function or constant not found in `bevy::bevy_text::TextLayout`
+    |
+note: if you're trying to build a new `bevy::bevy_text::TextLayout` consider using one of the following associated functions:
+      bevy::bevy_text::TextLayout::new
+      bevy::bevy_text::TextLayout::justify
+      bevy::bevy_text::TextLayout::linebreak
+      bevy::bevy_text::TextLayout::no_wrap
+   --> C:\Users\gg\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bevy_text-0.20.1\src\text.rs:144:5
+    |
+144 |     pub const fn new(justify: Justify, linebreak: LineBreak) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+149 |     pub fn justify(justify: Justify) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+154 |     pub fn linebreak(linebreak: LineBreak) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+160 |     pub fn no_wrap() -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^
+help: there is a method `with_justify` with a similar name
+    |
+481 -                                 TextLayout::new_with_justify(Justify::Center),
+481 +                                 TextLayout::with_justify(Justify::Center),
+    |
+
+error[E0308]: mismatched types
+    --> game\src\ui\inventory_map_ranks.rs:1915:74
+     |
+1915 |                         let (rank_label, rank_col) = bss_badge_rank_meta(bv.claimed_tier, lang);
+     |                                                      ------------------- ^^^^^^^^^^^^^^^ expected `u32`, found `u8`
+     |                                                      |
+     |                                                      arguments to this function are incorrect
+     |
+note: function defined here
+    --> game\src\ui\common.rs:978:8
+     |
+ 978 | pub fn bss_badge_rank_meta(claimed_tier: u32, lang: AppLanguage) -> (&'static str, Color) {
+     |        ^^^^^^^^^^^^^^^^^^^ -----------------
+help: you can convert a `u8` to a `u32`
+     |
+1915 |                         let (rank_label, rank_col) = bss_badge_rank_meta(bv.claimed_tier.into(), lang);
+     |                                                                                         +++++++
+
+error[E0308]: mismatched types
+    --> game\src\ui\inventory_map_ranks.rs:1997:64
+     |
+1997 | ...                   spawn_bss_circle_badge(cell, 74.0, bv.claimed_tier, bcol, visual);
+     |                       ----------------------             ^^^^^^^^^^^^^^^ expected `u32`, found `u8`
+     |                       |
+     |                       arguments to this function are incorrect
+     |
+note: function defined here
+    --> game\src\ui\common.rs:1127:8
+     |
+1127 | pub fn spawn_bss_circle_badge(
+     |        ^^^^^^^^^^^^^^^^^^^^^^
+...
+1130 |     claimed_tier: u32,
+     |     -----------------
+help: you can convert a `u8` to a `u32`
+     |
+1997 |                             spawn_bss_circle_badge(cell, 74.0, bv.claimed_tier.into(), bcol, visual);
+     |                                                                               +++++++
+
+error[E0308]: mismatched types
+    --> game\src\ui\inventory_map_ranks.rs:2031:74
+     |
+2031 |                         let (rank_label, rank_col) = bss_badge_rank_meta(bv.claimed_tier, lang);
+     |                                                      ------------------- ^^^^^^^^^^^^^^^ expected `u32`, found `u8`
+     |                                                      |
+     |                                                      arguments to this function are incorrect
+     |
+note: function defined here
+    --> game\src\ui\common.rs:978:8
+     |
+ 978 | pub fn bss_badge_rank_meta(claimed_tier: u32, lang: AppLanguage) -> (&'static str, Color) {
+     |        ^^^^^^^^^^^^^^^^^^^ -----------------
+help: you can convert a `u8` to a `u32`
+     |
+2031 |                         let (rank_label, rank_col) = bss_badge_rank_meta(bv.claimed_tier.into(), lang);
+     |                                                                                         +++++++
+
+error[E0308]: mismatched types
+    --> game\src\ui\inventory_map_ranks.rs:2090:64
+     |
+2090 | ...                   spawn_bss_circle_badge(card, 62.0, bv.claimed_tier, bcol, visual);
+     |                       ----------------------             ^^^^^^^^^^^^^^^ expected `u32`, found `u8`
+     |                       |
+     |                       arguments to this function are incorrect
+     |
+note: function defined here
+    --> game\src\ui\common.rs:1127:8
+     |
+1127 | pub fn spawn_bss_circle_badge(
+     |        ^^^^^^^^^^^^^^^^^^^^^^
+...
+1130 |     claimed_tier: u32,
+     |     -----------------
+help: you can convert a `u8` to a `u32`
+     |
+2090 |                             spawn_bss_circle_badge(card, 62.0, bv.claimed_tier.into(), bcol, visual);
+     |                                                                               +++++++
+
+error[E0308]: mismatched types
+    --> game\src\ui\inventory_map_ranks.rs:2175:78
+     |
+2175 | ...                   let (bg, fg) = if bv.claimed_tier == step_idx {
+     |                                                            ^^^^^^^^ expected `u8`, found `u32`
+
+error[E0277]: can't compare `u8` with `u32`
+    --> game\src\ui\inventory_map_ranks.rs:2175:75
+     |
+2175 | ...                   let (bg, fg) = if bv.claimed_tier == step_idx {
+     |                                                         ^^ no implementation for `u8 == u32`
+     |
+     = help: the trait `PartialEq<u32>` is not implemented for `u8`
+help: `u8` implements trait `PartialEq<Rhs>`
+    --> /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\cmp.rs:2174:12
+     |
+     = note: `PartialEq`
+    ::: /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\cmp.rs:2186:5
+     |
+     = note: in this macro invocation
+     |
+    ::: C:\Users\gg\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde_json-1.0.157\src\value\partial_eq.rs:76:13
+     |
+  76 |               impl PartialEq<Value> for $ty {
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `PartialEq<bevy::bevy_gltf::gltf::gltf_json::Value>`
+...
+  97 | / partialeq_numeric! {
+  98 | |     eq_i64[i8 i16 i32 i64 isize]
+  99 | |     eq_u64[u8 u16 u32 u64 usize]
+ 100 | |     eq_f32[f32]
+ 101 | |     eq_f64[f64]
+ 102 | |     eq_bool[bool]
+ 103 | | }
+     | |_- in this macro invocation
+     = note: this error originates in the macro `impl_partial_eq_for_primitive` which comes from the expansion of the macro `partialeq_numeric` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0308]: mismatched types
+    --> game\src\ui\inventory_map_ranks.rs:2177:69
+     |
+2177 | ...                   } else if bv.claimed_tier > step_idx {
+     |                                 ---------------   ^^^^^^^^ expected `u8`, found `u32`
+     |                                 |
+     |                                 expected because this is `u8`
+     |
+help: you can convert `bv.claimed_tier` from `u8` to `u32`, matching the type of `step_idx`
+     |
+2177 |                                         } else if u32::from(bv.claimed_tier) > step_idx {
+     |                                                   ++++++++++               +
+
+error[E0599]: no associated function or constant named `new_with_justify` found for struct `bevy::bevy_text::TextLayout` in the current scope
+    --> game\src\ui\mod.rs:1855:29
+     |
+1855 |                 TextLayout::new_with_justify(Justify::Center),
+     |                             ^^^^^^^^^^^^^^^^ associated function or constant not found in `bevy::bevy_text::TextLayout`
+     |
+note: if you're trying to build a new `bevy::bevy_text::TextLayout` consider using one of the following associated functions:
+      bevy::bevy_text::TextLayout::new
+      bevy::bevy_text::TextLayout::justify
+      bevy::bevy_text::TextLayout::linebreak
+      bevy::bevy_text::TextLayout::no_wrap
+    --> C:\Users\gg\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bevy_text-0.20.1\src\text.rs:144:5
+     |
+ 144 |     pub const fn new(justify: Justify, linebreak: LineBreak) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 149 |     pub fn justify(justify: Justify) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 154 |     pub fn linebreak(linebreak: LineBreak) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 160 |     pub fn no_wrap() -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^
+help: there is a method `with_justify` with a similar name
+     |
+1855 -                 TextLayout::new_with_justify(Justify::Center),
+1855 +                 TextLayout::with_justify(Justify::Center),
+     |
+
+error[E0599]: no associated function or constant named `new_with_justify` found for struct `bevy::bevy_text::TextLayout` in the current scope
+    --> game\src\ui\mod.rs:1865:33
+     |
+1865 |                     TextLayout::new_with_justify(Justify::Center),
+     |                                 ^^^^^^^^^^^^^^^^ associated function or constant not found in `bevy::bevy_text::TextLayout`
+     |
+note: if you're trying to build a new `bevy::bevy_text::TextLayout` consider using one of the following associated functions:
+      bevy::bevy_text::TextLayout::new
+      bevy::bevy_text::TextLayout::justify
+      bevy::bevy_text::TextLayout::linebreak
+      bevy::bevy_text::TextLayout::no_wrap
+    --> C:\Users\gg\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\bevy_text-0.20.1\src\text.rs:144:5
+     |
+ 144 |     pub const fn new(justify: Justify, linebreak: LineBreak) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 149 |     pub fn justify(justify: Justify) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 154 |     pub fn linebreak(linebreak: LineBreak) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 160 |     pub fn no_wrap() -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^
+help: there is a method `with_justify` with a similar name
+     |
+1865 -                     TextLayout::new_with_justify(Justify::Center),
+1865 +                     TextLayout::with_justify(Justify::Center),
+     |
+
+warning: unused variable: `d`
+  --> game\src\ui\shop.rs:38:9
+   |
+38 |     let d = THEME.ui_design;
+   |         ^ help: if this is intentional, prefix it with an underscore: `_d`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+Some errors have detailed explanations: E0277, E0308, E0432, E0599.
+For more information about an error, try `rustc --explain E0277`.
+warning: `roymed_game` (lib) generated 3 warnings
+error: could not compile `roymed_game` (lib) due to 13 previous errors; 3 warnings emitted
+warning: build failed, waiting for other jobs to finish...
+warning: `roymed_core` (lib) generated 11 warnings (run `cargo fix --lib -p roymed_core` to apply 9 suggestions)
+PS C:\Users\gg\Downloads\2d-dec-7-2026-4-47-45-pm>

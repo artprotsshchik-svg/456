@@ -1,0 +1,315 @@
+{
+  "MASTERY_RANKS": [
+    {
+      "rank": 1,
+      "title": "Новичок пасеки",
+      "requiredPoints": 0,
+      "color": "#94A3B8",
+      "bonuses": {
+        "pollenBonus": 0,
+        "capacityBonus": 0,
+        "convertBonus": 0,
+        "attackBonus": 0
+      }
+    },
+    {
+      "rank": 2,
+      "title": "Подмастерье роя",
+      "requiredPoints": 25,
+      "color": "#4ADE80",
+      "bonuses": {
+        "pollenBonus": 0.04,
+        "capacityBonus": 0.04,
+        "convertBonus": 0.05,
+        "attackBonus": 0.03
+      }
+    },
+    {
+      "rank": 3,
+      "title": "Собиратель нектара",
+      "requiredPoints": 60,
+      "color": "#38BDF8",
+      "bonuses": {
+        "pollenBonus": 0.08,
+        "capacityBonus": 0.08,
+        "convertBonus": 0.1,
+        "attackBonus": 0.06
+      }
+    },
+    {
+      "rank": 4,
+      "title": "Наставник улья",
+      "requiredPoints": 105,
+      "color": "#60A5FA",
+      "bonuses": {
+        "pollenBonus": 0.13,
+        "capacityBonus": 0.12,
+        "convertBonus": 0.16,
+        "attackBonus": 0.1
+      }
+    },
+    {
+      "rank": 5,
+      "title": "Мастер лугов",
+      "requiredPoints": 160,
+      "color": "#FACC15",
+      "bonuses": {
+        "pollenBonus": 0.18,
+        "capacityBonus": 0.18,
+        "convertBonus": 0.22,
+        "attackBonus": 0.14
+      }
+    },
+    {
+      "rank": 6,
+      "title": "Звёздный пчеловод",
+      "requiredPoints": 225,
+      "color": "#F59E0B",
+      "bonuses": {
+        "pollenBonus": 0.24,
+        "capacityBonus": 0.24,
+        "convertBonus": 0.3,
+        "attackBonus": 0.18
+      }
+    },
+    {
+      "rank": 7,
+      "title": "Командор пасеки",
+      "requiredPoints": 300,
+      "color": "#A855F7",
+      "bonuses": {
+        "pollenBonus": 0.3,
+        "capacityBonus": 0.32,
+        "convertBonus": 0.38,
+        "attackBonus": 0.24
+      }
+    },
+    {
+      "rank": 8,
+      "title": "Хранитель амулетов",
+      "requiredPoints": 385,
+      "color": "#EC4899",
+      "bonuses": {
+        "pollenBonus": 0.38,
+        "capacityBonus": 0.4,
+        "convertBonus": 0.48,
+        "attackBonus": 0.3
+      }
+    },
+    {
+      "rank": 9,
+      "title": "Высший апиарист",
+      "requiredPoints": 480,
+      "color": "#22D3EE",
+      "bonuses": {
+        "pollenBonus": 0.46,
+        "capacityBonus": 0.5,
+        "convertBonus": 0.58,
+        "attackBonus": 0.38
+      }
+    },
+    {
+      "rank": 10,
+      "title": "Легенда «Рой и Мёд»",
+      "requiredPoints": 580,
+      "color": "#E879F9",
+      "bonuses": {
+        "pollenBonus": 0.58,
+        "capacityBonus": 0.62,
+        "convertBonus": 0.72,
+        "attackBonus": 0.48
+      }
+    }
+  ],
+  "META_MILESTONES": [
+    {
+      "id": "first_honey",
+      "title": "Сладкий старт",
+      "description": "Соберите и переработайте первые 1 000 мёда за всё время.",
+      "metricLabel": "Всего мёда",
+      "target": 1000,
+      "masteryPoints": 15,
+      "rewardTickets": 3,
+      "rewardHoney": 250,
+      "color": "#FACC15"
+    },
+    {
+      "id": "honey_baron",
+      "title": "Медовый магнат",
+      "description": "Накопите 500 000 мёда в суммарной статистике пасеки.",
+      "metricLabel": "Всего мёда",
+      "target": 500000,
+      "masteryPoints": 35,
+      "rewardTickets": 12,
+      "rewardItem": {
+        "itemId": "diamond_egg",
+        "count": 1
+      },
+      "color": "#F59E0B"
+    },
+    {
+      "id": "bee_collector_10",
+      "title": "Разнообразие роя",
+      "description": "Откройте в улье 10 разных видов пчёл.",
+      "metricLabel": "Уникальных видов",
+      "target": 10,
+      "masteryPoints": 25,
+      "rewardTickets": 6,
+      "rewardItem": {
+        "itemId": "royal_jelly",
+        "count": 3
+      },
+      "color": "#38BDF8"
+    },
+    {
+      "id": "hive_25",
+      "title": "Серебряная пасека",
+      "description": "Расширьте улей и поселите 25 пчёл.",
+      "metricLabel": "Пчёл в улье",
+      "target": 25,
+      "masteryPoints": 30,
+      "rewardTickets": 10,
+      "rewardItem": {
+        "itemId": "gold_egg",
+        "count": 1
+      },
+      "color": "#60A5FA"
+    },
+    {
+      "id": "hive_50",
+      "title": "Полный улей",
+      "description": "Достигните максимума улья — 50 пчёл в строю!",
+      "metricLabel": "Пчёл в улье",
+      "target": 50,
+      "masteryPoints": 50,
+      "rewardTickets": 25,
+      "rewardItem": {
+        "itemId": "mythic_egg",
+        "count": 1
+      },
+      "color": "#E879F9"
+    },
+    {
+      "id": "gifted_swarm_8",
+      "title": "Звёздное созвездие",
+      "description": "Соберите 8 уникальных Одарённых (Gifted) видов пчёл.",
+      "metricLabel": "Одарённых видов",
+      "target": 8,
+      "masteryPoints": 35,
+      "rewardTickets": 10,
+      "rewardItem": {
+        "itemId": "star_jelly",
+        "count": 1
+      },
+      "color": "#FDE047"
+    },
+    {
+      "id": "field_explorer_10",
+      "title": "Следопыт долины",
+      "description": "Посетите и откройте на карте 10 различных цветочных полей.",
+      "metricLabel": "Открыто полей",
+      "target": 10,
+      "masteryPoints": 20,
+      "rewardTickets": 5,
+      "rewardItem": {
+        "itemId": "magic_bean",
+        "count": 2
+      },
+      "color": "#4ADE80"
+    },
+    {
+      "id": "field_master_17",
+      "title": "Покоритель всех лугов",
+      "description": "Посетите все 17 полей карты (вплоть до вершины 35 пчёл).",
+      "metricLabel": "Открыто полей",
+      "target": 17,
+      "masteryPoints": 40,
+      "rewardTickets": 15,
+      "rewardItem": {
+        "itemId": "loaded_dice",
+        "count": 2
+      },
+      "color": "#16A34A"
+    },
+    {
+      "id": "boss_hunter_5",
+      "title": "Охотник на боссов",
+      "description": "Одолейте 5 полевых боссов и стражей лугов.",
+      "metricLabel": "Побед над боссами",
+      "target": 5,
+      "masteryPoints": 30,
+      "rewardTickets": 8,
+      "rewardItem": {
+        "itemId": "stinger",
+        "count": 5
+      },
+      "color": "#E11D48"
+    },
+    {
+      "id": "amulet_forger_4",
+      "title": "Ювелир пасеки",
+      "description": "Выкуйте хотя бы 4 разных типа Амулетов пасеки.",
+      "metricLabel": "Амулетов выковано",
+      "target": 4,
+      "masteryPoints": 35,
+      "rewardTickets": 10,
+      "rewardItem": {
+        "itemId": "super_smoothie",
+        "count": 1
+      },
+      "color": "#C084FC"
+    },
+    {
+      "id": "badge_master_15",
+      "title": "Знаменосец улья",
+      "description": "Получите 15 рангов значков пасеки (Кадет → Грандмастер).",
+      "metricLabel": "Рангов значков",
+      "target": 15,
+      "masteryPoints": 35,
+      "rewardTickets": 12,
+      "rewardItem": {
+        "itemId": "star_treat",
+        "count": 1
+      },
+      "color": "#FBBF24"
+    },
+    {
+      "id": "sticker_curator_5",
+      "title": "Коллекционер стикеров",
+      "description": "Сложите в стопку (Sticker Stack) 5 разных стикеров.",
+      "metricLabel": "Стикеров в стопке",
+      "target": 5,
+      "masteryPoints": 30,
+      "rewardTickets": 8,
+      "rewardItem": {
+        "itemId": "glitter",
+        "count": 2
+      },
+      "color": "#EC4899"
+    },
+    {
+      "id": "challenger_triad",
+      "title": "Триумфатор испытаний",
+      "description": "Покажите результат в испытаниях: Робо (раунд 3+), Палочник (1500+) и Муравьи (150+).",
+      "metricLabel": "Испытаний покорено",
+      "target": 3,
+      "masteryPoints": 45,
+      "rewardTickets": 15,
+      "color": "#0EA5E9"
+    },
+    {
+      "id": "grand_beekeeper",
+      "title": "Сердце пасеки",
+      "description": "Выполните не менее 11 вех мастерства и достигните элитного уровня.",
+      "metricLabel": "Вех выполнено",
+      "target": 11,
+      "masteryPoints": 60,
+      "rewardTickets": 30,
+      "rewardItem": {
+        "itemId": "star_treat",
+        "count": 1
+      },
+      "color": "#E879F9"
+    }
+  ]
+}

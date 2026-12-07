@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "fileName": "constants.json",
+      "keys": [
+        "INITIAL_HIVE_SLOTS",
+        "MAX_HIVE_SLOTS",
+        "MAX_BEE_LEVEL",
+        "TREAT_COST_HONEY",
+        "TREAT_XP_VALUE",
+        "STAR_TREAT_COST_HONEY",
+        "PLAYER_BASE_SPEED",
+        "PLAYER_CLICK_SPEED_MULT",
+        "PLAYER_SWING_YIELD_MULT",
+        "BEE_BASE_SPEED",
+        "BEE_CONVERT_SPEED_MULT",
+        "BEE_BASE_ATTACK_COOLDOWN",
+        "TREAT_PACKS",
+        "WORLD_HALF_SIZE",
+        "HIVE_PLAZA",
+        "BLENDER_STATION_POS",
+        "POLLEN_COLOR_META",
+        "FIELD_GATES",
+        "POLLEN_COLOR_BOOST_PER_STACK",
+        "POLLEN_BERRY_BONUS",
+        "POLLEN_EXTRACT_BONUS",
+        "POLLEN_TROPICAL_WHITE_BONUS",
+        "POLLEN_GLUE_WHITE_BONUS",
+        "POLLEN_COLOR_DRIVE_BONUS",
+        "POLLEN_MARK_PER_STACK",
+        "POLLEN_SEED_BOOST_BONUS",
+        "INSPIRE_POLLEN_MULT",
+        "INSPIRE_POLLEN_BONUS",
+        "POLLEN_OIL_BONUS",
+        "POLLEN_ENZYMES_BONUS",
+        "POLLEN_GLUE_GLOBAL_BONUS",
+        "POLLEN_CLOUD_BONUS",
+        "POLLEN_SUPER_SMOOTHIE_BONUS",
+        "POLLEN_GLITCHED_DRIVE_BONUS",
+        "FIELD_BOOST_DEFAULT_MULT",
+        "POLLEN_COLOR_CATEGORY_CAP",
+        "POLLEN_MARKS_CATEGORY_CAP",
+        "POLLEN_FIELD_CATEGORY_CAP",
+        "POLLEN_BUFF_SOFT_CAP",
+        "POLLEN_BUFF_OVERALL_CAP",
+        "HASTE_PLAYER_SPEED_PER_STACK",
+        "HASTE_PLAYER_SWING_PER_STACK",
+        "HASTE_BEE_BONUS_PER_STACK",
+        "HASTE_MAX_STACKS",
+        "HASTE_DURATION_SEC",
+        "FOCUS_CRIT_CHANCE_PER_STACK",
+        "CRIT_CHANCE_CAP",
+        "MELODY_CRIT_POWER_BONUS",
+        "HONEY_MARK_CONVERT_SPEED_PER_STACK",
+        "HONEY_MARK_HONEY_BONUS_PER_STACK",
+        "INSPIRE_DURATION_SEC",
+        "INSPIRE_MAX_STACKS",
+        "INSPIRE_MAX_DURATION_SEC",
+        "BASE_GATHER_COEFF",
+        "TOOL_COEFF_PER_POWER",
+        "BASE_CONVERT_RATE",
+        "BEE_CONVERT_BASE",
+        "BEE_CONVERT_PER_LEVEL",
+        "BEE_CONVERT_SWARM_BONUS_PER_BEE",
+        "HIVE_SLOT_BASE_COST",
+        "HIVE_SLOT_COST_SCALE"
+      ],
+      "bytes": 2818
+    },
+    {
+      "fileName": "bees.json",
+      "keys": [
+        "TOKEN_META",
+        "EGGS",
+        "BEE_SPECIES_LIST",
+        "MAX_TABBY_LOVE_STACKS",
+        "EVENT_BEE_OFFERS",
+        "BUFF_META"
+      ],
+      "bytes": 42990
+    },
+    {
+      "fileName": "equipment.json",
+      "keys": [
+        "BACKPACKS",
+        "TOOLS",
+        "SPRINKLERS",
+        "HOTBAR_ITEMS",
+        "CONSUMABLE_ITEMS",
+        "DEFAULT_HOTBAR_SLOTS",
+        "HOTBAR_ASSIGNABLE_ITEMS",
+        "UNIFIED_ITEM_DEFS",
+        "MASKS",
+        "BOOTS",
+        "BELTS",
+        "GUARDS",
+        "EQUIPMENT_SETS"
+      ],
+      "bytes": 44715
+    },
+    {
+      "fileName": "world.json",
+      "keys": [
+        "FIELDS",
+        "MOUNTAIN_ZONE_TIERS"
+      ],
+      "bytes": 16730
+    },
+    {
+      "fileName": "entities.json",
+      "keys": [
+        "MOBS",
+        "FIELD_MOB_SPAWNS",
+        "BOSSES"
+      ],
+      "bytes": 17308
+    },
+    {
+      "fileName": "crafting.json",
+      "keys": [
+        "BLENDER_RECIPES"
+      ],
+      "bytes": 3260
+    },
+    {
+      "fileName": "events.json",
+      "keys": [
+        "JELLY_TRANSFORM_CONFIG",
+        "SPECIAL_SHOP_ITEMS",
+        "SPROUT_SPAWN_INTERVAL_SEC",
+        "SPROUT_LIFETIME_SEC",
+        "SPROUT_TIERS",
+        "HONEYSTORM_REQUIRED_BEES",
+        "HONEYSTORM_COOLDOWN_SEC",
+        "HONEYSTORM_DURATION_SEC",
+        "HONEYSTORM_DROP_INTERVAL_SEC",
+        "STICK_BUG_REQUIRED_BEES",
+        "STICK_BUG_COOLDOWN_SEC",
+        "STICK_BUG_DURATION_SEC",
+        "STICK_BUG_BASE_HP",
+        "STICK_BUG_RELOCATE_INTERVAL_SEC",
+        "METEOR_SHOWER_REQUIRED_BEES",
+        "METEOR_SHOWER_COOLDOWN_SEC",
+        "METEOR_SHOWER_DURATION_SEC",
+        "METEOR_DROP_INTERVAL_SEC",
+        "GUMDROP_RAIN_REQUIRED_BEES",
+        "GUMDROP_RAIN_COOLDOWN_SEC",
+        "GUMDROP_RAIN_DURATION_SEC",
+        "GUMDROP_DROP_INTERVAL_SEC",
+        "MONDO_CHICK_SCHEDULER_SEC",
+        "MEMORY_MATCH_TIERS",
+        "ANT_CHALLENGE_REQUIRED_BEES",
+        "ANT_CHALLENGE_DURATION_SEC",
+        "ANT_PASS_FREE_COOLDOWN_SEC",
+        "ANT_PASS_TICKET_COST",
+        "ANT_PASS_HONEY_COST",
+        "ANT_MOB_VARIANTS"
+      ],
+      "bytes": 13221
+    },
+    {
+      "fileName": "badges.json",
+      "keys": [
+        "BADGE_TIER_NAMES",
+        "BADGES"
+      ],
+      "bytes": 13653
+    },
+    {
+      "fileName": "amulets.json",
+      "keys": [
+        "AMULET_META",
+        "AMULET_KINDS",
+        "STAR_AMULET_TIERS",
+        "MOON_AMULET_CHARM_COST",
+        "MOON_AMULET_MAX_SCALE_ROLLS",
+        "KING_BEETLE_AMULET_TIERS",
+        "STICK_BUG_AMULET_TIERS",
+        "COG_AMULET_TIERS",
+        "ANT_AMULET_TIERS",
+        "SHELL_AMULET_TIERS"
+      ],
+      "bytes": 14128
+    },
+    {
+      "fileName": "robo.json",
+      "keys": [
+        "ROBO_REQUIRED_BEES",
+        "ROBO_MAX_ROUNDS",
+        "ROBO_PASS_COOLDOWN_SEC",
+        "ROBO_PASS_TICKET_COST",
+        "ROBO_PASS_HONEY_COST",
+        "ROBO_REROLL_BASE_COGS",
+        "DIGITAL_BEE_UNLOCK_REQUIREMENT",
+        "DIGITAL_BEE_MAX_DRIVES_PER_COLOR",
+        "ROBO_DRIVE_OFFERS",
+        "ROBO_ARENA_FIELDS",
+        "ROBO_MOBS",
+        "ROBO_UPGRADES"
+      ],
+      "bytes": 6773
+    },
+    {
+      "fileName": "stickers.json",
+      "keys": [
+        "STICKERS",
+        "STICKER_TICKET_COST_BY_RARITY"
+      ],
+      "bytes": 13551
+    },
+    {
+      "fileName": "meta.json",
+      "keys": [
+        "MASTERY_RANKS",
+        "META_MILESTONES"
+      ],
+      "bytes": 9411
+    },
+    {
+      "fileName": "road_segments.json",
+      "keys": [
+        "ROAD_SEGMENTS"
+      ],
+      "bytes": 2826
+    }
+  ],
+  "omittedDerivedKeys": [
+    "bees.json:EGG_BY_ID",
+    "bees.json:BEE_SPECIES",
+    "bees.json:REGULAR_BEE_SPECIES_LIST",
+    "bees.json:EVENT_BEE_SPECIES_LIST",
+    "bees.json:EVENT_BEE_OFFER_BY_ID",
+    "equipment.json:BACKPACK_BY_ID",
+    "equipment.json:TOOL_BY_ID",
+    "equipment.json:SPRINKLER_BY_ID",
+    "equipment.json:MASK_BY_ID",
+    "equipment.json:BOOTS_BY_ID",
+    "equipment.json:BELT_BY_ID",
+    "equipment.json:GUARD_BY_ID",
+    "equipment.json:EQUIPMENT_SET_BY_ID",
+    "world.json:FIELD_BY_ID",
+    "entities.json:BOSS_BY_ID",
+    "crafting.json:BLENDER_RECIPE_BY_ID",
+    "events.json:SPECIAL_SHOP_BY_ID",
+    "events.json:SPROUT_TIER_BY_ID",
+    "events.json:MEMORY_MATCH_BY_ID",
+    "events.json:ANT_MOB_BY_KIND",
+    "badges.json:BADGE_BY_ID",
+    "robo.json:ROBO_UPGRADE_BY_ID",
+    "stickers.json:STICKER_BY_ID",
+    "meta.json:META_MILESTONE_BY_ID"
+  ],
+  "omittedFunctionKeys": [
+    "amulets.json:getMoonAmuletHoneyCost",
+    "stickers.json:getStickerTicketPrice"
+  ]
+}

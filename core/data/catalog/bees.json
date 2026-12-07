@@ -1,0 +1,1054 @@
+{
+  "TOKEN_META": {
+    "haste": {
+      "label": "Ускорение",
+      "shortDesc": "+10% бега, +8% взмахов и +15% скорости пчёл за стак",
+      "color": "#FACC15",
+      "maxStacks": 10,
+      "durationSec": 18
+    },
+    "focus": {
+      "label": "Фокус",
+      "shortDesc": "+5% шанса крит-сбора за стак",
+      "color": "#A3E635",
+      "maxStacks": 10,
+      "durationSec": 20
+    },
+    "melody": {
+      "label": "Мелодия",
+      "shortDesc": "+100% крит-силы пыльцы",
+      "color": "#F472B6",
+      "maxStacks": 1,
+      "durationSec": 25
+    },
+    "bomb": {
+      "label": "Бомба",
+      "shortDesc": "Мгновенно взрывает цветы вокруг",
+      "color": "#FB923C",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "honey_mark": {
+      "label": "Медовая метка",
+      "shortDesc": "+35% скорости и +25% мёда у улья",
+      "color": "#F59E0B",
+      "maxStacks": 3,
+      "durationSec": 12
+    },
+    "pollen_mark": {
+      "label": "Метка пыльцы",
+      "shortDesc": "+30% пыльцы с цветов за стак",
+      "color": "#FEF08A",
+      "maxStacks": 3,
+      "durationSec": 12
+    },
+    "inspire": {
+      "label": "Вдохновение",
+      "shortDesc": "×2 ко всей пыльце (продлевает время до 30с)",
+      "color": "#FDE047",
+      "maxStacks": 5,
+      "durationSec": 6
+    },
+    "blue_boost": {
+      "label": "Синий буст",
+      "shortDesc": "+25% синей пыльцы за стак",
+      "color": "#60A5FA",
+      "maxStacks": 10,
+      "durationSec": 16
+    },
+    "red_boost": {
+      "label": "Красный буст",
+      "shortDesc": "+25% красной пыльцы за стак",
+      "color": "#FB7185",
+      "maxStacks": 10,
+      "durationSec": 16
+    },
+    "white_boost": {
+      "label": "Белый буст",
+      "shortDesc": "+25% белой пыльцы за стак",
+      "color": "#F8FAFC",
+      "maxStacks": 10,
+      "durationSec": 16
+    },
+    "tabby_love": {
+      "label": "Кошачья любовь",
+      "shortDesc": "+1% к сбору и конвертации Полосатой пчелы (до 1000)",
+      "color": "#FB923C",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "beamstorm": {
+      "label": "Световой ливень",
+      "shortDesc": "Лучи света собирают 12 цветов с мгновенной конвертацией",
+      "color": "#FEF08A",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "gumdrop_barrage": {
+      "label": "Жвачный залп",
+      "shortDesc": "Покрывает цветы жвачкой и приносит бонусный мёд",
+      "color": "#F472B6",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "red_pulse": {
+      "label": "Красный импульс",
+      "shortDesc": "Волна по красным цветам + Красный буст",
+      "color": "#EF4444",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "blue_pulse": {
+      "label": "Синий импульс",
+      "shortDesc": "Волна по синим цветам + Синий буст",
+      "color": "#3B82F6",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "festive_gift": {
+      "label": "Праздничный подарок",
+      "shortDesc": "Мёд, угощения, шанс билета и буст конвертации",
+      "color": "#22C55E",
+      "maxStacks": 1,
+      "durationSec": 0
+    },
+    "mind_hack": {
+      "label": "Взлом поля",
+      "shortDesc": "Оцифровывает 14 цветов рядом, конвертирует 20% добычи и усиливает крит-сбор",
+      "color": "#06B6D4",
+      "maxStacks": 1,
+      "durationSec": 0
+    }
+  },
+  "EGGS": [
+    {
+      "id": "basic_egg",
+      "name": "Обычное яйцо",
+      "description": "Стартовое яйцо пасеки: в основном обычные пчёлы, но есть шанс редкой и выше.",
+      "baseCost": 180,
+      "costScale": 1.24,
+      "giftedChance": 0.015,
+      "rarityWeights": {
+        "common": 85,
+        "rare": 11,
+        "epic": 3.2,
+        "legendary": 0.7,
+        "mythic": 0.1
+      },
+      "shellColor": "#FFFBEB",
+      "spotColor": "#FBBF24",
+      "accentColor": "#E5E7EB"
+    },
+    {
+      "id": "silver_egg",
+      "name": "Серебряное яйцо",
+      "description": "Гарантирует минимум Редкую пчелу с хорошим шансом Эпической.",
+      "baseCost": 750,
+      "costScale": 1.18,
+      "giftedChance": 0.03,
+      "rarityWeights": {
+        "common": 0,
+        "rare": 68,
+        "epic": 26,
+        "legendary": 5,
+        "mythic": 1
+      },
+      "shellColor": "#E2E8F0",
+      "spotColor": "#94A3B8",
+      "accentColor": "#38BDF8"
+    },
+    {
+      "id": "gold_egg",
+      "name": "Золотое яйцо",
+      "description": "Высокий шанс Эпической или Легендарной пчелы для сильного роя.",
+      "baseCost": 4200,
+      "costScale": 1.14,
+      "giftedChance": 0.05,
+      "rarityWeights": {
+        "common": 0,
+        "rare": 12,
+        "epic": 68,
+        "legendary": 18,
+        "mythic": 2
+      },
+      "shellColor": "#FDE047",
+      "spotColor": "#D97706",
+      "accentColor": "#FBBF24"
+    },
+    {
+      "id": "diamond_egg",
+      "name": "Бриллиантовое яйцо",
+      "description": "Драгоценное яйцо: преимущественно Легендарные и редкий шанс Мифической.",
+      "baseCost": 24000,
+      "costScale": 1.1,
+      "giftedChance": 0.08,
+      "rarityWeights": {
+        "common": 0,
+        "rare": 0,
+        "epic": 22,
+        "legendary": 70,
+        "mythic": 8
+      },
+      "shellColor": "#67E8F9",
+      "spotColor": "#0284C7",
+      "accentColor": "#22D3EE"
+    },
+    {
+      "id": "mythic_egg",
+      "name": "Мифическое яйцо",
+      "description": "100% Мифическая пчела с мощнейшими способностями поля.",
+      "baseCost": 140000,
+      "costScale": 1.07,
+      "giftedChance": 0.12,
+      "rarityWeights": {
+        "common": 0,
+        "rare": 0,
+        "epic": 0,
+        "legendary": 0,
+        "mythic": 100
+      },
+      "shellColor": "#E879F9",
+      "spotColor": "#7E22CE",
+      "accentColor": "#F0ABFC"
+    }
+  ],
+  "BEE_SPECIES_LIST": [
+    {
+      "id": "basic",
+      "rarity": "common",
+      "rarityLabel": "Обычная",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Обычная пчела",
+      "description": "Надёжная рабочая пчела: с неё начинается каждый великий рой.",
+      "flightStyleLabel": "Цепной обход",
+      "tokenPool": [
+        "pollen_mark",
+        "inspire"
+      ],
+      "abilityName": "Вдохновение",
+      "abilityDesc": "Редко роняет жетон Вдохновения (×2 пыльцы) или Метку пыльцы.",
+      "giftedBonusDesc": "+20% всей пыльцы для улья",
+      "gatherAmount": 9,
+      "gatherSpeed": 1.05,
+      "abilityCooldown": 11,
+      "bodyColor": "#FBBF24",
+      "stripeColor": "#2D1B0E",
+      "wingTint": "#E0F2FE",
+      "accentColor": "#D6D3D1"
+    },
+    {
+      "id": "bomber",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Пчела-бомбардир",
+      "description": "Взлетает высоко и пикирует на плотные группы цветов, взрывая соседей.",
+      "flightStyleLabel": "Пикирующий бомбер",
+      "tokenPool": [
+        "bomb"
+      ],
+      "abilityName": "Пыльцевая бомба",
+      "abilityDesc": "Роняет бомбу: мгновенно собирает пыльцу со всех цветов в радиусе.",
+      "giftedBonusDesc": "+20% силы всех бомб",
+      "gatherAmount": 13,
+      "gatherSpeed": 1,
+      "abilityCooldown": 8.5,
+      "bodyColor": "#FB923C",
+      "stripeColor": "#2D1B0E",
+      "wingTint": "#FFEDD5",
+      "accentColor": "#38BDF8"
+    },
+    {
+      "id": "brave",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Храбрая пчела",
+      "description": "Бесстрашный боец и трудяга: бьёт Босс-Медведя и усиливает метку пыльцы.",
+      "flightStyleLabel": "Силовой налёт",
+      "tokenPool": [
+        "pollen_mark"
+      ],
+      "abilityName": "Метка пыльцы",
+      "abilityDesc": "Роняет Метку пыльцы (+30% сбора) и наносит удвоенный урон врагам.",
+      "giftedBonusDesc": "+15% к урону роя по врагам",
+      "gatherAmount": 15,
+      "gatherSpeed": 1.12,
+      "abilityCooldown": 9,
+      "bodyColor": "#FDE047",
+      "stripeColor": "#451A03",
+      "wingTint": "#FEF3C7",
+      "accentColor": "#38BDF8"
+    },
+    {
+      "id": "bumble",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "blue",
+      "colorLabel": "Синяя",
+      "name": "Пчела-шмель",
+      "description": "Пушистый синий здоровяк: получает +50% на синих цветах и роняет синие бомбы.",
+      "flightStyleLabel": "Тяжёлый вираж",
+      "tokenPool": [
+        "blue_boost",
+        "bomb"
+      ],
+      "abilityName": "Синий буст / Бомба",
+      "abilityDesc": "Даёт стаки Синего буста (+25% синей пыльцы) и взрывную волну.",
+      "giftedBonusDesc": "+15% вместимости от синих цветов",
+      "gatherAmount": 14,
+      "gatherSpeed": 0.96,
+      "abilityCooldown": 8.8,
+      "bodyColor": "#60A5FA",
+      "stripeColor": "#1E293B",
+      "wingTint": "#DBEAFE",
+      "accentColor": "#60A5FA"
+    },
+    {
+      "id": "cool",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "blue",
+      "colorLabel": "Синяя",
+      "name": "Крутая пчела",
+      "description": "Стильная синяя пчела в очках: быстро заряжает Синий буст и любит синие поля.",
+      "flightStyleLabel": "Скользящий поток",
+      "tokenPool": [
+        "blue_boost"
+      ],
+      "abilityName": "Синий буст",
+      "abilityDesc": "Регулярно роняет жетон Синего буста (+25% синей пыльцы, до ×10).",
+      "giftedBonusDesc": "+15% синей пыльцы для улья",
+      "gatherAmount": 13,
+      "gatherSpeed": 1.18,
+      "abilityCooldown": 8.2,
+      "bodyColor": "#38BDF8",
+      "stripeColor": "#0F172A",
+      "wingTint": "#E0F2FE",
+      "accentColor": "#38BDF8"
+    },
+    {
+      "id": "hasty",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Стремительная пчела",
+      "description": "Самая быстрая из редких: разгоняет игрока и темп взмахов инструмента.",
+      "flightStyleLabel": "Турбо-рывок",
+      "tokenPool": [
+        "haste"
+      ],
+      "abilityName": "Ускорение (Haste)",
+      "abilityDesc": "Роняет жетоны Ускорения (+10% скорости бега и взмахов, стаки до ×10).",
+      "giftedBonusDesc": "+15% к скорости передвижения игрока",
+      "gatherAmount": 12,
+      "gatherSpeed": 1.38,
+      "abilityCooldown": 7.6,
+      "bodyColor": "#FEF08A",
+      "stripeColor": "#1C1917",
+      "wingTint": "#ECFCCB",
+      "accentColor": "#FACC15"
+    },
+    {
+      "id": "looker",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Пчела-наблюдатель",
+      "description": "Зорко высматривает лучшие бутоны и повышает шанс критического сбора.",
+      "flightStyleLabel": "Прицельный поиск",
+      "tokenPool": [
+        "focus"
+      ],
+      "abilityName": "Фокус (Focus)",
+      "abilityDesc": "Роняет жетон Фокуса (+5% шанса крит-сбора за стак, до ×10).",
+      "giftedBonusDesc": "+25% критической силы сбора",
+      "gatherAmount": 13,
+      "gatherSpeed": 1.15,
+      "abilityCooldown": 8.4,
+      "bodyColor": "#A3E635",
+      "stripeColor": "#1A2E05",
+      "wingTint": "#ECFCCB",
+      "accentColor": "#A3E635"
+    },
+    {
+      "id": "rad",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "red",
+      "colorLabel": "Красная",
+      "name": "Яркая пчела",
+      "description": "Огненно-красная пчела: +50% на красных цветах и стабильный Красный буст.",
+      "flightStyleLabel": "Горячий пируэт",
+      "tokenPool": [
+        "red_boost"
+      ],
+      "abilityName": "Красный буст",
+      "abilityDesc": "Роняет жетоны Красного буста (+25% красной пыльцы, до ×10).",
+      "giftedBonusDesc": "+15% красной пыльцы для улья",
+      "gatherAmount": 13,
+      "gatherSpeed": 1.16,
+      "abilityCooldown": 8.2,
+      "bodyColor": "#FB7185",
+      "stripeColor": "#4C0519",
+      "wingTint": "#FFE4E6",
+      "accentColor": "#FB7185"
+    },
+    {
+      "id": "rascal",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "red",
+      "colorLabel": "Красная",
+      "name": "Озорная пчела",
+      "description": "Задиристая красная пчела: устраивает пыльцевые взрывы на Клубнике и Розе.",
+      "flightStyleLabel": "Дерзкий выпад",
+      "tokenPool": [
+        "bomb",
+        "red_boost"
+      ],
+      "abilityName": "Красная бомба",
+      "abilityDesc": "Сбрасывает Бомбы и Красный буст прямо в гуще цветов.",
+      "giftedBonusDesc": "+25% к силе красных бомб",
+      "gatherAmount": 14,
+      "gatherSpeed": 1.2,
+      "abilityCooldown": 8.4,
+      "bodyColor": "#F43F5E",
+      "stripeColor": "#270710",
+      "wingTint": "#FECDD3",
+      "accentColor": "#FB7185"
+    },
+    {
+      "id": "stubborn",
+      "rarity": "rare",
+      "rarityLabel": "Редкая",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Упрямая пчела",
+      "description": "Усидчиво собирает белую пыльцу и держит на поле Метки и Белый буст.",
+      "flightStyleLabel": "Упорный дозор",
+      "tokenPool": [
+        "white_boost",
+        "pollen_mark"
+      ],
+      "abilityName": "Белый буст / Метка",
+      "abilityDesc": "Роняет Белый буст (+25% белой пыльцы) и Метку пыльцы.",
+      "giftedBonusDesc": "+15% белой пыльцы для улья",
+      "gatherAmount": 14,
+      "gatherSpeed": 1.05,
+      "abilityCooldown": 8.6,
+      "bodyColor": "#F8FAFC",
+      "stripeColor": "#334155",
+      "wingTint": "#F1F5F9",
+      "accentColor": "#E2E8F0"
+    },
+    {
+      "id": "bubble",
+      "rarity": "epic",
+      "rarityLabel": "Эпическая",
+      "color": "blue",
+      "colorLabel": "Синяя",
+      "name": "Пузырьковая пчела",
+      "description": "Любит Бамбук и Сосновый лес: вызывает синие взрывы и освежает цветы.",
+      "flightStyleLabel": "Пузырьковая дуга",
+      "tokenPool": [
+        "blue_boost",
+        "bomb"
+      ],
+      "abilityName": "Водяная бомба",
+      "abilityDesc": "Обильно роняет Синий буст и мощные пыльцевые бомбы.",
+      "giftedBonusDesc": "+30% синей пыльцы от способностей",
+      "gatherAmount": 20,
+      "gatherSpeed": 1.24,
+      "abilityCooldown": 7.8,
+      "bodyColor": "#3B82F6",
+      "stripeColor": "#1E3A8A",
+      "wingTint": "#BAE6FD",
+      "accentColor": "#F59E0B"
+    },
+    {
+      "id": "honey",
+      "rarity": "epic",
+      "rarityLabel": "Эпическая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Медовая пчела",
+      "description": "Эксперт по переработке: выбивает золотой нектар и ускоряет улей.",
+      "flightStyleLabel": "Нектарный алхимик",
+      "tokenPool": [
+        "honey_mark"
+      ],
+      "abilityName": "Медовая метка",
+      "abilityDesc": "Роняет Медовую метку (+35% скорости и +25% выхода мёда у улья).",
+      "giftedBonusDesc": "+25% к скорости конвертации у улья",
+      "gatherAmount": 18,
+      "gatherSpeed": 1.18,
+      "abilityCooldown": 8.5,
+      "bodyColor": "#F59E0B",
+      "stripeColor": "#451A03",
+      "wingTint": "#FEF3C7",
+      "accentColor": "#FBBF24"
+    },
+    {
+      "id": "shocked",
+      "rarity": "epic",
+      "rarityLabel": "Эпическая",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Грозовая пчела",
+      "description": "Накапливает заряд и каждые 3 сбора бьёт молнией по соседним цветам.",
+      "flightStyleLabel": "Заряженный рывок",
+      "tokenPool": [
+        "haste",
+        "white_boost"
+      ],
+      "abilityName": "Разряд / Белый буст",
+      "abilityDesc": "Телепортируется к цветам, бьёт молниями и роняет Ускорение и Белый буст.",
+      "giftedBonusDesc": "+15% белой пыльцы и цепной разряд",
+      "gatherAmount": 21,
+      "gatherSpeed": 1.4,
+      "abilityCooldown": 7.8,
+      "bodyColor": "#E2E8F0",
+      "stripeColor": "#0F172A",
+      "wingTint": "#E0F2FE",
+      "accentColor": "#FBBF24"
+    },
+    {
+      "id": "music",
+      "rarity": "legendary",
+      "rarityLabel": "Легендарная",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Музыкальная пчела",
+      "description": "Задаёт ритм всему рою: объединяет Мелодию и Фокус для сокрушительных критов.",
+      "flightStyleLabel": "Гармоничный вальс",
+      "tokenPool": [
+        "melody",
+        "focus",
+        "pollen_mark"
+      ],
+      "abilityName": "Мелодия и Фокус",
+      "abilityDesc": "Роняет редкий жетон Мелодии (+100% крит-силы) и Фокус.",
+      "giftedBonusDesc": "+25% к силе критов и меток",
+      "gatherAmount": 27,
+      "gatherSpeed": 1.32,
+      "abilityCooldown": 7.6,
+      "bodyColor": "#F472B6",
+      "stripeColor": "#3B0764",
+      "wingTint": "#FCE7F3",
+      "accentColor": "#22D3EE"
+    },
+    {
+      "id": "royal",
+      "rarity": "legendary",
+      "rarityLabel": "Легендарная",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Королевская пчела",
+      "description": "Командует роем с высоты: ускоряет соседних пчёл и даёт Вдохновение ×2.",
+      "flightStyleLabel": "Командирская аура",
+      "tokenPool": [
+        "inspire",
+        "pollen_mark",
+        "white_boost"
+      ],
+      "abilityName": "Вдохновение",
+      "abilityDesc": "Удваивает сбор пыльцы (Inspire) и усиливает белые поля.",
+      "giftedBonusDesc": "+20% к общей скорости сбора роя",
+      "gatherAmount": 31,
+      "gatherSpeed": 1.36,
+      "abilityCooldown": 8,
+      "bodyColor": "#22D3EE",
+      "stripeColor": "#1E1B4B",
+      "wingTint": "#E0F2FE",
+      "accentColor": "#22D3EE"
+    },
+    {
+      "id": "fuzzy",
+      "rarity": "mythic",
+      "rarityLabel": "Мифическая",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Пушистая пчела",
+      "description": "Легенда белых лугов: собирает гигантские порции пыльцы и усиливает все цветы.",
+      "flightStyleLabel": "Пыльцевой вихрь",
+      "tokenPool": [
+        "white_boost",
+        "bomb",
+        "inspire"
+      ],
+      "abilityName": "Пыльцевая буря",
+      "abilityDesc": "Роняет Белый буст, Бомбы и Вдохновение с огромной отдачей.",
+      "giftedBonusDesc": "+35% белой пыльцы и силы роя",
+      "gatherAmount": 42,
+      "gatherSpeed": 1.42,
+      "abilityCooldown": 7,
+      "bodyColor": "#F8FAFC",
+      "stripeColor": "#6D28D9",
+      "wingTint": "#F3E8FF",
+      "accentColor": "#E879F9"
+    },
+    {
+      "id": "spicy",
+      "rarity": "mythic",
+      "rarityLabel": "Мифическая",
+      "color": "red",
+      "colorLabel": "Красная",
+      "name": "Острая пчела",
+      "description": "Пламенная мифическая пчела для Розы и Клубники: жгучие бомбы и Красный буст.",
+      "flightStyleLabel": "Огненный вираж",
+      "tokenPool": [
+        "red_boost",
+        "bomb",
+        "haste"
+      ],
+      "abilityName": "Пламя нектара",
+      "abilityDesc": "Сеет Красный буст, Ускорение и мощнейшие пыльцевые бомбы.",
+      "giftedBonusDesc": "+35% красной пыльцы и взрывов",
+      "gatherAmount": 42,
+      "gatherSpeed": 1.46,
+      "abilityCooldown": 7,
+      "bodyColor": "#EF4444",
+      "stripeColor": "#450A0A",
+      "wingTint": "#FEE2E2",
+      "accentColor": "#E879F9"
+    },
+    {
+      "id": "tadpole",
+      "rarity": "mythic",
+      "rarityLabel": "Мифическая",
+      "color": "blue",
+      "colorLabel": "Синяя",
+      "name": "Пчела-головастик",
+      "description": "Повелительница синих полей: обрушивает каскад Синего буста и Фокуса.",
+      "flightStyleLabel": "Приливная волна",
+      "tokenPool": [
+        "blue_boost",
+        "focus",
+        "bomb"
+      ],
+      "abilityName": "Синий прилив",
+      "abilityDesc": "Даёт Синий буст, Фокус и водные бомбы на Пне и в Сосновом лесу.",
+      "giftedBonusDesc": "+35% синей пыльцы и шанса крита",
+      "gatherAmount": 42,
+      "gatherSpeed": 1.42,
+      "abilityCooldown": 7,
+      "bodyColor": "#0EA5E9",
+      "stripeColor": "#1E1B4B",
+      "wingTint": "#BAE6FD",
+      "accentColor": "#E879F9"
+    },
+    {
+      "id": "tabby",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Полосатая пчела",
+      "description": "Любимица игроков: накапливает стаки «Кошачьей любви» (до ×1000) и становится сильнейшей пчелой улья.",
+      "flightStyleLabel": "Кошачий прыжок",
+      "tokenPool": [
+        "tabby_love",
+        "pollen_mark"
+      ],
+      "abilityName": "Кошачья любовь",
+      "abilityDesc": "Даёт +1 постоянный стак (+1% сбора и конвертации Полосатой пчелы, до 1000) и царапает цветы рядом.",
+      "giftedBonusDesc": "+50% к критической силе сбора",
+      "gatherAmount": 24,
+      "gatherSpeed": 1.38,
+      "abilityCooldown": 7.2,
+      "bodyColor": "#FB923C",
+      "stripeColor": "#7C2D12",
+      "wingTint": "#FFEDD5",
+      "accentColor": "#FDBA74"
+    },
+    {
+      "id": "photon",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "neutral",
+      "colorLabel": "Нейтральная",
+      "name": "Фотонная пчела",
+      "description": "Сверхбыстрая пчела света: обрушивает Световой ливень и мгновенно перерабатывает часть пыльцы.",
+      "flightStyleLabel": "Фотонный луч",
+      "tokenPool": [
+        "beamstorm",
+        "haste"
+      ],
+      "abilityName": "Световой ливень",
+      "abilityDesc": "Выпускает до 12 лучей света по цветам и сразу превращает 15% добычи в мёд.",
+      "giftedBonusDesc": "+5% мгновенной конвертации при сборе",
+      "gatherAmount": 26,
+      "gatherSpeed": 1.56,
+      "abilityCooldown": 7.8,
+      "bodyColor": "#FEF08A",
+      "stripeColor": "#CA8A04",
+      "wingTint": "#FFFFFF",
+      "accentColor": "#FDE047"
+    },
+    {
+      "id": "gummy",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Липкая пчела",
+      "description": "Мастер жвачной алхимии: покрывает поля сладким слоем конфет ради огромного выхода мёда.",
+      "flightStyleLabel": "Жвачный скачок",
+      "tokenPool": [
+        "gumdrop_barrage",
+        "white_boost"
+      ],
+      "abilityName": "Жвачный залп",
+      "abilityDesc": "Покрывает до 10 цветов жвачкой, дарит бонусный мёд и бафф Липкий мёд.",
+      "giftedBonusDesc": "+5% мёда с каждого сбора и +10% конвертации",
+      "gatherAmount": 25,
+      "gatherSpeed": 1.32,
+      "abilityCooldown": 7.8,
+      "bodyColor": "#F472B6",
+      "stripeColor": "#2DD4BF",
+      "wingTint": "#FCE7F3",
+      "accentColor": "#EC4899"
+    },
+    {
+      "id": "crimson",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "red",
+      "colorLabel": "Красная",
+      "name": "Алая пчела",
+      "description": "Защитница красных полей: запускает Алый импульс и работает в паре с Кобальтовой пчелой.",
+      "flightStyleLabel": "Алый вираж",
+      "tokenPool": [
+        "red_pulse",
+        "red_boost"
+      ],
+      "abilityName": "Красный импульс",
+      "abilityDesc": "Проводит огненную волну по 14 красным и смешанным цветам + Красный буст.",
+      "giftedBonusDesc": "+15% красной пыльцы и +10% мгн. конвертации красной",
+      "gatherAmount": 25,
+      "gatherSpeed": 1.36,
+      "abilityCooldown": 7.5,
+      "bodyColor": "#DC2626",
+      "stripeColor": "#FDE047",
+      "wingTint": "#FEE2E2",
+      "accentColor": "#F87171"
+    },
+    {
+      "id": "cobalt",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "blue",
+      "colorLabel": "Синяя",
+      "name": "Кобальтовая пчела",
+      "description": "Хранительница синих лугов: запускает Синий импульс и усиливает Алую пчелу в дуэте.",
+      "flightStyleLabel": "Лазурный вираж",
+      "tokenPool": [
+        "blue_pulse",
+        "blue_boost"
+      ],
+      "abilityName": "Синий импульс",
+      "abilityDesc": "Проводит лазурную волну по 14 синим и смешанным цветам + Синий буст.",
+      "giftedBonusDesc": "+15% синей пыльцы и +10% мгн. конвертации синей",
+      "gatherAmount": 25,
+      "gatherSpeed": 1.36,
+      "abilityCooldown": 7.5,
+      "bodyColor": "#2563EB",
+      "stripeColor": "#E0F2FE",
+      "wingTint": "#DBEAFE",
+      "accentColor": "#38BDF8"
+    },
+    {
+      "id": "festive",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "red",
+      "colorLabel": "Красная",
+      "name": "Праздничная пчела",
+      "description": "Щедрая праздничная пчела: осыпает подарками — мёдом, угощениями, билетами и баффом конвертации.",
+      "flightStyleLabel": "Праздничный полёт",
+      "tokenPool": [
+        "festive_gift",
+        "red_boost"
+      ],
+      "abilityName": "Праздничный подарок",
+      "abilityDesc": "Дарит мёд, +2 угощения, шанс +1 билета и бафф «Праздник» (×2 конвертации на 12с).",
+      "giftedBonusDesc": "+15% скорости конвертации и +10% добычи наград",
+      "gatherAmount": 26,
+      "gatherSpeed": 1.34,
+      "abilityCooldown": 9,
+      "bodyColor": "#EF4444",
+      "stripeColor": "#22C55E",
+      "wingTint": "#FEF08A",
+      "accentColor": "#4ADE80"
+    },
+    {
+      "id": "digital",
+      "rarity": "event",
+      "rarityLabel": "Ивентовая",
+      "color": "white",
+      "colorLabel": "Белая",
+      "name": "Цифровая пчела (Digital)",
+      "description": "Элитный ИИ-рой из Робо-Челленджа: взламывает цветы и усиливается от Драйвов.",
+      "flightStyleLabel": "Кибер-телепорт",
+      "tokenPool": [
+        "mind_hack",
+        "white_boost",
+        "focus"
+      ],
+      "abilityName": "Взлом поля (Mind Hack)",
+      "abilityDesc": "Оцифровывает до 14 цветов рядом, дублирует бонусные капли и мгновенно конвертирует 20% добычи.",
+      "giftedBonusDesc": "+12% ко всей пыльце, +5% шанса крита и +4% мгнов. конвертации",
+      "gatherAmount": 36,
+      "gatherSpeed": 1.5,
+      "abilityCooldown": 7.2,
+      "bodyColor": "#0F172A",
+      "stripeColor": "#22D3EE",
+      "wingTint": "#A5F3FC",
+      "accentColor": "#A855F7"
+    }
+  ],
+  "MAX_TABBY_LOVE_STACKS": 1000,
+  "EVENT_BEE_OFFERS": [
+    {
+      "speciesId": "crimson",
+      "ticketCost": 35,
+      "recommendedFieldHint": "Топ-выбор для Клубники, Розы и Перца"
+    },
+    {
+      "speciesId": "cobalt",
+      "ticketCost": 35,
+      "recommendedFieldHint": "Топ-выбор для Бамбука, Соснового леса и Пня"
+    },
+    {
+      "speciesId": "tabby",
+      "ticketCost": 45,
+      "recommendedFieldHint": "Копит Кошачью любовь до +1000% сбора и конвертации"
+    },
+    {
+      "speciesId": "photon",
+      "ticketCost": 50,
+      "recommendedFieldHint": "Световой ливень + 5% мгновенной конвертации"
+    },
+    {
+      "speciesId": "festive",
+      "ticketCost": 50,
+      "recommendedFieldHint": "Дарит подарки, билеты и ×2 к конвертации"
+    },
+    {
+      "speciesId": "gummy",
+      "ticketCost": 55,
+      "recommendedFieldHint": "Жвачный залп + бонусный мёд с цветов"
+    }
+  ],
+  "BUFF_META": {
+    "haste": {
+      "label": "Ускорение",
+      "shortDesc": "+10% бега, +8% взмахов и +15% скорости пчёл за стак",
+      "color": "#FACC15",
+      "maxStacks": 10,
+      "durationSec": 18
+    },
+    "focus": {
+      "label": "Фокус",
+      "shortDesc": "+5% шанса крит-сбора за стак",
+      "color": "#A3E635",
+      "maxStacks": 10,
+      "durationSec": 20
+    },
+    "melody": {
+      "label": "Мелодия",
+      "shortDesc": "+100% крит-силы пыльцы",
+      "color": "#F472B6",
+      "maxStacks": 1,
+      "durationSec": 25
+    },
+    "honey_mark": {
+      "label": "Медовая метка",
+      "shortDesc": "+35% скорости и +25% мёда у улья",
+      "color": "#F59E0B",
+      "maxStacks": 3,
+      "durationSec": 12
+    },
+    "pollen_mark": {
+      "label": "Метка пыльцы",
+      "shortDesc": "+30% пыльцы с цветов за стак",
+      "color": "#FEF08A",
+      "maxStacks": 3,
+      "durationSec": 12
+    },
+    "inspire": {
+      "label": "Вдохновение",
+      "shortDesc": "×2 ко всей пыльце (продлевает время до 30с)",
+      "color": "#FDE047",
+      "maxStacks": 5,
+      "durationSec": 6
+    },
+    "blue_boost": {
+      "label": "Синий буст",
+      "shortDesc": "+25% синей пыльцы за стак",
+      "color": "#60A5FA",
+      "maxStacks": 10,
+      "durationSec": 16
+    },
+    "red_boost": {
+      "label": "Красный буст",
+      "shortDesc": "+25% красной пыльцы за стак",
+      "color": "#FB7185",
+      "maxStacks": 10,
+      "durationSec": 16
+    },
+    "white_boost": {
+      "label": "Белый буст",
+      "shortDesc": "+25% белой пыльцы за стак",
+      "color": "#F8FAFC",
+      "maxStacks": 10,
+      "durationSec": 16
+    },
+    "berry_red": {
+      "label": "Клубничный сок",
+      "shortDesc": "+30% красной пыльцы",
+      "color": "#FB7185",
+      "maxStacks": 1,
+      "durationSec": 45
+    },
+    "berry_blue": {
+      "label": "Черничный сок",
+      "shortDesc": "+30% синей пыльцы",
+      "color": "#60A5FA",
+      "maxStacks": 1,
+      "durationSec": 45
+    },
+    "berry_white": {
+      "label": "Ананасовый сок",
+      "shortDesc": "+30% белой пыльцы",
+      "color": "#FDE047",
+      "maxStacks": 1,
+      "durationSec": 45
+    },
+    "seed_boost": {
+      "label": "Масло семечек",
+      "shortDesc": "+25% конвертации и +15% сбора",
+      "color": "#F59E0B",
+      "maxStacks": 1,
+      "durationSec": 45
+    },
+    "stinger_attack": {
+      "label": "Ярость жала",
+      "shortDesc": "×1.5 урона роя по мобам",
+      "color": "#F43F5E",
+      "maxStacks": 1,
+      "durationSec": 30
+    },
+    "field_boost": {
+      "label": "Бустер поля",
+      "shortDesc": "×2–×3 пыльцы на усиленном поле",
+      "color": "#34D399",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "oil_boost": {
+      "label": "Масло",
+      "shortDesc": "+20% скорости и +15% сбора",
+      "color": "#FDE047",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "enzymes_boost": {
+      "label": "Энзимы",
+      "shortDesc": "+25% конвертации и +15% сбора",
+      "color": "#F59E0B",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "red_extract_boost": {
+      "label": "Красный экстракт",
+      "shortDesc": "+35% красной пыльцы",
+      "color": "#EF4444",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "blue_extract_boost": {
+      "label": "Синий экстракт",
+      "shortDesc": "+35% синей пыльцы",
+      "color": "#3B82F6",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "glue_boost": {
+      "label": "Клей",
+      "shortDesc": "+30% белой пыльцы и +15% сбора",
+      "color": "#F472B6",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "tropical_boost": {
+      "label": "Троп. напиток",
+      "shortDesc": "+40% белой пыльцы и +8% крита",
+      "color": "#FB923C",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "gumdrops_boost": {
+      "label": "Липкий мёд",
+      "shortDesc": "+20% выхода мёда при сборе",
+      "color": "#F472B6",
+      "maxStacks": 1,
+      "durationSec": 45
+    },
+    "cloud_boost": {
+      "label": "Облачный дождь",
+      "shortDesc": "+20% скорости роста и +20% сбора",
+      "color": "#38BDF8",
+      "maxStacks": 1,
+      "durationSec": 45
+    },
+    "festive_blessing": {
+      "label": "Праздничный дар",
+      "shortDesc": "×2 скорости конвертации и +15% мгновенной конвертации",
+      "color": "#22C55E",
+      "maxStacks": 1,
+      "durationSec": 12
+    },
+    "super_smoothie_boost": {
+      "label": "Супер-смузи",
+      "shortDesc": "+35% пыльцы, +40% конвертации, +10% крит-шанса и +15% скорости",
+      "color": "#EC4899",
+      "maxStacks": 1,
+      "durationSec": 120
+    },
+    "red_drive_boost": {
+      "label": "Красный драйв",
+      "shortDesc": "+40% красной пыльцы и +25% урона роя",
+      "color": "#EF4444",
+      "maxStacks": 1,
+      "durationSec": 90
+    },
+    "blue_drive_boost": {
+      "label": "Синий драйв",
+      "shortDesc": "+40% синей пыльцы и +25% вместимости рюкзака",
+      "color": "#3B82F6",
+      "maxStacks": 1,
+      "durationSec": 90
+    },
+    "white_drive_boost": {
+      "label": "Белый драйв",
+      "shortDesc": "+40% белой пыльцы и +25% скорости конвертации",
+      "color": "#F8FAFC",
+      "maxStacks": 1,
+      "durationSec": 90
+    },
+    "glitched_drive_boost": {
+      "label": "Глючный драйв",
+      "shortDesc": "+35% всей пыльцы, +8% крита, +25% урона и +20% скорости",
+      "color": "#A855F7",
+      "maxStacks": 1,
+      "durationSec": 75
+    }
+  }
+}

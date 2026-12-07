@@ -1,0 +1,252 @@
+{
+  "ROBO_REQUIRED_BEES": 15,
+  "ROBO_MAX_ROUNDS": 25,
+  "ROBO_PASS_COOLDOWN_SEC": 600,
+  "ROBO_PASS_TICKET_COST": 12,
+  "ROBO_PASS_HONEY_COST": 25000,
+  "ROBO_REROLL_BASE_COGS": 3,
+  "DIGITAL_BEE_UNLOCK_REQUIREMENT": {
+    "minBestRound": 5,
+    "cogCost": 60,
+    "glitchedDriveCost": 1
+  },
+  "DIGITAL_BEE_MAX_DRIVES_PER_COLOR": 25,
+  "ROBO_DRIVE_OFFERS": [
+    {
+      "itemId": "red_drive",
+      "cogCost": 12,
+      "minBestRound": 1,
+      "description": "Красный драйв: мощный красный бафф или прокачка атаки/красной пыльцы Цифровой пчелы."
+    },
+    {
+      "itemId": "blue_drive",
+      "cogCost": 12,
+      "minBestRound": 1,
+      "description": "Синий драйв: бафф синей пыльцы/ёмкости или прокачка синей ветки Цифровой пчелы."
+    },
+    {
+      "itemId": "white_drive",
+      "cogCost": 12,
+      "minBestRound": 1,
+      "description": "Белый драйв: бафф белой пыльцы/конвертации или прокачка белой ветки Цифровой пчелы."
+    },
+    {
+      "itemId": "glitched_drive",
+      "cogCost": 28,
+      "minBestRound": 5,
+      "description": "Редкий Глючный драйв: нужен для призыва Цифровой пчелы и усиления её Взлома поля."
+    }
+  ],
+  "ROBO_ARENA_FIELDS": [
+    "dandelion",
+    "sunflower",
+    "mushroom",
+    "blue_flower",
+    "clover",
+    "spider",
+    "strawberry",
+    "bamboo",
+    "pineapple",
+    "stump",
+    "pumpkin",
+    "pine_tree",
+    "cactus",
+    "rose",
+    "coconut",
+    "mountain_top",
+    "pepper"
+  ],
+  "ROBO_MOBS": {
+    "mechsquito": {
+      "kind": "mechsquito",
+      "name": "Мех-комар",
+      "baseHp": 110,
+      "damage": 10,
+      "speed": 132,
+      "aggroRadius": 340,
+      "attackCooldown": 1.05,
+      "minRound": 1,
+      "cogReward": 2,
+      "stickerChance": 0.05,
+      "bodyColor": "#475569",
+      "accentColor": "#38BDF8"
+    },
+    "cogmower": {
+      "kind": "cogmower",
+      "name": "Косилка-шестерёнка",
+      "baseHp": 190,
+      "damage": 14,
+      "speed": 106,
+      "aggroRadius": 320,
+      "attackCooldown": 1.15,
+      "minRound": 2,
+      "cogReward": 3,
+      "stickerChance": 0.08,
+      "bodyColor": "#334155",
+      "accentColor": "#F59E0B"
+    },
+    "mega_mechsquito": {
+      "kind": "mega_mechsquito",
+      "name": "Мега-мехкомар",
+      "baseHp": 420,
+      "damage": 20,
+      "speed": 144,
+      "aggroRadius": 380,
+      "attackCooldown": 0.95,
+      "minRound": 5,
+      "cogReward": 6,
+      "stickerChance": 0.14,
+      "bodyColor": "#1E293B",
+      "accentColor": "#EC4899"
+    },
+    "golden_cogmower": {
+      "kind": "golden_cogmower",
+      "name": "Золотая шестерёнка",
+      "baseHp": 310,
+      "damage": 12,
+      "speed": 125,
+      "aggroRadius": 360,
+      "attackCooldown": 1.25,
+      "minRound": 4,
+      "cogReward": 10,
+      "stickerChance": 0.3,
+      "bodyColor": "#FACC15",
+      "accentColor": "#FEF08A"
+    }
+  },
+  "ROBO_UPGRADES": [
+    {
+      "id": "robo_white_boost",
+      "name": "Белый модуль",
+      "description": "+45% белой пыльцы на время забега.",
+      "cogCost": 4,
+      "maxStacks": 4,
+      "color": "#F8FAFC",
+      "bonuses": {
+        "whitePollenBonus": 0.45
+      }
+    },
+    {
+      "id": "robo_blue_boost",
+      "name": "Синий модуль",
+      "description": "+45% синей пыльцы на время забега.",
+      "cogCost": 4,
+      "maxStacks": 4,
+      "color": "#3B82F6",
+      "bonuses": {
+        "bluePollenBonus": 0.45
+      }
+    },
+    {
+      "id": "robo_red_boost",
+      "name": "Красный модуль",
+      "description": "+45% красной пыльцы на время забега.",
+      "cogCost": 4,
+      "maxStacks": 4,
+      "color": "#EF4444",
+      "bonuses": {
+        "redPollenBonus": 0.45
+      }
+    },
+    {
+      "id": "robo_all_pollen",
+      "name": "Оверклок сбора",
+      "description": "+25% всей пыльцы на время забега.",
+      "cogCost": 6,
+      "maxStacks": 5,
+      "color": "#22D3EE",
+      "bonuses": {
+        "pollenBonus": 0.25
+      }
+    },
+    {
+      "id": "robo_capacity",
+      "name": "Сжатый бункер",
+      "description": "+35% вместимости рюкзака в забеге.",
+      "cogCost": 5,
+      "maxStacks": 4,
+      "color": "#38BDF8",
+      "bonuses": {
+        "capacityBonus": 0.35
+      }
+    },
+    {
+      "id": "robo_convert",
+      "name": "Турбо-конвертер",
+      "description": "+40% скорости конвертации в мёд.",
+      "cogCost": 5,
+      "maxStacks": 4,
+      "color": "#F59E0B",
+      "bonuses": {
+        "convertBonus": 0.4
+      }
+    },
+    {
+      "id": "robo_attack",
+      "name": "Боевая прошивка",
+      "description": "+35% урона роя по роботам и врагам.",
+      "cogCost": 5,
+      "maxStacks": 5,
+      "color": "#FB7185",
+      "bonuses": {
+        "attackBonus": 0.35
+      }
+    },
+    {
+      "id": "robo_speed",
+      "name": "Сервоприводы",
+      "description": "+18% скорости бега и взмахов.",
+      "cogCost": 4,
+      "maxStacks": 4,
+      "color": "#A3E635",
+      "bonuses": {
+        "speedBonus": 0.18
+      }
+    },
+    {
+      "id": "robo_crit",
+      "name": "Лазерный прицел",
+      "description": "+8% шанса критического сбора и урона.",
+      "cogCost": 6,
+      "maxStacks": 4,
+      "color": "#A855F7",
+      "bonuses": {
+        "critChanceBonus": 0.08
+      }
+    },
+    {
+      "id": "robo_ability_power",
+      "name": "Глючный каскад",
+      "description": "+20% пыльцы и +20% урона роя.",
+      "cogCost": 8,
+      "maxStacks": 3,
+      "color": "#E879F9",
+      "bonuses": {
+        "pollenBonus": 0.2,
+        "attackBonus": 0.2
+      }
+    },
+    {
+      "id": "robo_cog_bonus",
+      "name": "Сборщик шестерёнок",
+      "description": "+25% получаемых Шестерёнок за раунды и роботов.",
+      "cogCost": 5,
+      "maxStacks": 4,
+      "color": "#FBBF24",
+      "bonuses": {
+        "cogGainBonus": 0.25
+      }
+    },
+    {
+      "id": "robo_time_extend",
+      "name": "Патч таймера",
+      "description": "+12 сек к длительности следующих раундов.",
+      "cogCost": 5,
+      "maxStacks": 4,
+      "color": "#10B981",
+      "bonuses": {
+        "extraTimeSec": 12
+      }
+    }
+  ]
+}

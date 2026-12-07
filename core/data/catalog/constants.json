@@ -1,0 +1,123 @@
+{
+  "INITIAL_HIVE_SLOTS": 10,
+  "MAX_HIVE_SLOTS": 60,
+  "MAX_BEE_LEVEL": 25,
+  "TREAT_COST_HONEY": 10,
+  "TREAT_XP_VALUE": 10,
+  "STAR_TREAT_COST_HONEY": 15000,
+  "STAR_TREAT_COST_TICKETS": 175,
+  "PLAYER_BASE_SPEED": 270,
+  "PLAYER_CLICK_SPEED_MULT": 0.96,
+  "PLAYER_SWING_YIELD_MULT": 0.7,
+  "BEE_BASE_SPEED": 290,
+  "BEE_CONVERT_SPEED_MULT": 0.5,
+  "BEE_BASE_ATTACK_COOLDOWN": 1.65,
+  "TREAT_PACKS": [
+    {
+      "id": "treat_10",
+      "amount": 10,
+      "cost": 100,
+      "label": "10 угощений"
+    },
+    {
+      "id": "treat_50",
+      "amount": 50,
+      "cost": 500,
+      "label": "50 угощений"
+    },
+    {
+      "id": "treat_250",
+      "amount": 250,
+      "cost": 2500,
+      "label": "250 угощений"
+    }
+  ],
+  "WORLD_HALF_SIZE": 5400,
+  "HIVE_PLAZA": {
+    "cx": 0,
+    "cy": -120,
+    "halfW": 280,
+    "halfH": 250,
+    "hiveX": 0,
+    "hiveY": -220,
+    "padX": 0,
+    "padY": 30
+  },
+  "BLENDER_STATION_POS": {
+    "x": -192,
+    "y": -26,
+    "interactRadius": 90
+  },
+  "ROBO_STATION_POS": {
+    "x": 192,
+    "y": -26,
+    "interactRadius": 95
+  },
+  "POLLEN_COLOR_META": {
+    "white": {
+      "label": "Белая",
+      "hex": "#FFFFFF",
+      "softHex": "#E5E7EB"
+    },
+    "blue": {
+      "label": "Синяя",
+      "hex": "#60A5FA",
+      "softHex": "#3B82F6"
+    },
+    "red": {
+      "label": "Красная",
+      "hex": "#FB7185",
+      "softHex": "#EF4444"
+    }
+  },
+  "FIELD_GATES": [
+    5,
+    10,
+    15,
+    25,
+    35
+  ],
+  "POLLEN_COLOR_BOOST_PER_STACK": 0.25,
+  "POLLEN_BERRY_BONUS": 0.3,
+  "POLLEN_EXTRACT_BONUS": 0.35,
+  "POLLEN_TROPICAL_WHITE_BONUS": 0.4,
+  "POLLEN_GLUE_WHITE_BONUS": 0.3,
+  "POLLEN_COLOR_DRIVE_BONUS": 0.4,
+  "POLLEN_MARK_PER_STACK": 0.3,
+  "POLLEN_SEED_BOOST_BONUS": 0.15,
+  "INSPIRE_POLLEN_MULT": 2,
+  "INSPIRE_POLLEN_BONUS": 1,
+  "POLLEN_OIL_BONUS": 0.15,
+  "POLLEN_ENZYMES_BONUS": 0.15,
+  "POLLEN_GLUE_GLOBAL_BONUS": 0.15,
+  "POLLEN_CLOUD_BONUS": 0.2,
+  "POLLEN_SUPER_SMOOTHIE_BONUS": 0.35,
+  "POLLEN_GLITCHED_DRIVE_BONUS": 0.35,
+  "FIELD_BOOST_DEFAULT_MULT": 2,
+  "POLLEN_COLOR_CATEGORY_CAP": 4,
+  "POLLEN_MARKS_CATEGORY_CAP": 3.5,
+  "POLLEN_FIELD_CATEGORY_CAP": 4,
+  "POLLEN_BUFF_SOFT_CAP": 7,
+  "POLLEN_BUFF_OVERALL_CAP": 10,
+  "HASTE_PLAYER_SPEED_PER_STACK": 0.1,
+  "HASTE_PLAYER_SWING_PER_STACK": 0.08,
+  "HASTE_BEE_BONUS_PER_STACK": 0.15,
+  "HASTE_MAX_STACKS": 10,
+  "HASTE_DURATION_SEC": 18,
+  "FOCUS_CRIT_CHANCE_PER_STACK": 0.05,
+  "CRIT_CHANCE_CAP": 0.75,
+  "MELODY_CRIT_POWER_BONUS": 1,
+  "HONEY_MARK_CONVERT_SPEED_PER_STACK": 0.35,
+  "HONEY_MARK_HONEY_BONUS_PER_STACK": 0.25,
+  "INSPIRE_DURATION_SEC": 6,
+  "INSPIRE_MAX_STACKS": 5,
+  "INSPIRE_MAX_DURATION_SEC": 30,
+  "BASE_GATHER_COEFF": 0.32,
+  "TOOL_COEFF_PER_POWER": 0.0025,
+  "BASE_CONVERT_RATE": 48,
+  "BEE_CONVERT_BASE": 30,
+  "BEE_CONVERT_PER_LEVEL": 16,
+  "BEE_CONVERT_SWARM_BONUS_PER_BEE": 0.04,
+  "HIVE_SLOT_BASE_COST": 850,
+  "HIVE_SLOT_COST_SCALE": 1.26
+}

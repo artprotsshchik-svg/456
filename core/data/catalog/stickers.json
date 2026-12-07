@@ -1,0 +1,374 @@
+{
+  "STICKERS": [
+    {
+      "id": "simple_sun",
+      "name": "Солнышко",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Тёплая наклейка с Подсолнухового поля.",
+      "sourceHint": "Сбор пыльцы и ростки на полях",
+      "color": "#FACC15",
+      "accentColor": "#FEF08A",
+      "stackRewardHoney": 500,
+      "stackRewardTickets": 2,
+      "stackBonusLabel": "+2.8% белой пыльцы",
+      "stackBonus": {
+        "whitePollenBonus": 0.028
+      }
+    },
+    {
+      "id": "golden_flower",
+      "name": "Золотой бутон",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Символ редкого золотого цветка пасеки.",
+      "sourceHint": "Сбор золотых цветов и ростков",
+      "color": "#F59E0B",
+      "accentColor": "#FDE68A",
+      "stackRewardHoney": 650,
+      "stackRewardTickets": 2,
+      "stackBonusLabel": "+2.1% всей пыльцы",
+      "stackBonus": {
+        "pollenBonus": 0.021
+      }
+    },
+    {
+      "id": "honey_drop",
+      "name": "Капля мёда",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Глянцевый стикер с ароматом свежего нектара.",
+      "sourceHint": "Любые поля и раздатчики",
+      "color": "#F59E0B",
+      "accentColor": "#FEF3C7",
+      "stackRewardHoney": 750,
+      "stackRewardTickets": 2,
+      "stackBonusLabel": "+4% скорости конвертации",
+      "stackBonus": {
+        "convertBonus": 0.04
+      }
+    },
+    {
+      "id": "blue_hive",
+      "name": "Синяя сота",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Прохладная шестиугольная сота из Соснового леса.",
+      "sourceHint": "Синие поля, жуки-носороги и боссы",
+      "color": "#3B82F6",
+      "accentColor": "#BAE6FD",
+      "stackRewardHoney": 800,
+      "stackRewardTickets": 3,
+      "stackBonusLabel": "+3.5% синей пыльцы",
+      "stackBonus": {
+        "bluePollenBonus": 0.035
+      }
+    },
+    {
+      "id": "crimson_flame",
+      "name": "Алое пламя",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Жгучая эмблема красных полей Перца и Розы.",
+      "sourceHint": "Красные поля и мобы",
+      "color": "#EF4444",
+      "accentColor": "#FCA5A5",
+      "stackRewardHoney": 800,
+      "stackRewardTickets": 3,
+      "stackBonusLabel": "+3.5% красной пыльцы",
+      "stackBonus": {
+        "redPollenBonus": 0.035
+      }
+    },
+    {
+      "id": "ladybug_spot",
+      "name": "Пятнышко коровки",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Счастливое чёрное пятнышко с панциря божьей коровки.",
+      "sourceHint": "Редкий дроп с Божьих коровок и Огненных муравьёв",
+      "color": "#E11D48",
+      "accentColor": "#1E293B",
+      "stackRewardHoney": 850,
+      "stackRewardTickets": 3,
+      "stackBonusLabel": "+3.5% красной пыльцы",
+      "stackBonus": {
+        "redPollenBonus": 0.035
+      }
+    },
+    {
+      "id": "rhino_horn",
+      "name": "Рог носорога",
+      "rarity": "common",
+      "rarityLabel": "Обычный",
+      "description": "Блестящий синий хитиновый рог лугового жука.",
+      "sourceHint": "Редкий дроп с Жуков-носорогов",
+      "color": "#2563EB",
+      "accentColor": "#93C5FD",
+      "stackRewardHoney": 850,
+      "stackRewardTickets": 3,
+      "stackBonusLabel": "+3.5% синей пыльцы",
+      "stackBonus": {
+        "bluePollenBonus": 0.035
+      }
+    },
+    {
+      "id": "cobalt_star",
+      "name": "Кобальтовая звезда",
+      "rarity": "rare",
+      "rarityLabel": "Редкий",
+      "description": "Сияет ярче всех на ночных полях.",
+      "sourceHint": "Боссы, оборотни и ростки редких рангов",
+      "color": "#0EA5E9",
+      "accentColor": "#E0F2FE",
+      "stackRewardHoney": 1800,
+      "stackRewardTickets": 4,
+      "stackBonusLabel": "+4.2% вместимости рюкзака",
+      "stackBonus": {
+        "capacityBonus": 0.042
+      }
+    },
+    {
+      "id": "rubber_duck",
+      "name": "Резиновая уточка",
+      "rarity": "rare",
+      "rarityLabel": "Редкий",
+      "description": "Культовый мемный стикер пчеловодов.",
+      "sourceHint": "Сбор на полях, песчаные крабы и ростки",
+      "color": "#FDE047",
+      "accentColor": "#FB923C",
+      "stackRewardHoney": 2000,
+      "stackRewardTickets": 5,
+      "stackBonusLabel": "+2.8% скорости бега",
+      "stackBonus": {
+        "speedBonus": 0.028
+      }
+    },
+    {
+      "id": "traffic_light",
+      "name": "Светофор",
+      "rarity": "rare",
+      "rarityLabel": "Редкий",
+      "description": "Баланс красной, жёлтой и зелёной энергии луга.",
+      "sourceHint": "Ростки и Робо-Челлендж",
+      "color": "#22C55E",
+      "accentColor": "#FACC15",
+      "stackRewardHoney": 2400,
+      "stackRewardTickets": 5,
+      "stackBonusLabel": "+2.8% красной и синей пыльцы",
+      "stackBonus": {
+        "redPollenBonus": 0.028,
+        "bluePollenBonus": 0.028
+      }
+    },
+    {
+      "id": "tiny_house",
+      "name": "Уютный домик",
+      "rarity": "rare",
+      "rarityLabel": "Редкий",
+      "description": "Напоминание о тёплом улье после долгого сбора.",
+      "sourceHint": "Боссы и плантаторы/ростки",
+      "color": "#FB7185",
+      "accentColor": "#FEF3C7",
+      "stackRewardHoney": 2800,
+      "stackRewardTickets": 5,
+      "stackBonusLabel": "+5.5% конвертации и +2.8% ёмкости",
+      "stackBonus": {
+        "convertBonus": 0.055,
+        "capacityBonus": 0.028
+      }
+    },
+    {
+      "id": "spider_fang",
+      "name": "Клык паука",
+      "rarity": "rare",
+      "rarityLabel": "Редкий",
+      "description": "Острый клык из тенистого Паучьего сада.",
+      "sourceHint": "Редкий дроп с Пауков",
+      "color": "#475569",
+      "accentColor": "#F43F5E",
+      "stackRewardHoney": 2300,
+      "stackRewardTickets": 5,
+      "stackBonusLabel": "+4.5% белой пыльцы",
+      "stackBonus": {
+        "whitePollenBonus": 0.045
+      }
+    },
+    {
+      "id": "mantis_blade",
+      "name": "Клинок богомола",
+      "rarity": "rare",
+      "rarityLabel": "Редкий",
+      "description": "Изящное изумрудное лезвие хищника.",
+      "sourceHint": "Редкий дроп с Богомолов",
+      "color": "#16A34A",
+      "accentColor": "#BBF7D0",
+      "stackRewardHoney": 2500,
+      "stackRewardTickets": 5,
+      "stackBonusLabel": "+4.5% урона роя и +1.5% крита",
+      "stackBonus": {
+        "attackBonus": 0.045,
+        "critChanceBonus": 0.015
+      }
+    },
+    {
+      "id": "cog_gear",
+      "name": "Золотая шестерня",
+      "rarity": "epic",
+      "rarityLabel": "Эпический",
+      "description": "Штампованный знак Робо-Медведя за точный расчёт.",
+      "sourceHint": "Робо-Челлендж (раунды и роботы)",
+      "color": "#F59E0B",
+      "accentColor": "#38BDF8",
+      "stackRewardHoney": 5000,
+      "stackRewardTickets": 7,
+      "stackBonusLabel": "+5.5% урона роя",
+      "stackBonus": {
+        "attackBonus": 0.055
+      }
+    },
+    {
+      "id": "robot_bee",
+      "name": "Кибер-пчела",
+      "rarity": "epic",
+      "rarityLabel": "Эпический",
+      "description": "Чертеж цифровой пчелы в коллекционном издании.",
+      "sourceHint": "Робо-Челлендж и Мега-мехкомары",
+      "color": "#38BDF8",
+      "accentColor": "#0F172A",
+      "stackRewardHoney": 6000,
+      "stackRewardTickets": 8,
+      "stackBonusLabel": "+3.5% всей пыльцы и +1.5% крита",
+      "stackBonus": {
+        "pollenBonus": 0.035,
+        "critChanceBonus": 0.015
+      }
+    },
+    {
+      "id": "rainbow_cloud",
+      "name": "Радужное облако",
+      "rarity": "epic",
+      "rarityLabel": "Эпический",
+      "description": "Освежает всё поле мягким нектарным дождём.",
+      "sourceHint": "Ветреная пчела, боссы и ростки",
+      "color": "#EC4899",
+      "accentColor": "#7DD3FC",
+      "stackRewardHoney": 6500,
+      "stackRewardTickets": 8,
+      "stackBonusLabel": "+5.5% белой пыльцы и +2.8% бега",
+      "stackBonus": {
+        "whitePollenBonus": 0.055,
+        "speedBonus": 0.028
+      }
+    },
+    {
+      "id": "scorpion_tail",
+      "name": "Жало скорпиона",
+      "rarity": "epic",
+      "rarityLabel": "Эпический",
+      "description": "Янтарный хвост пустынного скорпиона с золотым ядом.",
+      "sourceHint": "Редкий дроп со Скорпионов",
+      "color": "#BE123C",
+      "accentColor": "#FDE047",
+      "stackRewardHoney": 5800,
+      "stackRewardTickets": 8,
+      "stackBonusLabel": "+5% красной пыльцы и +5% урона",
+      "stackBonus": {
+        "redPollenBonus": 0.05,
+        "attackBonus": 0.05
+      }
+    },
+    {
+      "id": "stump_shroom",
+      "name": "Мухомор у пня",
+      "rarity": "epic",
+      "rarityLabel": "Эпический",
+      "description": "Пятнистый лесной трофей из чащи оборотней.",
+      "sourceHint": "Редкий дроп с Оборотней и Грибного поля",
+      "color": "#0D9488",
+      "accentColor": "#FDA4AF",
+      "stackRewardHoney": 6200,
+      "stackRewardTickets": 8,
+      "stackBonusLabel": "+5% синей пыльцы и +4.5% ёмкости",
+      "stackBonus": {
+        "bluePollenBonus": 0.05,
+        "capacityBonus": 0.045
+      }
+    },
+    {
+      "id": "glitch_cube",
+      "name": "Глючный куб",
+      "rarity": "legendary",
+      "rarityLabel": "Легендарный",
+      "description": "Аномальный пиксель из глубин Робо-Челленджа.",
+      "sourceHint": "Высокие раунды Робо-Челленджа и Золотые шестерёнки",
+      "color": "#A855F7",
+      "accentColor": "#22D3EE",
+      "stackRewardHoney": 12000,
+      "stackRewardTickets": 12,
+      "stackBonusLabel": "+2% мгн. конвертации и +2% крита",
+      "stackBonus": {
+        "instantConvertRatio": 0.02,
+        "critChanceBonus": 0.02
+      }
+    },
+    {
+      "id": "diamond_crown",
+      "name": "Бриллиантовая корона",
+      "rarity": "legendary",
+      "rarityLabel": "Легендарный",
+      "description": "Знак абсолютного чемпиона среди пчеловодов.",
+      "sourceHint": "Сложные боссы и легендарные ростки",
+      "color": "#22D3EE",
+      "accentColor": "#FDE047",
+      "stackRewardHoney": 15000,
+      "stackRewardTickets": 14,
+      "stackBonusLabel": "+7% ёмкости и +5.5% всей пыльцы",
+      "stackBonus": {
+        "capacityBonus": 0.07,
+        "pollenBonus": 0.055
+      }
+    },
+    {
+      "id": "mythic_egg_sticker",
+      "name": "Мифическое яйцо",
+      "rarity": "legendary",
+      "rarityLabel": "Легендарный",
+      "description": "Сияющая эмблема удачи, усиливающая весь улей.",
+      "sourceHint": "Сверхудачный дроп с боссов, ростков и арены",
+      "color": "#E879F9",
+      "accentColor": "#FDE047",
+      "stackRewardHoney": 18000,
+      "stackRewardTickets": 15,
+      "stackBonusLabel": "+7% урона, +5.5% конверт. и +1.5% мгн. конв.",
+      "stackBonus": {
+        "attackBonus": 0.07,
+        "convertBonus": 0.055,
+        "instantConvertRatio": 0.015
+      }
+    },
+    {
+      "id": "crystal_shard",
+      "name": "Осколок кристалла",
+      "rarity": "legendary",
+      "rarityLabel": "Легендарный",
+      "description": "Сияющая призма из подземных пещер и береговых гротов.",
+      "sourceHint": "Редкий дроп с Пещерных монстров и Песчаных крабов",
+      "color": "#38BDF8",
+      "accentColor": "#C4B5FD",
+      "stackRewardHoney": 14500,
+      "stackRewardTickets": 13,
+      "stackBonusLabel": "+5% всей пыльцы и +1.8% мгн. конвертации",
+      "stackBonus": {
+        "pollenBonus": 0.05,
+        "instantConvertRatio": 0.018
+      }
+    }
+  ],
+  "STICKER_TICKET_COST_BY_RARITY": {
+    "common": 8,
+    "rare": 18,
+    "epic": 35,
+    "legendary": 70
+  }
+}

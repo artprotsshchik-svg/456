@@ -1,0 +1,472 @@
+{
+  "BADGE_TIER_NAMES": [
+    "Кадет",
+    "Горячий",
+    "Ас",
+    "Мастер",
+    "Грандмастер"
+  ],
+  "BADGES": [
+    {
+      "id": "pollen",
+      "name": "Значок Пыльцы",
+      "metricLabel": "Всего пыльцы собрано",
+      "description": "Увеличивает общий сбор пыльцы со всех полей.",
+      "color": "#F59E0B",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 500,
+          "rewardTickets": 2,
+          "bonusLabel": "+5% пыльцы",
+          "bonus": {
+            "pollenBonus": 0.05
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 5000,
+          "rewardTickets": 4,
+          "bonusLabel": "+10% пыльцы",
+          "bonus": {
+            "pollenBonus": 0.1
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 35000,
+          "rewardTickets": 7,
+          "bonusLabel": "+18% пыльцы",
+          "bonus": {
+            "pollenBonus": 0.18
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 200000,
+          "rewardTickets": 12,
+          "bonusLabel": "+28% пыльцы",
+          "bonus": {
+            "pollenBonus": 0.28
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 1000000,
+          "rewardTickets": 20,
+          "rewardItem": {
+            "itemId": "star_jelly",
+            "count": 1
+          },
+          "bonusLabel": "+42% пыльцы",
+          "bonus": {
+            "pollenBonus": 0.42
+          }
+        }
+      ]
+    },
+    {
+      "id": "white",
+      "name": "Значок Белых полей",
+      "metricLabel": "Белой пыльцы собрано",
+      "description": "Усиливает сбор белой пыльцы на одуванчиках, ананасах и паутине.",
+      "color": "#94A3B8",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 300,
+          "rewardTickets": 2,
+          "bonusLabel": "+8% белой пыльцы",
+          "bonus": {
+            "whitePollenBonus": 0.08
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 3000,
+          "rewardTickets": 4,
+          "rewardItem": {
+            "itemId": "pineapple",
+            "count": 3
+          },
+          "bonusLabel": "+16% белой пыльцы",
+          "bonus": {
+            "whitePollenBonus": 0.16
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 20000,
+          "rewardTickets": 6,
+          "bonusLabel": "+26% белой пыльцы",
+          "bonus": {
+            "whitePollenBonus": 0.26
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 120000,
+          "rewardTickets": 10,
+          "rewardItem": {
+            "itemId": "tropical_drink",
+            "count": 1
+          },
+          "bonusLabel": "+40% белой пыльцы",
+          "bonus": {
+            "whitePollenBonus": 0.4
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 600000,
+          "rewardTickets": 16,
+          "bonusLabel": "+60% белой пыльцы",
+          "bonus": {
+            "whitePollenBonus": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "blue",
+      "name": "Значок Синих полей",
+      "metricLabel": "Синей пыльцы собрано",
+      "description": "Усиливает сбор синей пыльцы на синих цветах, бамбуке и соснах.",
+      "color": "#3B82F6",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 250,
+          "rewardTickets": 2,
+          "bonusLabel": "+8% синей пыльцы",
+          "bonus": {
+            "bluePollenBonus": 0.08
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 2500,
+          "rewardTickets": 4,
+          "rewardItem": {
+            "itemId": "blueberry",
+            "count": 3
+          },
+          "bonusLabel": "+16% синей пыльцы",
+          "bonus": {
+            "bluePollenBonus": 0.16
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 18000,
+          "rewardTickets": 6,
+          "bonusLabel": "+26% синей пыльцы",
+          "bonus": {
+            "bluePollenBonus": 0.26
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 100000,
+          "rewardTickets": 10,
+          "rewardItem": {
+            "itemId": "blue_extract",
+            "count": 1
+          },
+          "bonusLabel": "+40% синей пыльцы",
+          "bonus": {
+            "bluePollenBonus": 0.4
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 500000,
+          "rewardTickets": 16,
+          "bonusLabel": "+60% синей пыльцы",
+          "bonus": {
+            "bluePollenBonus": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "red",
+      "name": "Значок Красных полей",
+      "metricLabel": "Красной пыльцы собрано",
+      "description": "Усиливает сбор красной пыльцы на мухоморах, клубнике, розах и перце.",
+      "color": "#EF4444",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 250,
+          "rewardTickets": 2,
+          "bonusLabel": "+8% красной пыльцы",
+          "bonus": {
+            "redPollenBonus": 0.08
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 2500,
+          "rewardTickets": 4,
+          "rewardItem": {
+            "itemId": "strawberry",
+            "count": 3
+          },
+          "bonusLabel": "+16% красной пыльцы",
+          "bonus": {
+            "redPollenBonus": 0.16
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 18000,
+          "rewardTickets": 6,
+          "bonusLabel": "+26% красной пыльцы",
+          "bonus": {
+            "redPollenBonus": 0.26
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 100000,
+          "rewardTickets": 10,
+          "rewardItem": {
+            "itemId": "red_extract",
+            "count": 1
+          },
+          "bonusLabel": "+40% красной пыльцы",
+          "bonus": {
+            "redPollenBonus": 0.4
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 500000,
+          "rewardTickets": 16,
+          "bonusLabel": "+60% красной пыльцы",
+          "bonus": {
+            "redPollenBonus": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "honey",
+      "name": "Значок Медовара",
+      "metricLabel": "Всего мёда получено",
+      "description": "Ускоряет переработку пыльцы в мёд на пасеке.",
+      "color": "#D97706",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 500,
+          "rewardTickets": 2,
+          "bonusLabel": "+8% конвертации",
+          "bonus": {
+            "convertBonus": 0.08
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 6000,
+          "rewardTickets": 4,
+          "rewardItem": {
+            "itemId": "micro_converter",
+            "count": 1
+          },
+          "bonusLabel": "+16% конвертации",
+          "bonus": {
+            "convertBonus": 0.16
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 45000,
+          "rewardTickets": 7,
+          "bonusLabel": "+26% конвертации",
+          "bonus": {
+            "convertBonus": 0.26
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 250000,
+          "rewardTickets": 12,
+          "rewardItem": {
+            "itemId": "enzymes",
+            "count": 2
+          },
+          "bonusLabel": "+40% конвертации",
+          "bonus": {
+            "convertBonus": 0.4
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 1500000,
+          "rewardTickets": 20,
+          "bonusLabel": "+60% конвертации",
+          "bonus": {
+            "convertBonus": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "battle",
+      "name": "Значок Бойца роя",
+      "metricLabel": "Очков побед (мобы + боссы×5)",
+      "description": "Увеличивает урон роя по жукам и боссам.",
+      "color": "#E11D48",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 5,
+          "rewardTickets": 2,
+          "bonusLabel": "+8% урона роя",
+          "bonus": {
+            "attackBonus": 0.08
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 20,
+          "rewardTickets": 4,
+          "rewardItem": {
+            "itemId": "stinger",
+            "count": 2
+          },
+          "bonusLabel": "+16% урона роя",
+          "bonus": {
+            "attackBonus": 0.16
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 60,
+          "rewardTickets": 7,
+          "bonusLabel": "+26% урона роя",
+          "bonus": {
+            "attackBonus": 0.26
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 160,
+          "rewardTickets": 12,
+          "bonusLabel": "+38% урона роя",
+          "bonus": {
+            "attackBonus": 0.38
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 400,
+          "rewardTickets": 20,
+          "rewardItem": {
+            "itemId": "star_jelly",
+            "count": 1
+          },
+          "bonusLabel": "+55% урона роя",
+          "bonus": {
+            "attackBonus": 0.55
+          }
+        }
+      ]
+    },
+    {
+      "id": "hive",
+      "name": "Значок Мастера улья",
+      "metricLabel": "Пчёлы + Одарённые (×1)",
+      "description": "Увеличивает максимальную вместимость рюкзака.",
+      "color": "#8B5CF6",
+      "tiers": [
+        {
+          "tier": 1,
+          "rankName": "Кадет",
+          "target": 3,
+          "rewardTickets": 2,
+          "bonusLabel": "+6% вместимости",
+          "bonus": {
+            "capacityBonus": 0.06
+          }
+        },
+        {
+          "tier": 2,
+          "rankName": "Горячий",
+          "target": 8,
+          "rewardTickets": 5,
+          "rewardItem": {
+            "itemId": "royal_jelly",
+            "count": 2
+          },
+          "bonusLabel": "+14% вместимости",
+          "bonus": {
+            "capacityBonus": 0.14
+          }
+        },
+        {
+          "tier": 3,
+          "rankName": "Ас",
+          "target": 16,
+          "rewardTickets": 8,
+          "bonusLabel": "+24% вместимости",
+          "bonus": {
+            "capacityBonus": 0.24
+          }
+        },
+        {
+          "tier": 4,
+          "rankName": "Мастер",
+          "target": 30,
+          "rewardTickets": 14,
+          "bonusLabel": "+36% вместимости",
+          "bonus": {
+            "capacityBonus": 0.36
+          }
+        },
+        {
+          "tier": 5,
+          "rankName": "Грандмастер",
+          "target": 50,
+          "rewardTickets": 25,
+          "bonusLabel": "+52% вместимости",
+          "bonus": {
+            "capacityBonus": 0.52
+          }
+        }
+      ]
+    }
+  ]
+}
