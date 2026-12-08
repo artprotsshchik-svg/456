@@ -2,6 +2,9 @@
 
 use std::collections::HashMap;
 
+use bevy::asset::RenderAssetUsages;
+use bevy::gltf::GltfAssetLabel;
+use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use roymed_core::catalog::GameCatalog;
 use roymed_core::logic::{is_blender_ready, is_field_gate_open};
@@ -14,16 +17,28 @@ use crate::render::mesh_builder::{
     create_roblox_stud_plastic_texture, ColorMeshBuilder,
 };
 use crate::render::types::{sim_to_world_xz, GameUpdateSet, MainWorldCameraMarker, SIM_TO_WORLD};
-use crate::theme::{parse_theme_color_or, CHUNK_SIZE, THEME};
+use crate::theme::{parse_theme_color_or, GraphicsSettings, CHUNK_SIZE, THEME};
 
-use super::decor::field_gate_center_and_orient;
 use super::terrain::{
     build_distant_horizon_ring_mesh, build_hive_plaza_mesh, build_world_macro_chunk_mesh,
-    push_world_segment_bar, MACRO_CHUNK_SPAN_CHUNKS,
+    MACRO_CHUNK_SPAN_CHUNKS,
 };
 use super::decor::build_field_structure_mesh;
 
 const MAX_WORLD_LABEL_SLOTS: usize = 64;
+
+pub const BLENDER_STATION_MODEL_PATH: &str = "models/blender_station.glb";
+pub const ROBO_STATION_MODEL_PATH: &str = "models/robo_station.glb";
+
+/// Относительный путь к `.glb`-модели спринклера для `AssetServer`.
+pub fn sprinkler_model_asset_path(id: SprinklerId) -> &'static str {
+    match id {
+        SprinklerId::BasicSprinkler => "models/sprinkler_basic.glb",
+        SprinklerId::SilverSprinkler => "models/sprinkler_silver.glb",
+        SprinklerId::GoldenSprinkler => "models/sprinkler_golden.glb",
+        SprinklerId::DiamondSprinkler => "models/sprinkler_diamond.glb",
+    }
+}
 
 /// Строит 3D-меш неподвижной части спринклера (подставка + окрашенный корпус).
 pub fn build_sprinkler_body_mesh(catalog: &GameCatalog, id: SprinklerId) -> Mesh {
@@ -310,107 +325,43 @@ pub(super) fn build_robo_station_chassis_mesh() -> Mesh {
     mb.build()
 }
 
-fn build_gate_barrier_mesh(is_horiz: bool) -> Mesh {
-    let mut mb = ColorMeshBuilder::new();
-    let s = SIM_TO_WORLD;
-    let span = 120.0;
-    let segs = 6usize;
-    let step = span / (segs as f64);
-    for side in [-1.0_f32, 1.0] {
-        let px = if is_horiz { side * (span as f32) * 0.5 * s } else { 0.0 };
-        let pz = if is_horiz { 0.0 } else { side * (span as f32) * 0.5 * s };
-        mb.push_tapered_cylinder(
-            Vec2::new(px, pz),
-            0.0,
-            1.05,
-            6.2 * s,
-            5.2 * s,
-            10,
-            Color::srgb_u8(0x33, 0x41, 0x55),
-            true,
-        );
-        mb.push_oriented_ellipsoid(
-            Vec3::new(px, 1.08, pz),
-            Vec3::splat(5.8 * s),
-            0.0,
-            0.0,
-            0.0,
-            2,
-            8,
-            THEME.characters.metal_trim,
-        );
-    }
-    for i in 0..segs {
-        let t0 = -span * 0.5 + (i as f64) * step;
-        let t1 = t0 + step;
-        let col = if i % 2 == 0 {
-            THEME.world.gate_pole_red
-        } else {
-            THEME.world.gate_pole_white
-        };
-        let (x1, y1, x2, y2) = if is_horiz {
-            (t0, 0.0, t1, 0.0)
-        } else {
-            (0.0, t0, 0.0, t1)
-        };
-        push_world_segment_bar(&mut mb, x1, y1, x2, y2, 0.52, 8.5, 7.0, col);
-    }
-    mb.push_beveled_box(
-        Vec3::new(0.0, 1.35, 0.0),
-        Vec3::new(144.0 * s, 30.0 * s, 6.4 * s),
-        0.08,
-        THEME.world.gate_plaque_border,
-    );
-    mb.push_beveled_box(
-        Vec3::new(0.0, 1.35, 2.0 * s),
-        Vec3::new(138.0 * s, 24.0 * s, 3.4 * s),
-        0.06,
-        THEME.world.gate_plaque_bg,
-    );
-    mb.build()
-}
+/// Строит единичную стенку барьера (x: -0.5..0.5, y: 0..1) с вертикальным градиентом прозрачности:
+/// плотный красный у земли и мягкое растворение вверх.
+fn build_unit_gradient_barrier_wall_mesh() -> Mesh {
+    let bottom = LinearRgba::new(0.95, 0.14, 0.14, 0.68).to_f32_array();
+    let mid = LinearRgba::new(0.95, 0.16, 0.16, 0.28).to_f32_array();
+    let top = LinearRgba::new(0.98, 0.20, 0.20, 0.0).to_f32_array();
 
-fn build_lock_plaque_mesh() -> Mesh {
-    let mut mb = ColorMeshBuilder::new();
-    let s = SIM_TO_WORLD;
-    mb.push_beveled_box(
-        Vec3::ZERO,
-        Vec3::new(216.0 * s, 68.0 * s, 6.8 * s),
-        0.14,
-        Color::srgb_u8(0xF5, 0x9E, 0x0B),
+    let positions = vec![
+        [-0.5, 0.0, 0.0],
+        [0.5, 0.0, 0.0],
+        [-0.5, 0.42, 0.0],
+        [0.5, 0.42, 0.0],
+        [-0.5, 1.0, 0.0],
+        [0.5, 1.0, 0.0],
+    ];
+    let normals = vec![[0.0, 0.0, 1.0]; 6];
+    let uvs = vec![
+        [0.0, 0.0],
+        [1.0, 0.0],
+        [0.0, 0.42],
+        [1.0, 0.42],
+        [0.0, 1.0],
+        [1.0, 1.0],
+    ];
+    let colors = vec![bottom, bottom, mid, mid, top, top];
+    let indices = vec![0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4];
+
+    let mut mesh = Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
     );
-    mb.push_beveled_box(
-        Vec3::new(0.0, 0.0, 2.0 * s),
-        Vec3::new(212.0 * s, 66.0 * s, 4.4 * s),
-        0.10,
-        Color::srgb_u8(0x1E, 0x29, 0x3B),
-    );
-    mb.push_beveled_box(
-        Vec3::new(-78.0 * s, -2.0 * s, 6.0 * s),
-        Vec3::new(24.0 * s, 20.0 * s, 6.4 * s),
-        0.08,
-        Color::srgb_u8(0xFA, 0xCC, 0x15),
-    );
-    mb.push_beveled_box(
-        Vec3::new(-78.0 * s, -3.0 * s, 9.2 * s),
-        Vec3::new(4.2 * s, 7.8 * s, 1.8 * s),
-        0.02,
-        Color::srgb_u8(0x0F, 0x17, 0x2A),
-    );
-    mb.push_torus_arc(
-        Vec3::new(-78.0 * s, 7.5 * s, 6.0 * s),
-        7.2 * s,
-        2.4 * s,
-        0.0,
-        std::f32::consts::PI,
-        12,
-        6,
-        0.0,
-        -std::f32::consts::FRAC_PI_2,
-        0.0,
-        Color::srgb_u8(0xE2, 0xE8, 0xF0),
-    );
-    mb.build()
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
+    mesh.insert_indices(Indices::U32(indices));
+    mesh
 }
 
 fn build_world_unit_cylinder_mesh(segments: usize, color: Color) -> Mesh {
@@ -460,6 +411,7 @@ fn build_world_ring_mesh(
 struct WorldAssetCache {
     initialized: bool,
     static_spawned: bool,
+    using_glb_stations: bool,
     tex_stud_plastic: Handle<Image>,
     tex_smooth_plastic: Handle<Image>,
     tex_metal: Handle<Image>,
@@ -467,6 +419,7 @@ struct WorldAssetCache {
     mat_vtx_opaque: Handle<StandardMaterial>,
     mat_metal: Handle<StandardMaterial>,
     mat_glass: Handle<StandardMaterial>,
+    mat_red_barrier: Handle<StandardMaterial>,
     unlit_mat_cache: HashMap<(u32, u8), Handle<StandardMaterial>>,
     sprinkler_bodies: HashMap<SprinklerId, Handle<Mesh>>,
     sprinkler_arms: HashMap<SprinklerId, Handle<Mesh>>,
@@ -478,9 +431,7 @@ struct WorldAssetCache {
     mesh_sphere: Handle<Mesh>,
     mesh_blender_chassis: Handle<Mesh>,
     mesh_robo_chassis: Handle<Mesh>,
-    mesh_gate_horiz: Handle<Mesh>,
-    mesh_gate_vert: Handle<Mesh>,
-    mesh_lock_plaque: Handle<Mesh>,
+    mesh_gradient_wall: Handle<Mesh>,
 }
 
 impl WorldAssetCache {
@@ -523,6 +474,13 @@ impl WorldAssetCache {
             perceptual_roughness: 0.15,
             ..default()
         });
+        self.mat_red_barrier = materials.add(StandardMaterial {
+            base_color: Color::WHITE,
+            alpha_mode: AlphaMode::Blend,
+            unlit: true,
+            cull_mode: None,
+            ..default()
+        });
         self.mesh_unit_box = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
         self.mesh_unit_cyl = meshes.add(build_world_unit_cylinder_mesh(18, Color::WHITE));
         self.mesh_blender_blade = meshes.add(build_blender_blade_mesh());
@@ -531,9 +489,7 @@ impl WorldAssetCache {
         self.mesh_sphere = meshes.add(Sphere::new(1.0));
         self.mesh_blender_chassis = meshes.add(build_blender_chassis_mesh());
         self.mesh_robo_chassis = meshes.add(build_robo_station_chassis_mesh());
-        self.mesh_gate_horiz = meshes.add(build_gate_barrier_mesh(true));
-        self.mesh_gate_vert = meshes.add(build_gate_barrier_mesh(false));
-        self.mesh_lock_plaque = meshes.add(build_lock_plaque_mesh());
+        self.mesh_gradient_wall = meshes.add(build_unit_gradient_barrier_wall_mesh());
     }
 
     fn get_unlit_mat(
@@ -581,6 +537,17 @@ struct WorldFxPool {
     cursor: usize,
 }
 
+#[derive(Component)]
+struct StationGlbMarker {
+    is_robo: bool,
+}
+
+#[derive(Component)]
+struct SprinklerGlbMarker {
+    idx: usize,
+    id: SprinklerId,
+}
+
 type WorldFxQuery<'w, 's> = Query<
     'w,
     's,
@@ -590,7 +557,11 @@ type WorldFxQuery<'w, 's> = Query<
         &'static mut Transform,
         &'static mut Visibility,
     ),
-    With<DynamicWorldFxMarker>,
+    (
+        With<DynamicWorldFxMarker>,
+        Without<StationGlbMarker>,
+        Without<SprinklerGlbMarker>,
+    ),
 >;
 
 fn emit_world_fx(
@@ -611,7 +582,9 @@ fn emit_world_fx(
             if mat3d.0 != mat {
                 mat3d.0 = mat;
             }
-            *tf = transform;
+            if *tf != transform {
+                *tf = transform;
+            }
             if *vis != Visibility::Inherited {
                 *vis = Visibility::Inherited;
             }
@@ -643,17 +616,20 @@ fn setup_world_labels_ui(mut commands: Commands) {
     for idx in 0..MAX_WORLD_LABEL_SLOTS {
         commands.spawn((
             WorldLabelUiSlot(idx),
+            Pickable::IGNORE,
             Node {
                 position_type: PositionType::Absolute,
+                width: Val::Px(260.0),
                 left: Val::Px(0.0),
                 top: Val::Px(0.0),
                 ..default()
             },
             Text::new(""),
             TextFont {
-                font_size: FontSize::Px(11.5),
+                font_size: FontSize::Px(14.5),
                 ..default()
             },
+            TextLayout::justify(Justify::Center),
             TextColor(THEME.ui.cream_text),
             TextShadow {
                 offset: Vec2::splat(THEME.scales.world_label_shadow_offset),
@@ -669,6 +645,7 @@ fn setup_static_world_once(
     sim: &SimEngineResource,
     cache: &mut WorldAssetCache,
     meshes: &mut Assets<Mesh>,
+    asset_server: Option<&AssetServer>,
 ) {
     if cache.static_spawned {
         return;
@@ -715,11 +692,34 @@ fn setup_static_world_once(
             Transform::IDENTITY,
         ));
     }
+
+    if let Some(server) = asset_server {
+        cache.using_glb_stations = true;
+        let bpos = &cat.constants.blender_station_pos;
+        commands.spawn((
+            StaticWorldMarker,
+            StationGlbMarker { is_robo: false },
+            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(BLENDER_STATION_MODEL_PATH))),
+            Transform::from_translation(sim_to_world_xz(bpos.x, bpos.y, 0.12)),
+            Visibility::Inherited,
+        ));
+        let rpos = &cat.constants.robo_station_pos;
+        commands.spawn((
+            StaticWorldMarker,
+            StationGlbMarker { is_robo: true },
+            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(ROBO_STATION_MODEL_PATH))),
+            Transform::from_translation(sim_to_world_xz(rpos.x, rpos.y, 0.12)),
+            Visibility::Inherited,
+        ));
+    }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn sync_world_dynamic_system(
     mut commands: Commands,
     sim: Res<SimEngineResource>,
+    graphics: Res<GraphicsSettings>,
+    asset_server: Option<Res<AssetServer>>,
     mut cache: ResMut<WorldAssetCache>,
     mut pool: ResMut<WorldFxPool>,
     mut labels: ResMut<PendingWorldLabels>,
@@ -727,9 +727,23 @@ fn sync_world_dynamic_system(
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut images: ResMut<Assets<Image>>,
     mut existing_fx: WorldFxQuery,
+    mut station_glb_q: Query<
+        (&StationGlbMarker, &mut Visibility),
+        (Without<DynamicWorldFxMarker>, Without<SprinklerGlbMarker>),
+    >,
+    mut sprinkler_glb_q: Query<
+        (Entity, &SprinklerGlbMarker, &mut Transform, &mut Visibility),
+        (Without<DynamicWorldFxMarker>, Without<StationGlbMarker>),
+    >,
 ) {
     cache.ensure_shared(&mut meshes, &mut materials, &mut images);
-    setup_static_world_once(&mut commands, &sim, &mut cache, &mut meshes);
+    setup_static_world_once(
+        &mut commands,
+        &sim,
+        &mut cache,
+        &mut meshes,
+        asset_server.as_deref(),
+    );
 
     pool.cursor = 0;
     labels.items.clear();
@@ -739,7 +753,7 @@ fn sync_world_dynamic_system(
     let lang = save.resolved_language();
     let cat = sim.engine.catalog();
     let zoom = w.camera_zoom.max(0.35);
-    let cull_r = THEME.scales.render_cull_radius_sim;
+    let cull_r = THEME.scales.render_cull_radius_sim * graphics.draw_distance.cull_multiplier();
     let cam_cx = w.camera_x + (w.width / zoom) * 0.5;
     let cam_cy = w.camera_y + (w.height / zoom) * 0.5;
     let view_min_x = w.player_x.min(cam_cx) - cull_r;
@@ -747,6 +761,22 @@ fn sync_world_dynamic_system(
     let view_min_y = w.player_y.min(cam_cy) - cull_r;
     let view_max_y = w.player_y.max(cam_cy) + cull_r;
     let s = SIM_TO_WORLD;
+
+    for (st, mut vis) in &mut station_glb_q {
+        let pos = if st.is_robo {
+            &cat.constants.robo_station_pos
+        } else {
+            &cat.constants.blender_station_pos
+        };
+        let target = if pos.x >= view_min_x && pos.x <= view_max_x && pos.y >= view_min_y && pos.y <= view_max_y {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
+        if *vis != target {
+            *vis = target;
+        }
+    }
 
     sync_fields_gates_and_locks(
         &mut commands,
@@ -802,7 +832,7 @@ fn sync_world_dynamic_system(
     );
 
     let spr_ctrl = sim.engine.sprinklers();
-    for sp in &spr_ctrl.placed_sprinklers {
+    for (sp_idx, sp) in spr_ctrl.placed_sprinklers.iter().enumerate() {
         let Some(def) = cat.sprinkler_by_id.get(&sp.sprinkler_id) else {
             continue;
         };
@@ -861,34 +891,91 @@ fn sync_world_dynamic_system(
             }
         }
 
-        let body_mesh = cache
-            .sprinkler_bodies
-            .entry(sp.sprinkler_id)
-            .or_insert_with(|| meshes.add(build_sprinkler_body_mesh(cat, sp.sprinkler_id)))
-            .clone();
+        let base_tf = Transform::from_translation(sim_to_world_xz(sp.x, sp.y, 0.14));
+        if let Some(server) = asset_server.as_deref() {
+            let mut found = false;
+            for (ent, marker, mut stf, mut svis) in &mut sprinkler_glb_q {
+                if marker.idx == sp_idx {
+                    if marker.id == sp.sprinkler_id {
+                        found = true;
+                        if *stf != base_tf {
+                            *stf = base_tf;
+                        }
+                        if *svis != Visibility::Inherited {
+                            *svis = Visibility::Inherited;
+                        }
+                    } else {
+                        commands.entity(ent).despawn();
+                    }
+                    break;
+                }
+            }
+            if !found {
+                let path = sprinkler_model_asset_path(sp.sprinkler_id);
+                commands.spawn((
+                    SprinklerGlbMarker {
+                        idx: sp_idx,
+                        id: sp.sprinkler_id,
+                    },
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                    base_tf,
+                    Visibility::Inherited,
+                ));
+            }
+        } else {
+            let body_mesh = cache
+                .sprinkler_bodies
+                .entry(sp.sprinkler_id)
+                .or_insert_with(|| meshes.add(build_sprinkler_body_mesh(cat, sp.sprinkler_id)))
+                .clone();
+            emit_world_fx(
+                &mut commands,
+                &mut pool,
+                &mut existing_fx,
+                body_mesh,
+                cache.mat_vtx_opaque.clone(),
+                base_tf,
+            );
+        }
+
         let arm_mesh = cache
             .sprinkler_arms
             .entry(sp.sprinkler_id)
             .or_insert_with(|| meshes.add(build_sprinkler_arm_mesh(accent_col)))
             .clone();
-
-        emit_world_fx(
-            &mut commands,
-            &mut pool,
-            &mut existing_fx,
-            body_mesh,
-            cache.mat_vtx_opaque.clone(),
-            Transform::from_translation(sim_to_world_xz(sp.x, sp.y, 0.14)),
-        );
         emit_world_fx(
             &mut commands,
             &mut pool,
             &mut existing_fx,
             arm_mesh,
             cache.mat_metal.clone(),
-            Transform::from_translation(sim_to_world_xz(sp.x, sp.y, 0.14))
-                .with_rotation(Quat::from_rotation_y(-(spr_ctrl.anim_phase as f32))),
+            base_tf.with_rotation(Quat::from_rotation_y(-(spr_ctrl.anim_phase as f32))),
         );
+    }
+
+    if asset_server.is_some() {
+        for (_, marker, _, mut svis) in &mut sprinkler_glb_q {
+            let is_vis = spr_ctrl
+                .placed_sprinklers
+                .get(marker.idx)
+                .is_some_and(|sp| {
+                    sp.sprinkler_id == marker.id
+                        && cat.sprinkler_by_id.get(&sp.sprinkler_id).is_some_and(|def| {
+                            sp.x + def.radius >= view_min_x
+                                && sp.x - def.radius <= view_max_x
+                                && sp.y + def.radius >= view_min_y
+                                && sp.y - def.radius <= view_max_y
+                        })
+                });
+            let target = if is_vis {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            };
+            if *svis != target {
+                *svis = target;
+            }
+        }
     }
 
     for &ent in pool.entities.iter().skip(pool.cursor) {
@@ -908,19 +995,18 @@ fn sync_fields_gates_and_locks(
     cat: &GameCatalog,
     save: &GameSaveState,
     lang: AppLanguage,
-    elapsed_sec: f64,
+    _elapsed_sec: f64,
     view_min_x: f64,
     view_max_x: f64,
     view_min_y: f64,
     view_max_y: f64,
     cache: &mut WorldAssetCache,
     labels: &mut PendingWorldLabels,
-    materials: &mut Assets<StandardMaterial>,
+    _materials: &mut Assets<StandardMaterial>,
 ) {
     let s = SIM_TO_WORLD;
-    let bee_count = save.bees.len() as u32;
 
-    for (idx, field) in cat.world.fields.iter().enumerate() {
+    for field in &cat.world.fields {
         let f_left = field.cx - field.half_w;
         let f_right = field.cx + field.half_w;
         let f_top = field.cy - field.half_h;
@@ -930,163 +1016,70 @@ fn sync_fields_gates_and_locks(
             continue;
         }
 
-        if is_field_gate_open(save, field.required_bees) {
+        let field_name = roymed_core::i18n::field_short_name(cat, field.id, lang).to_string();
+        let closed = !is_field_gate_open(save, field.required_bees);
+
+        // Название поля / локации показывается немного крупнее и по центру над полем
+        let name_col = if closed {
+            THEME.ui.cream_text
+        } else {
+            parse_theme_color_or(&field.accent_color, THEME.ui.cream_text)
+        };
+        let name_y = if closed { 2.95 } else { 2.05 };
+        labels.items.push((
+            sim_to_world_xz(field.cx, field.cy, name_y),
+            field_name,
+            name_col,
+            14.5,
+        ));
+
+        if !closed {
             continue;
         }
 
-        let (gx, gy, is_horiz) = field_gate_center_and_orient(field);
-        let gate_mesh = if is_horiz {
-            cache.mesh_gate_horiz.clone()
-        } else {
-            cache.mesh_gate_vert.clone()
-        };
-        emit_world_fx(
-            commands,
-            pool,
-            fx_q,
-            gate_mesh,
-            cache.mat_vtx_opaque.clone(),
-            Transform::from_translation(sim_to_world_xz(gx, gy, 0.16)),
-        );
+        // Полупрозрачный красный барьер по периметру закрытого поля с вертикальным градиентом
+        let wall_w = ((field.half_w * 2.0 + 12.0) as f32) * s;
+        let wall_d = ((field.half_h * 2.0 + 12.0) as f32) * s;
+        let wall_h = 1.85_f32;
+        let wall_mat = cache.mat_red_barrier.clone();
+        let wall_mesh = cache.mesh_gradient_wall.clone();
+        let base_z_off = 0.14_f64;
+
+        // Северный / Южный бортики (вдоль X)
+        for wall_y in [f_top - 6.0, f_bot + 6.0] {
+            emit_world_fx(
+                commands,
+                pool,
+                fx_q,
+                wall_mesh.clone(),
+                wall_mat.clone(),
+                Transform::from_translation(sim_to_world_xz(field.cx, wall_y, base_z_off))
+                    .with_scale(Vec3::new(wall_w, wall_h, 1.0)),
+            );
+        }
+        // Западный / Восточный бортики (вдоль Z)
+        for wall_x in [f_left - 6.0, f_right + 6.0] {
+            emit_world_fx(
+                commands,
+                pool,
+                fx_q,
+                wall_mesh.clone(),
+                wall_mat.clone(),
+                Transform::from_translation(sim_to_world_xz(wall_x, field.cy, base_z_off))
+                    .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2))
+                    .with_scale(Vec3::new(wall_d, wall_h, 1.0)),
+            );
+        }
+
+        // Крупная чистая надпись требования над закрытым полем
         labels.items.push((
-            sim_to_world_xz(gx + 6.0, gy, 1.55),
+            sim_to_world_xz(field.cx, field.cy, 1.95),
             match lang {
                 AppLanguage::Ru => format!("Нужно {} пчёл", field.required_bees),
                 AppLanguage::En => format!("Need {} bees", field.required_bees),
             },
-            THEME.world.gate_plaque_text,
-            11.0,
-        ));
-
-        let w = (field.half_w * 2.0 + 8.0) as f32 * s;
-        let h = (field.half_h * 2.0 + 8.0) as f32 * s;
-        let veil_mat = cache.get_unlit_mat(materials, Color::srgb_u8(0x0F, 0x17, 0x2A), 0.44);
-        emit_world_fx(
-            commands,
-            pool,
-            fx_q,
-            cache.mesh_unit_box.clone(),
-            veil_mat,
-            Transform::from_translation(sim_to_world_xz(field.cx, field.cy, 0.19))
-                .with_scale(Vec3::new(w, 0.04, h)),
-        );
-
-        let mist_mat = cache.get_unlit_mat(materials, Color::srgb_u8(0xF1, 0xF5, 0xF9), 0.16);
-        let drift_a = (elapsed_sec * 0.42 + (idx as f64) * 1.3).sin() * 14.0;
-        let drift_b = (elapsed_sec * 0.35 + (idx as f64) * 0.9).cos() * 12.0;
-        emit_world_fx(
-            commands,
-            pool,
-            fx_q,
-            cache.mesh_disc.clone(),
-            mist_mat.clone(),
-            Transform::from_translation(sim_to_world_xz(
-                field.cx - field.half_w * 0.44 + drift_a,
-                field.cy - field.half_h * 0.36,
-                0.22,
-            ))
-            .with_scale(Vec3::new(w * 0.26, 1.0, h * 0.16)),
-        );
-        emit_world_fx(
-            commands,
-            pool,
-            fx_q,
-            cache.mesh_disc.clone(),
-            mist_mat,
-            Transform::from_translation(sim_to_world_xz(
-                field.cx + field.half_w * 0.40 + drift_b,
-                field.cy + field.half_h * 0.40,
-                0.22,
-            ))
-            .with_scale(Vec3::new(w * 0.28, 1.0, h * 0.17)),
-        );
-
-        let diag_len = ((w - s * 16.0).hypot(h - s * 16.0)).max(1.0);
-        let diag_ang = (h - s * 16.0).atan2(w - s * 16.0);
-        let chain_dark_mat = cache.get_unlit_mat(materials, Color::srgb_u8(0x33, 0x41, 0x55), 1.0);
-        let chain_bright_mat = cache.get_unlit_mat(materials, Color::srgb_u8(0xE2, 0xE8, 0xF0), 1.0);
-        let pylon_gold_mat = cache.get_unlit_mat(materials, Color::srgb_u8(0xFA, 0xCC, 0x15), 1.0);
-
-        // Высокие рельефные 3D-цепи над заблокированным полем: сегментированные звенья + провисающая дуга
-        for ang in [diag_ang, -diag_ang] {
-            let link_count = ((diag_len / 1.1).round() as usize).clamp(8, 22);
-            let step_u = diag_len / (link_count as f32);
-            let (sn, cs) = ang.sin_cos();
-            for li in 0..link_count {
-                let frac = (li as f32 + 0.5) / (link_count as f32);
-                let along = -diag_len * 0.5 + frac * diag_len;
-                let sag = -0.34 * (1.0 - (frac * 2.0 - 1.0).powi(2));
-                let lx = (field.cx as f32) * s + along * cs;
-                let lz = (field.cy as f32) * s + along * sn;
-                let ly = 1.18 + sag;
-                let is_even = li % 2 == 0;
-                let link_mat = if is_even {
-                    chain_bright_mat.clone()
-                } else {
-                    chain_dark_mat.clone()
-                };
-                let roll = if is_even { 0.38 } else { -0.38 };
-                emit_world_fx(
-                    commands,
-                    pool,
-                    fx_q,
-                    cache.mesh_unit_box.clone(),
-                    link_mat,
-                    Transform::from_translation(Vec3::new(lx, ly, lz))
-                        .with_rotation(Quat::from_rotation_y(-ang) * Quat::from_rotation_x(roll))
-                        .with_scale(Vec3::new(step_u * 0.88, 0.24, 10.5 * s)),
-                );
-            }
-        }
-
-        // Усиленные стальные угловые пилоны с золотыми навершиями
-        let shackle_mat = cache.get_unlit_mat(materials, Color::srgb_u8(0x47, 0x55, 0x69), 1.0);
-        for &ax in &[f_left + 10.0, f_right - 10.0] {
-            for &ay in &[f_top + 10.0, f_bot - 10.0] {
-                emit_world_fx(
-                    commands,
-                    pool,
-                    fx_q,
-                    cache.mesh_unit_box.clone(),
-                    shackle_mat.clone(),
-                    Transform::from_translation(sim_to_world_xz(ax, ay, 0.72))
-                        .with_scale(Vec3::new(11.0 * s, 1.44, 11.0 * s)),
-                );
-                emit_world_fx(
-                    commands,
-                    pool,
-                    fx_q,
-                    cache.mesh_unit_box.clone(),
-                    pylon_gold_mat.clone(),
-                    Transform::from_translation(sim_to_world_xz(ax, ay, 1.50))
-                        .with_scale(Vec3::new(14.0 * s, 0.24, 14.0 * s)),
-                );
-            }
-        }
-
-        emit_world_fx(
-            commands,
-            pool,
-            fx_q,
-            cache.mesh_lock_plaque.clone(),
-            cache.mat_metal.clone(),
-            Transform::from_translation(sim_to_world_xz(field.cx, field.cy, 1.65))
-                .with_scale(Vec3::splat(1.18)),
-        );
-        let missing = field.required_bees.saturating_sub(bee_count).max(1);
-        let field_label = roymed_core::i18n::field_short_name(cat, field.id, lang);
-        labels.items.push((
-            sim_to_world_xz(field.cx, field.cy, 2.30),
-            match lang {
-                AppLanguage::Ru => {
-                    format!("{field_label}: Нужно {} (-{missing})", field.required_bees)
-                }
-                AppLanguage::En => {
-                    format!("{field_label}: Need {} (-{missing})", field.required_bees)
-                }
-            },
-            THEME.ui.pale_yellow,
-            12.0,
+            Color::srgb_u8(0xFC, 0xA5, 0xA5),
+            18.5,
         ));
     }
 }
@@ -1163,14 +1156,16 @@ fn sync_blender_station(
             .with_scale(Vec3::new(52.0 * s, 1.0, 30.0 * s)),
     );
 
-    emit_world_fx(
-        commands,
-        pool,
-        fx_q,
-        cache.mesh_blender_chassis.clone(),
-        cache.mat_vtx_opaque.clone(),
-        Transform::from_translation(sim_to_world_xz(bpos.x, bpos.y, 0.12)),
-    );
+    if !cache.using_glb_stations {
+        emit_world_fx(
+            commands,
+            pool,
+            fx_q,
+            cache.mesh_blender_chassis.clone(),
+            cache.mat_vtx_opaque.clone(),
+            Transform::from_translation(sim_to_world_xz(bpos.x, bpos.y, 0.12)),
+        );
+    }
 
     emit_world_fx(
         commands,
@@ -1374,7 +1369,7 @@ fn sync_blender_station(
     };
     labels
         .items
-        .push((sim_to_world_xz(bpos.x, bpos.y, 4.45), label, text_col, 11.5));
+        .push((sim_to_world_xz(bpos.x, bpos.y, 4.45), label, text_col, 14.5));
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1445,14 +1440,16 @@ fn sync_robo_station(
             .with_scale(Vec3::new(54.0 * s, 1.0, 32.0 * s)),
     );
 
-    emit_world_fx(
-        commands,
-        pool,
-        fx_q,
-        cache.mesh_robo_chassis.clone(),
-        cache.mat_metal.clone(),
-        Transform::from_translation(sim_to_world_xz(rpos.x, rpos.y, 0.12)),
-    );
+    if !cache.using_glb_stations {
+        emit_world_fx(
+            commands,
+            pool,
+            fx_q,
+            cache.mesh_robo_chassis.clone(),
+            cache.mat_metal.clone(),
+            Transform::from_translation(sim_to_world_xz(rpos.x, rpos.y, 0.12)),
+        );
+    }
 
     let pulse = (elapsed_sec * 4.5).sin() * 0.5 + 0.5;
     let screen_col = if run_active {
@@ -1573,7 +1570,7 @@ fn sync_robo_station(
     };
     labels
         .items
-        .push((sim_to_world_xz(rpos.x, rpos.y, 5.25), label, text_col, 11.5));
+        .push((sim_to_world_xz(rpos.x, rpos.y, 5.25), label, text_col, 14.5));
 }
 
 fn sync_world_labels_ui_system(
@@ -1604,8 +1601,8 @@ fn sync_world_labels_ui_system(
             continue;
         };
         if let Ok(vp) = camera.world_to_viewport(cam_tf, *world_pos) {
-            let left = Val::Px(vp.x - 46.0);
-            let top = Val::Px(vp.y - 9.0);
+            let left = Val::Px(vp.x - 130.0);
+            let top = Val::Px(vp.y - 10.0);
             if node.left != left || node.top != top {
                 node.left = left;
                 node.top = top;

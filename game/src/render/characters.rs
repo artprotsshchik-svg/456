@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 use bevy::asset::RenderAssetUsages;
+use bevy::gltf::GltfAssetLabel;
 use bevy::image::{Image, ImageSampler, ImageSamplerDescriptor};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, Face, TextureDimension, TextureFormat};
@@ -76,6 +77,145 @@ pub struct EntityInfoHotspot {
 #[derive(Resource, Default)]
 pub struct EntityHotspotRegistry {
     pub frame_hotspots: Vec<EntityInfoHotspot>,
+}
+
+/// Относительный путь к `.glb`-модели инструмента для `AssetServer`.
+pub fn tool_model_asset_path(id: ToolId) -> &'static str {
+    match id {
+        ToolId::Scoop => "models/tool_scoop.glb",
+        ToolId::Rake => "models/tool_rake.glb",
+        ToolId::Clippers => "models/tool_clippers.glb",
+        ToolId::Magnet => "models/tool_magnet.glb",
+        ToolId::Vacuum => "models/tool_vacuum.glb",
+        ToolId::SuperScooper => "models/tool_super_scooper.glb",
+        ToolId::Pulsar => "models/tool_pulsar.glb",
+        ToolId::ElectroMagnet => "models/tool_electro_magnet.glb",
+        ToolId::HoneyDipper => "models/tool_honey_dipper.glb",
+        ToolId::BubbleWand => "models/tool_bubble_wand.glb",
+        ToolId::Scythe => "models/tool_scythe.glb",
+        ToolId::PorcelainDipper => "models/tool_porcelain_dipper.glb",
+        ToolId::PetalWand => "models/tool_petal_wand.glb",
+        ToolId::TidePopper => "models/tool_tide_popper.glb",
+        ToolId::DarkScythe => "models/tool_dark_scythe.glb",
+        ToolId::Gummyballer => "models/tool_gummyballer.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели рюкзака для `AssetServer`.
+pub fn backpack_model_asset_path(id: BackpackId) -> &'static str {
+    match id {
+        BackpackId::Pouch => "models/backpack_pouch.glb",
+        BackpackId::Jar => "models/backpack_jar.glb",
+        BackpackId::Backpack => "models/backpack_backpack.glb",
+        BackpackId::Canister => "models/backpack_canister.glb",
+        BackpackId::MegaJug => "models/backpack_mega_jug.glb",
+        BackpackId::Compressor => "models/backpack_compressor.glb",
+        BackpackId::EliteBarrel => "models/backpack_elite_barrel.glb",
+        BackpackId::PortOHive => "models/backpack_port_o_hive.glb",
+        BackpackId::PorcelainPortOHive => "models/backpack_porcelain_port_o_hive.glb",
+        BackpackId::CoconutCanister => "models/backpack_coconut_canister.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели босса для `AssetServer`.
+pub fn boss_model_asset_path(kind: BossKind) -> &'static str {
+    match kind {
+        BossKind::KingBeetle => "models/boss_king_beetle.glb",
+        BossKind::TunnelGolem => "models/boss_tunnel_golem.glb",
+        BossKind::StumpSnail => "models/boss_stump_snail.glb",
+        BossKind::CoconutCrab => "models/boss_coconut_crab.glb",
+        BossKind::MondoChick => "models/boss_mondo_chick.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели полевого моба для `AssetServer`.
+pub fn mob_model_asset_path(kind: MobKind) -> &'static str {
+    match kind {
+        MobKind::Ladybug => "models/mob_ladybug.glb",
+        MobKind::RhinoBeetle => "models/mob_rhino_beetle.glb",
+        MobKind::Spider => "models/mob_spider.glb",
+        MobKind::Mantis => "models/mob_mantis.glb",
+        MobKind::Scorpion => "models/mob_scorpion.glb",
+        MobKind::Werewolf => "models/mob_werewolf.glb",
+        MobKind::Ant => "models/mob_ant.glb",
+        MobKind::CaveMonster => "models/mob_cave_monster.glb",
+        MobKind::MiniCrab => "models/mob_mini_crab.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели Robo-моба для `AssetServer`.
+pub fn robo_mob_model_asset_path(kind: RoboMobKind) -> &'static str {
+    match kind {
+        RoboMobKind::Cogmower => "models/robo_cogmower.glb",
+        RoboMobKind::GoldenCogmower => "models/robo_golden_cogmower.glb",
+        RoboMobKind::Mechsquito => "models/robo_mechsquito.glb",
+        RoboMobKind::MegaMechsquito => "models/robo_mega_mechsquito.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели Ant-моба для `AssetServer`.
+pub fn ant_mob_model_asset_path(kind: AntMobVariantKind) -> &'static str {
+    match kind {
+        AntMobVariantKind::WorkerAnt => "models/ant_worker.glb",
+        AntMobVariantKind::ArmyAnt => "models/ant_army.glb",
+        AntMobVariantKind::FireAnt => "models/ant_fire.glb",
+        AntMobVariantKind::FlyingAnt => "models/ant_flying.glb",
+        AntMobVariantKind::GiantAnt => "models/ant_giant.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели маски игрока для `AssetServer`.
+pub fn mask_model_asset_path(id: MaskId) -> &'static str {
+    match id {
+        MaskId::HoneyMask => "models/mask_honey.glb",
+        MaskId::FireMask => "models/mask_fire.glb",
+        MaskId::BubbleMask => "models/mask_bubble.glb",
+        MaskId::GummyMask => "models/mask_gummy.glb",
+        MaskId::DemonMask => "models/mask_demon.glb",
+        MaskId::DiamondMask => "models/mask_diamond.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели сапог игрока для `AssetServer`.
+pub fn boots_model_asset_path(id: BootsId) -> &'static str {
+    match id {
+        BootsId::BeekeepersBoots => "models/boots_beekeepers.glb",
+        BootsId::HikingBoots => "models/boots_hiking.glb",
+        BootsId::FlameTreads => "models/boots_flame.glb",
+        BootsId::BubbleTreads => "models/boots_bubble.glb",
+        BootsId::CoconutClogs => "models/boots_coconut.glb",
+        BootsId::GummyBoots => "models/boots_gummy.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели пояса игрока для `AssetServer`.
+pub fn belt_model_asset_path(id: BeltId) -> &'static str {
+    match id {
+        BeltId::MondoBelt => "models/belt_mondo.glb",
+        BeltId::HoneycombBelt => "models/belt_honeycomb.glb",
+        BeltId::FlameBelt => "models/belt_flame.glb",
+        BeltId::TideBelt => "models/belt_tide.glb",
+        BeltId::PetalBelt => "models/belt_petal.glb",
+        BeltId::CoconutBelt => "models/belt_coconut.glb",
+    }
+}
+
+/// Относительный путь к `.glb`-модели наплечника (гварда) игрока для `AssetServer`.
+pub fn guard_model_asset_path(id: GuardId) -> &'static str {
+    match id {
+        GuardId::BraveLeftGuard => "models/guard_brave_left.glb",
+        GuardId::BraveGuard => "models/guard_brave.glb",
+        GuardId::BuckoGuard => "models/guard_bucko.glb",
+        GuardId::RubyLeftGuard => "models/guard_ruby_left.glb",
+        GuardId::SilkLeftGuard => "models/guard_silk_left.glb",
+        GuardId::RileyGuard => "models/guard_riley.glb",
+        GuardId::AquaRightGuard => "models/guard_aqua_right.glb",
+        GuardId::HoneyRightGuard => "models/guard_honey_right.glb",
+        GuardId::CobaltGuard => "models/guard_cobalt.glb",
+        GuardId::CrimsonGuard => "models/guard_crimson.glb",
+        GuardId::PetalLeftGuard => "models/guard_petal_left.glb",
+        GuardId::GummyRightGuard => "models/guard_gummy_right.glb",
+    }
 }
 
 /// Строит чистый low-poly 3D-меш инструмента игрока из базовых геометрических примитивов
@@ -470,12 +610,32 @@ fn build_player_chassis_mesh(
     left_guard_id: Option<GuardId>,
     right_guard_id: Option<GuardId>,
 ) -> Mesh {
+    build_player_chassis_mesh_with_glb_options(
+        catalog,
+        mask_id,
+        boots_id,
+        belt_id,
+        left_guard_id,
+        right_guard_id,
+        false,
+    )
+}
+
+fn build_player_chassis_mesh_with_glb_options(
+    catalog: &GameCatalog,
+    mask_id: Option<MaskId>,
+    boots_id: Option<BootsId>,
+    belt_id: Option<BeltId>,
+    left_guard_id: Option<GuardId>,
+    right_guard_id: Option<GuardId>,
+    glb_worn_mode: bool,
+) -> Mesh {
     let mut mb = ColorMeshBuilder::new();
     let s = SIM_TO_WORLD;
     let sc = THEME.scales.player as f32;
     let u = s * sc;
 
-    // 1. Ноги (Roblox R6: два чётких блока + сапоги)
+    // 1. Ноги (Roblox R6: два чётких блока + сапоги или внутренний стержень под GLB-сапоги)
     let boots_col = boots_id
         .and_then(|id| catalog.boots_by_id.get(&id))
         .map(|b| parse_theme_color_or(&b.color, Color::srgb_u8(0x78, 0x35, 0x0F)))
@@ -487,10 +647,15 @@ fn build_player_chassis_mesh(
     for sx in [-5.2 * u, 5.2 * u] {
         // Штанина
         mb.push_box(Vec3::new(sx, 13.5 * u, 0.0), Vec3::new(9.2 * u, 11.0 * u, 9.6 * u), Color::srgb_u8(0x47, 0x55, 0x69));
-        // Сапог + подошва + отворот
-        mb.push_box(Vec3::new(sx, 4.8 * u, 0.8 * u), Vec3::new(9.8 * u, 7.6 * u, 11.2 * u), boots_col);
-        mb.push_box(Vec3::new(sx, 1.0 * u, 0.8 * u), Vec3::new(10.2 * u, 2.0 * u, 11.6 * u), INK_DARK);
-        mb.push_box(Vec3::new(sx, 8.8 * u, 0.4 * u), Vec3::new(10.0 * u, 2.0 * u, 10.4 * u), boots_acc);
+        if glb_worn_mode && boots_id.is_some() {
+            // Тёмная голень под .glb-сапогом без просветов до завершения асинхронной загрузки
+            mb.push_box(Vec3::new(sx, 4.6 * u, 0.0), Vec3::new(6.8 * u, 7.6 * u, 7.2 * u), INK_DARK);
+        } else {
+            // Сапог + подошва + отворот
+            mb.push_box(Vec3::new(sx, 4.8 * u, 0.8 * u), Vec3::new(9.8 * u, 7.6 * u, 11.2 * u), boots_col);
+            mb.push_box(Vec3::new(sx, 1.0 * u, 0.8 * u), Vec3::new(10.2 * u, 2.0 * u, 11.6 * u), INK_DARK);
+            mb.push_box(Vec3::new(sx, 8.8 * u, 0.4 * u), Vec3::new(10.0 * u, 2.0 * u, 10.4 * u), boots_acc);
+        }
     }
 
     // 2. Торс (Roblox R6 2x2x1 блок) + белый воротник + карман
@@ -499,15 +664,17 @@ fn build_player_chassis_mesh(
     mb.push_box(Vec3::new(-5.4 * u, 29.0 * u, 6.2 * u), Vec3::new(4.8 * u, 4.6 * u, 1.0 * u), THEME.characters.player_tunic_shade);
 
     // 3. Пояс (Belt)
-    let belt_def = belt_id.and_then(|id| catalog.belt_by_id.get(&id));
-    let belt_col = belt_def
-        .map(|b| parse_theme_color_or(&b.color, THEME.characters.player_default_belt))
-        .unwrap_or(THEME.characters.player_default_belt);
-    mb.push_box(Vec3::new(0.0, 21.0 * u, 0.0), Vec3::new(21.4 * u, 5.2 * u, 12.8 * u), belt_col);
-    let buckle_col = belt_def
-        .map(|b| parse_theme_color_or(&b.accent_color, THEME.ui.gold))
-        .unwrap_or(THEME.characters.king_beetle_gold);
-    mb.push_box(Vec3::new(0.0, 21.0 * u, 6.7 * u), Vec3::new(7.4 * u, 6.2 * u, 1.6 * u), buckle_col);
+    if !(glb_worn_mode && belt_id.is_some()) {
+        let belt_def = belt_id.and_then(|id| catalog.belt_by_id.get(&id));
+        let belt_col = belt_def
+            .map(|b| parse_theme_color_or(&b.color, THEME.characters.player_default_belt))
+            .unwrap_or(THEME.characters.player_default_belt);
+        mb.push_box(Vec3::new(0.0, 21.0 * u, 0.0), Vec3::new(21.4 * u, 5.2 * u, 12.8 * u), belt_col);
+        let buckle_col = belt_def
+            .map(|b| parse_theme_color_or(&b.accent_color, THEME.ui.gold))
+            .unwrap_or(THEME.characters.king_beetle_gold);
+        mb.push_box(Vec3::new(0.0, 21.0 * u, 6.7 * u), Vec3::new(7.4 * u, 6.2 * u, 1.6 * u), buckle_col);
+    }
 
     // 4. Левая и правая блочные руки R6
     mb.push_beveled_box(Vec3::new(-14.8 * u, 31.0 * u, 0.0), Vec3::new(8.2 * u, 21.5 * u, 9.2 * u), 0.7 * u, THEME.characters.player_tunic_shade);
@@ -515,22 +682,24 @@ fn build_player_chassis_mesh(
     mb.push_beveled_box(Vec3::new(14.8 * u, 31.8 * u, 1.8 * u), Vec3::new(8.2 * u, 18.0 * u, 9.2 * u), 0.7 * u, THEME.characters.player_tunic_shade);
 
     // 5. Независимые левый (-X) и правый (+X) наплечники (Guards)
-    for (side, guard_opt) in [(-1.0_f32, left_guard_id), (1.0_f32, right_guard_id)] {
-        if let Some(g_id) = guard_opt {
-            if let Some(gdef) = catalog.guard_by_id.get(&g_id) {
-                let gcol = parse_theme_color_or(&gdef.color, THEME.ui.amber);
-                let gacc = parse_theme_color_or(&gdef.accent_color, THEME.ui.gold);
-                let gx = side * 15.2 * u;
-                mb.push_beveled_box(Vec3::new(gx, 39.8 * u, 0.0), Vec3::new(10.0 * u, 9.6 * u, 10.6 * u), 1.0 * u, gcol);
-                mb.push_box(Vec3::new(gx, 43.4 * u, 0.0), Vec3::new(8.2 * u, 3.0 * u, 9.0 * u), gacc);
-                if matches!(
-                    g_id,
-                    GuardId::CrimsonGuard
-                        | GuardId::CobaltGuard
-                        | GuardId::PetalLeftGuard
-                        | GuardId::GummyRightGuard
-                ) {
-                    mb.push_tapered_cylinder(Vec2::new(gx, 0.0), 44.5 * u, 51.5 * u, 2.8 * u, 0.4 * u, 6, gacc, true);
+    if !glb_worn_mode {
+        for (side, guard_opt) in [(-1.0_f32, left_guard_id), (1.0_f32, right_guard_id)] {
+            if let Some(g_id) = guard_opt {
+                if let Some(gdef) = catalog.guard_by_id.get(&g_id) {
+                    let gcol = parse_theme_color_or(&gdef.color, THEME.ui.amber);
+                    let gacc = parse_theme_color_or(&gdef.accent_color, THEME.ui.gold);
+                    let gx = side * 15.2 * u;
+                    mb.push_beveled_box(Vec3::new(gx, 39.8 * u, 0.0), Vec3::new(10.0 * u, 9.6 * u, 10.6 * u), 1.0 * u, gcol);
+                    mb.push_box(Vec3::new(gx, 43.4 * u, 0.0), Vec3::new(8.2 * u, 3.0 * u, 9.0 * u), gacc);
+                    if matches!(
+                        g_id,
+                        GuardId::CrimsonGuard
+                            | GuardId::CobaltGuard
+                            | GuardId::PetalLeftGuard
+                            | GuardId::GummyRightGuard
+                    ) {
+                        mb.push_tapered_cylinder(Vec2::new(gx, 0.0), 44.5 * u, 51.5 * u, 2.8 * u, 0.4 * u, 6, gacc, true);
+                    }
                 }
             }
         }
@@ -541,57 +710,59 @@ fn build_player_chassis_mesh(
 
     // 7. Маска (Mask) или классическая кепка пчеловода
     if let Some(m_id) = mask_id {
-        if let Some(mdef) = catalog.mask_by_id.get(&m_id) {
-            let mcol = parse_theme_color_or(&mdef.color, THEME.ui.gold);
-            let macc = parse_theme_color_or(&mdef.accent_color, THEME.ui.cream_text);
-            if m_id == MaskId::BubbleMask {
-                mb.push_ring_band(Vec3::new(0.0, 44.0 * u, 0.0), 8.6 * u, 12.2 * u, 2.6 * u, 14, THEME.characters.copper_coil);
-                mb.push_oriented_ellipsoid(
-                    Vec3::new(0.0, 54.5 * u, 0.0),
-                    Vec3::new(11.4 * u, 11.0 * u, 11.4 * u),
-                    0.0,
-                    0.0,
-                    0.0,
-                    4,
-                    14,
-                    Color::srgb_u8(0x7D, 0xD3, 0xFC),
-                );
-                mb.push_box(Vec3::new(0.0, 53.5 * u, 10.6 * u), Vec3::new(13.2 * u, 5.4 * u, 2.0 * u), Color::srgb_u8(0x02, 0x84, 0xC7));
-                for side in [-1.0_f32, 1.0] {
-                    mb.push_box(Vec3::new(side * 3.8 * u, 53.5 * u, 11.8 * u), Vec3::splat(2.4 * u), THEME.characters.player_eye);
-                }
-            } else {
-                mb.push_beveled_box(Vec3::new(0.0, 53.0 * u, 0.5 * u), Vec3::new(19.0 * u, 16.0 * u, 18.2 * u), 1.6 * u, mcol);
-                mb.push_box(Vec3::new(0.0, 53.2 * u, 9.6 * u), Vec3::new(12.8 * u, 5.2 * u, 2.0 * u), macc);
-                match m_id {
-                    MaskId::DemonMask | MaskId::FireMask => {
-                        let horn_c = if m_id == MaskId::DemonMask { INK_DARK } else { macc };
-                        for side in [-1.0_f32, 1.0] {
-                            mb.push_tapered_cylinder(Vec2::new(side * 8.5 * u, 0.0), 60.5 * u, 70.5 * u, 2.6 * u, 0.5 * u, 8, horn_c, true);
-                            mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::new(2.8 * u, 2.0 * u, 1.2 * u), Color::srgb_u8(0xFE, 0xF0, 0x8A));
-                        }
+        if !glb_worn_mode {
+            if let Some(mdef) = catalog.mask_by_id.get(&m_id) {
+                let mcol = parse_theme_color_or(&mdef.color, THEME.ui.gold);
+                let macc = parse_theme_color_or(&mdef.accent_color, THEME.ui.cream_text);
+                if m_id == MaskId::BubbleMask {
+                    mb.push_ring_band(Vec3::new(0.0, 44.0 * u, 0.0), 8.6 * u, 12.2 * u, 2.6 * u, 14, THEME.characters.copper_coil);
+                    mb.push_oriented_ellipsoid(
+                        Vec3::new(0.0, 54.5 * u, 0.0),
+                        Vec3::new(11.4 * u, 11.0 * u, 11.4 * u),
+                        0.0,
+                        0.0,
+                        0.0,
+                        4,
+                        14,
+                        Color::srgb_u8(0x7D, 0xD3, 0xFC),
+                    );
+                    mb.push_box(Vec3::new(0.0, 53.5 * u, 10.6 * u), Vec3::new(13.2 * u, 5.4 * u, 2.0 * u), Color::srgb_u8(0x02, 0x84, 0xC7));
+                    for side in [-1.0_f32, 1.0] {
+                        mb.push_box(Vec3::new(side * 3.8 * u, 53.5 * u, 11.8 * u), Vec3::splat(2.4 * u), THEME.characters.player_eye);
                     }
-                    MaskId::DiamondMask => {
-                        mb.push_tapered_cylinder(Vec2::ZERO, 61.0 * u, 73.0 * u, 4.8 * u, 0.4 * u, 6, THEME.characters.crystal_cyan, true);
-                        for side in [-1.0_f32, 1.0] {
-                            mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::splat(2.2 * u), Color::srgb_u8(0xE0, 0xF2, 0xFE));
+                } else {
+                    mb.push_beveled_box(Vec3::new(0.0, 53.0 * u, 0.5 * u), Vec3::new(19.0 * u, 16.0 * u, 18.2 * u), 1.6 * u, mcol);
+                    mb.push_box(Vec3::new(0.0, 53.2 * u, 9.6 * u), Vec3::new(12.8 * u, 5.2 * u, 2.0 * u), macc);
+                    match m_id {
+                        MaskId::DemonMask | MaskId::FireMask => {
+                            let horn_c = if m_id == MaskId::DemonMask { INK_DARK } else { macc };
+                            for side in [-1.0_f32, 1.0] {
+                                mb.push_tapered_cylinder(Vec2::new(side * 8.5 * u, 0.0), 60.5 * u, 70.5 * u, 2.6 * u, 0.5 * u, 8, horn_c, true);
+                                mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::new(2.8 * u, 2.0 * u, 1.2 * u), Color::srgb_u8(0xFE, 0xF0, 0x8A));
+                            }
                         }
-                    }
-                    MaskId::GummyMask => {
-                        mb.push_box(Vec3::new(0.0, 61.5 * u, 0.5 * u), Vec3::new(19.4 * u, 3.0 * u, 18.4 * u), THEME.characters.candy_mint);
-                        for side in [-1.0_f32, 1.0] {
-                            mb.push_oriented_ellipsoid(Vec3::new(side * 6.8 * u, 65.0 * u, 0.0), Vec3::splat(4.0 * u), 0.0, 0.0, 0.0, 3, 10, Color::srgb_u8(0xF4, 0x72, 0xB6));
-                            mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::splat(2.4 * u), INK_DARK);
+                        MaskId::DiamondMask => {
+                            mb.push_tapered_cylinder(Vec2::ZERO, 61.0 * u, 73.0 * u, 4.8 * u, 0.4 * u, 6, THEME.characters.crystal_cyan, true);
+                            for side in [-1.0_f32, 1.0] {
+                                mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::splat(2.2 * u), Color::srgb_u8(0xE0, 0xF2, 0xFE));
+                            }
                         }
-                    }
-                    MaskId::HoneyMask => {
-                        for side in [-1.0_f32, 1.0] {
-                            mb.push_tapered_cylinder(Vec2::new(side * 5.0 * u, 1.0 * u), 60.5 * u, 68.0 * u, 1.0 * u, 1.0 * u, 6, INK_DARK, true);
-                            mb.push_oriented_ellipsoid(Vec3::new(side * 5.0 * u, 68.5 * u, 1.0 * u), Vec3::splat(2.2 * u), 0.0, 0.0, 0.0, 2, 8, Color::srgb_u8(0xFE, 0xF0, 0x8A));
-                            mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::splat(2.2 * u), INK_DARK);
+                        MaskId::GummyMask => {
+                            mb.push_box(Vec3::new(0.0, 61.5 * u, 0.5 * u), Vec3::new(19.4 * u, 3.0 * u, 18.4 * u), THEME.characters.candy_mint);
+                            for side in [-1.0_f32, 1.0] {
+                                mb.push_oriented_ellipsoid(Vec3::new(side * 6.8 * u, 65.0 * u, 0.0), Vec3::splat(4.0 * u), 0.0, 0.0, 0.0, 3, 10, Color::srgb_u8(0xF4, 0x72, 0xB6));
+                                mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::splat(2.4 * u), INK_DARK);
+                            }
                         }
+                        MaskId::HoneyMask => {
+                            for side in [-1.0_f32, 1.0] {
+                                mb.push_tapered_cylinder(Vec2::new(side * 5.0 * u, 1.0 * u), 60.5 * u, 68.0 * u, 1.0 * u, 1.0 * u, 6, INK_DARK, true);
+                                mb.push_oriented_ellipsoid(Vec3::new(side * 5.0 * u, 68.5 * u, 1.0 * u), Vec3::splat(2.2 * u), 0.0, 0.0, 0.0, 2, 8, Color::srgb_u8(0xFE, 0xF0, 0x8A));
+                                mb.push_box(Vec3::new(side * 3.8 * u, 53.4 * u, 10.8 * u), Vec3::splat(2.2 * u), INK_DARK);
+                            }
+                        }
+                        MaskId::BubbleMask => {}
                     }
-                    MaskId::BubbleMask => {}
                 }
             }
         }
@@ -1295,11 +1466,6 @@ pub fn build_boss_mesh(catalog: &GameCatalog, kind: BossKind, phase: u8, hit_fla
             }
         }
         BossKind::TunnelGolem => {
-            // Каменная арка туннеля сзади со скошенными гранями
-            mb.push_beveled_box(Vec3::new(-58.0 * s, 26.0 * s, -28.0 * s), Vec3::new(16.0 * s, 52.0 * s, 24.0 * s), 2.5 * s, THEME.characters.tunnel_arch);
-            mb.push_beveled_box(Vec3::new(58.0 * s, 26.0 * s, -28.0 * s), Vec3::new(16.0 * s, 52.0 * s, 24.0 * s), 2.5 * s, THEME.characters.tunnel_arch);
-            mb.push_beveled_box(Vec3::new(0.0, 56.0 * s, -28.0 * s), Vec3::new(132.0 * s, 18.0 * s, 24.0 * s), 2.8 * s, THEME.characters.tunnel_arch);
-
             let shard_col = if phase == 2 {
                 Color::srgb_u8(0xF4, 0x3F, 0x5E)
             } else {
@@ -1818,10 +1984,63 @@ struct PlayerOutlineChildMarker;
 struct PlayerBackpackChildMarker;
 
 #[derive(Component)]
+struct PlayerBackpackFallbackChildMarker;
+
+#[derive(Component)]
+struct PlayerBackpackGlbChildMarker;
+
+#[derive(Component)]
 struct PlayerToolPivotMarker;
 
 #[derive(Component)]
+struct PlayerToolFallbackChildMarker;
+
+#[derive(Component)]
+struct PlayerToolGlbChildMarker;
+
+#[derive(Component)]
+struct PlayerMaskGlbChildMarker;
+
+#[derive(Component)]
+struct PlayerLeftBootGlbChildMarker;
+
+#[derive(Component)]
+struct PlayerRightBootGlbChildMarker;
+
+#[derive(Component)]
+struct PlayerBeltGlbChildMarker;
+
+#[derive(Component)]
+struct PlayerLeftGuardGlbChildMarker;
+
+#[derive(Component)]
+struct PlayerRightGuardGlbChildMarker;
+
+#[derive(Component)]
 struct PlayerShadowChildMarker;
+
+#[derive(Component)]
+struct BossGlbMarker {
+    kind: BossKind,
+}
+
+#[derive(Component)]
+struct MobGlbMarker {
+    mob_idx: usize,
+    kind: MobKind,
+}
+
+#[derive(Component)]
+struct RoboMobGlbMarker {
+    idx: usize,
+    kind: RoboMobKind,
+}
+
+#[derive(Component)]
+struct AntMobGlbMarker {
+    idx: usize,
+    kind: AntMobVariantKind,
+}
 
 #[derive(Component)]
 struct BeeRootMarker {
@@ -1916,7 +2135,15 @@ type CharFxQuery<'w, 's> = Query<
             Without<PlayerChassisChildMarker>,
             Without<PlayerOutlineChildMarker>,
             Without<PlayerBackpackChildMarker>,
+            Without<PlayerBackpackFallbackChildMarker>,
+            Without<PlayerBackpackGlbChildMarker>,
             Without<PlayerToolPivotMarker>,
+            Without<PlayerToolFallbackChildMarker>,
+            Without<PlayerToolGlbChildMarker>,
+            Without<BossGlbMarker>,
+            Without<MobGlbMarker>,
+            Without<RoboMobGlbMarker>,
+            Without<AntMobGlbMarker>,
         ),
         (
             Without<PlayerShadowChildMarker>,
@@ -1941,6 +2168,10 @@ type HpBarRootQuery<'w, 's> = Query<
         Without<DynamicCharFxMarker>,
         Without<PlayerHpBarRootMarker>,
         Without<PlayerHpBarPartMarker>,
+        Without<BossGlbMarker>,
+        Without<MobGlbMarker>,
+        Without<RoboMobGlbMarker>,
+        Without<AntMobGlbMarker>,
     ),
 >;
 
@@ -1958,6 +2189,10 @@ type HpBarPartQuery<'w, 's> = Query<
         Without<DynamicCharFxMarker>,
         Without<PlayerHpBarRootMarker>,
         Without<PlayerHpBarPartMarker>,
+        Without<BossGlbMarker>,
+        Without<MobGlbMarker>,
+        Without<RoboMobGlbMarker>,
+        Without<AntMobGlbMarker>,
     ),
 >;
 
@@ -2013,7 +2248,9 @@ fn emit_char_fx(
             if mat3d.0 != mat {
                 mat3d.0 = mat;
             }
-            *tf = transform;
+            if *tf != transform {
+                *tf = transform;
+            }
             if *vis != Visibility::Inherited {
                 *vis = Visibility::Inherited;
             }
@@ -2064,8 +2301,12 @@ fn emit_world_hp_bar(
         let entry = &pool.entries[pool.cursor];
         pool.cursor += 1;
         if let Ok((mut rtf, mut rvis)) = hp_root_q.get_mut(entry.root) {
-            rtf.translation = bar_pos;
-            rtf.scale = Vec3::ONE;
+            if rtf.translation != bar_pos {
+                rtf.translation = bar_pos;
+            }
+            if rtf.scale != Vec3::ONE {
+                rtf.scale = Vec3::ONE;
+            }
             if *rvis != Visibility::Inherited {
                 *rvis = Visibility::Inherited;
             }
@@ -2073,22 +2314,38 @@ fn emit_world_hp_bar(
                 if pm.0 != border_mat {
                     pm.0 = border_mat.clone();
                 }
-                *ptf = Transform::from_xyz(0.0, 0.0, -0.04).with_scale(layout.outer_scale);
-                *pvis = Visibility::Inherited;
+                let target_tf = Transform::from_xyz(0.0, 0.0, -0.04).with_scale(layout.outer_scale);
+                if *ptf != target_tf {
+                    *ptf = target_tf;
+                }
+                if *pvis != Visibility::Inherited {
+                    *pvis = Visibility::Inherited;
+                }
             }
             if let Ok((mut pm, mut ptf, mut pvis)) = hp_part_q.get_mut(entry.track) {
                 if pm.0 != bg_mat {
                     pm.0 = bg_mat.clone();
                 }
-                *ptf = Transform::IDENTITY.with_scale(layout.track_scale);
-                *pvis = Visibility::Inherited;
+                let target_tf = Transform::IDENTITY.with_scale(layout.track_scale);
+                if *ptf != target_tf {
+                    *ptf = target_tf;
+                }
+                if *pvis != Visibility::Inherited {
+                    *pvis = Visibility::Inherited;
+                }
             }
             if let Ok((mut pm, mut ptf, mut pvis)) = hp_part_q.get_mut(entry.fill) {
                 if pm.0 != fg_mat {
                     pm.0 = fg_mat.clone();
                 }
-                *ptf = Transform::from_translation(layout.fill_offset).with_scale(layout.fill_scale);
-                *pvis = fill_vis;
+                let target_tf =
+                    Transform::from_translation(layout.fill_offset).with_scale(layout.fill_scale);
+                if *ptf != target_tf {
+                    *ptf = target_tf;
+                }
+                if *pvis != fill_vis {
+                    *pvis = fill_vis;
+                }
             }
             return;
         }
@@ -2210,6 +2467,15 @@ fn setup_char_labels_ui(mut commands: Commands) {
     }
 }
 
+type WithoutGearGlbMarkers = (
+    Without<PlayerMaskGlbChildMarker>,
+    Without<PlayerLeftBootGlbChildMarker>,
+    Without<PlayerRightBootGlbChildMarker>,
+    Without<PlayerBeltGlbChildMarker>,
+    Without<PlayerLeftGuardGlbChildMarker>,
+    Without<PlayerRightGuardGlbChildMarker>,
+);
+
 #[derive(bevy::ecs::system::SystemParam)]
 struct PlayerChildQueries<'w, 's> {
     root_q: Query<
@@ -2217,14 +2483,21 @@ struct PlayerChildQueries<'w, 's> {
         's,
         (Entity, &'static mut Transform, &'static mut PlayerRootMarker, &'static Children),
         (
-            Without<PlayerChassisChildMarker>,
-            Without<PlayerOutlineChildMarker>,
-            Without<PlayerBackpackChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerHpBarPartMarker>,
+            (
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
     chassis_q: Query<
@@ -2232,15 +2505,22 @@ struct PlayerChildQueries<'w, 's> {
         's,
         &'static mut Mesh3d,
         (
-            With<PlayerChassisChildMarker>,
-            Without<PlayerOutlineChildMarker>,
-            Without<PlayerRootMarker>,
-            Without<PlayerBackpackChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerHpBarPartMarker>,
+            (
+                With<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
     outline_q: Query<
@@ -2248,47 +2528,256 @@ struct PlayerChildQueries<'w, 's> {
         's,
         (&'static mut Mesh3d, &'static mut Visibility),
         (
-            With<PlayerOutlineChildMarker>,
-            Without<PlayerChassisChildMarker>,
-            Without<PlayerRootMarker>,
-            Without<PlayerBackpackChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerHpBarPartMarker>,
+            (
+                With<PlayerOutlineChildMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
     bp_q: Query<
         'w,
         's,
-        (&'static mut Mesh3d, &'static mut Transform),
+        (Entity, &'static mut Transform),
         (
-            With<PlayerBackpackChildMarker>,
-            Without<PlayerChassisChildMarker>,
-            Without<PlayerOutlineChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<PlayerRootMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerHpBarPartMarker>,
+            (
+                With<PlayerBackpackChildMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
+        ),
+    >,
+    bp_fb_q: Query<
+        'w,
+        's,
+        (&'static mut Mesh3d, &'static mut Visibility),
+        (
+            (
+                With<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
+        ),
+    >,
+    bp_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            (
+                With<PlayerBackpackGlbChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
     tool_q: Query<
         'w,
         's,
-        (&'static mut Mesh3d, &'static mut MeshMaterial3d<StandardMaterial>, &'static mut Transform),
+        (Entity, &'static mut Transform),
         (
-            With<PlayerToolPivotMarker>,
+            (
+                With<PlayerToolPivotMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
+        ),
+    >,
+    tool_fb_q: Query<
+        'w,
+        's,
+        (&'static mut Mesh3d, &'static mut MeshMaterial3d<StandardMaterial>, &'static mut Visibility),
+        (
+            (
+                With<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
+        ),
+    >,
+    tool_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            (
+                With<PlayerToolGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
+        ),
+    >,
+    mask_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<PlayerMaskGlbChildMarker>,
+            Without<PlayerLeftBootGlbChildMarker>,
+            Without<PlayerRightBootGlbChildMarker>,
+            Without<PlayerBeltGlbChildMarker>,
+            Without<PlayerLeftGuardGlbChildMarker>,
+            Without<PlayerRightGuardGlbChildMarker>,
+            Without<PlayerRootMarker>,
             Without<PlayerChassisChildMarker>,
             Without<PlayerOutlineChildMarker>,
-            Without<PlayerBackpackChildMarker>,
+        ),
+    >,
+    lboot_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<PlayerLeftBootGlbChildMarker>,
+            Without<PlayerMaskGlbChildMarker>,
+            Without<PlayerRightBootGlbChildMarker>,
+            Without<PlayerBeltGlbChildMarker>,
+            Without<PlayerLeftGuardGlbChildMarker>,
+            Without<PlayerRightGuardGlbChildMarker>,
             Without<PlayerRootMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerHpBarPartMarker>,
+            Without<PlayerChassisChildMarker>,
+            Without<PlayerOutlineChildMarker>,
+        ),
+    >,
+    rboot_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<PlayerRightBootGlbChildMarker>,
+            Without<PlayerMaskGlbChildMarker>,
+            Without<PlayerLeftBootGlbChildMarker>,
+            Without<PlayerBeltGlbChildMarker>,
+            Without<PlayerLeftGuardGlbChildMarker>,
+            Without<PlayerRightGuardGlbChildMarker>,
+            Without<PlayerRootMarker>,
+            Without<PlayerChassisChildMarker>,
+            Without<PlayerOutlineChildMarker>,
+        ),
+    >,
+    belt_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<PlayerBeltGlbChildMarker>,
+            Without<PlayerMaskGlbChildMarker>,
+            Without<PlayerLeftBootGlbChildMarker>,
+            Without<PlayerRightBootGlbChildMarker>,
+            Without<PlayerLeftGuardGlbChildMarker>,
+            Without<PlayerRightGuardGlbChildMarker>,
+            Without<PlayerRootMarker>,
+            Without<PlayerChassisChildMarker>,
+            Without<PlayerOutlineChildMarker>,
+        ),
+    >,
+    lguard_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<PlayerLeftGuardGlbChildMarker>,
+            Without<PlayerMaskGlbChildMarker>,
+            Without<PlayerLeftBootGlbChildMarker>,
+            Without<PlayerRightBootGlbChildMarker>,
+            Without<PlayerBeltGlbChildMarker>,
+            Without<PlayerRightGuardGlbChildMarker>,
+            Without<PlayerRootMarker>,
+            Without<PlayerChassisChildMarker>,
+            Without<PlayerOutlineChildMarker>,
+        ),
+    >,
+    rguard_glb_q: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<PlayerRightGuardGlbChildMarker>,
+            Without<PlayerMaskGlbChildMarker>,
+            Without<PlayerLeftBootGlbChildMarker>,
+            Without<PlayerRightBootGlbChildMarker>,
+            Without<PlayerBeltGlbChildMarker>,
+            Without<PlayerLeftGuardGlbChildMarker>,
+            Without<PlayerRootMarker>,
+            Without<PlayerChassisChildMarker>,
+            Without<PlayerOutlineChildMarker>,
         ),
     >,
     shadow_q: Query<
@@ -2296,15 +2785,22 @@ struct PlayerChildQueries<'w, 's> {
         's,
         &'static mut Transform,
         (
-            With<PlayerShadowChildMarker>,
-            Without<PlayerRootMarker>,
-            Without<PlayerChassisChildMarker>,
-            Without<PlayerOutlineChildMarker>,
-            Without<PlayerBackpackChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerHpBarPartMarker>,
+            (
+                With<PlayerShadowChildMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
     hp_root_q: Query<
@@ -2312,14 +2808,21 @@ struct PlayerChildQueries<'w, 's> {
         's,
         (&'static PlayerHpBarRootMarker, &'static mut Transform, &'static mut Visibility),
         (
-            Without<PlayerRootMarker>,
-            Without<PlayerChassisChildMarker>,
-            Without<PlayerOutlineChildMarker>,
-            Without<PlayerBackpackChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
-            Without<PlayerHpBarPartMarker>,
+            (
+                Without<PlayerRootMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+                Without<PlayerHpBarPartMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
     hp_part_q: Query<
@@ -2327,15 +2830,22 @@ struct PlayerChildQueries<'w, 's> {
         's,
         (&'static mut MeshMaterial3d<StandardMaterial>, &'static mut Transform, &'static mut Visibility),
         (
-            With<PlayerHpBarPartMarker>,
-            Without<PlayerHpBarRootMarker>,
-            Without<PlayerRootMarker>,
-            Without<PlayerChassisChildMarker>,
-            Without<PlayerOutlineChildMarker>,
-            Without<PlayerBackpackChildMarker>,
-            Without<PlayerToolPivotMarker>,
-            Without<PlayerShadowChildMarker>,
-            Without<DynamicCharFxMarker>,
+            (
+                With<PlayerHpBarPartMarker>,
+                Without<PlayerHpBarRootMarker>,
+                Without<PlayerRootMarker>,
+                Without<PlayerChassisChildMarker>,
+                Without<PlayerOutlineChildMarker>,
+                Without<PlayerBackpackChildMarker>,
+                Without<PlayerBackpackFallbackChildMarker>,
+                Without<PlayerBackpackGlbChildMarker>,
+                Without<PlayerToolPivotMarker>,
+                Without<PlayerToolFallbackChildMarker>,
+                Without<PlayerToolGlbChildMarker>,
+                Without<PlayerShadowChildMarker>,
+                Without<DynamicCharFxMarker>,
+            ),
+            WithoutGearGlbMarkers,
         ),
     >,
 }
@@ -2347,6 +2857,7 @@ fn sync_player_render_system(
     sim: Res<SimEngineResource>,
     pending: Res<PendingRenderEvents>,
     graphics: Res<GraphicsSettings>,
+    asset_server: Option<Res<AssetServer>>,
     mut roblox_ctrl: ResMut<RobloxControlsState>,
     mut rot_cache: ResMut<EntityRotationCache>,
     mut assets: CharAssetsParam,
@@ -2426,17 +2937,25 @@ fn sync_player_render_system(
         cache.mat_vtx_opaque.clone()
     };
 
+    let has_glb = asset_server.is_some();
+    let fb_vis = if has_glb {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
+
     let chassis_mesh = cache
         .player_chassis_cache
         .entry(chassis_key)
         .or_insert_with(|| {
-            meshes.add(build_player_chassis_mesh(
+            meshes.add(build_player_chassis_mesh_with_glb_options(
                 cat,
                 save.mask_id,
                 save.boots_id,
                 save.belt_id,
                 left_guard_id,
                 right_guard_id,
+                has_glb,
             ))
         })
         .clone();
@@ -2459,14 +2978,17 @@ fn sync_player_render_system(
     let pack_scale = (1.0 + (pending.backpack_pulse as f32) * 0.12) * (THEME.scales.player as f32);
     let player_world = sim_to_world_xz(w.player_x, w.player_y, 0.0);
 
-    if let Ok((_ent, mut root_tf, mut marker, children)) = pq.root_q.single_mut() {
-        root_tf.translation = player_world + Vec3::new(0.0, body_y, 0.0);
-        root_tf.rotation = yaw_rot;
-        root_tf.scale = Vec3::new(
-            (w.scale_x as f32) * alt_scale_boost,
-            (w.scale_y as f32) * alt_scale_boost,
-            alt_scale_boost,
-        );
+    if let Ok((root_ent, mut root_tf, mut marker, children)) = pq.root_q.single_mut() {
+        let target_root_tf = Transform::from_translation(player_world + Vec3::new(0.0, body_y, 0.0))
+            .with_rotation(yaw_rot)
+            .with_scale(Vec3::new(
+                (w.scale_x as f32) * alt_scale_boost,
+                (w.scale_y as f32) * alt_scale_boost,
+                alt_scale_boost,
+            ));
+        if *root_tf != target_root_tf {
+            *root_tf = target_root_tf;
+        }
 
         let chassis_changed = marker.last_chassis_key != chassis_key;
         let bp_changed = marker.last_backpack_id != backpack_id;
@@ -2481,6 +3003,75 @@ fn sync_player_render_system(
             Visibility::Inherited
         };
         let u = SIM_TO_WORLD * (THEME.scales.player as f32);
+        if chassis_changed {
+            if let Some(server) = asset_server.as_deref() {
+                for old in pq
+                    .mask_glb_q
+                    .iter()
+                    .chain(pq.lboot_glb_q.iter())
+                    .chain(pq.rboot_glb_q.iter())
+                    .chain(pq.belt_glb_q.iter())
+                    .chain(pq.lguard_glb_q.iter())
+                    .chain(pq.rguard_glb_q.iter())
+                {
+                    commands.entity(old).despawn();
+                }
+                commands.entity(root_ent).with_children(|p| {
+                    if let Some(m_id) = save.mask_id {
+                        let path = mask_model_asset_path(m_id);
+                        p.spawn((
+                            PlayerMaskGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(0.0, 53.0 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(b_id) = save.boots_id {
+                        let path = boots_model_asset_path(b_id);
+                        let scene = server.load(GltfAssetLabel::Scene(0).from_asset(path));
+                        p.spawn((
+                            PlayerLeftBootGlbChildMarker,
+                            WorldAssetRoot(scene.clone()),
+                            Transform::from_xyz(-5.2 * u, 0.0, 0.0),
+                            Visibility::Inherited,
+                        ));
+                        p.spawn((
+                            PlayerRightBootGlbChildMarker,
+                            WorldAssetRoot(scene),
+                            Transform::from_xyz(5.2 * u, 0.0, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(bt_id) = save.belt_id {
+                        let path = belt_model_asset_path(bt_id);
+                        p.spawn((
+                            PlayerBeltGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(0.0, 21.0 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(lg_id) = left_guard_id {
+                        let path = guard_model_asset_path(lg_id);
+                        p.spawn((
+                            PlayerLeftGuardGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(-15.2 * u, 39.8 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(rg_id) = right_guard_id {
+                        let path = guard_model_asset_path(rg_id);
+                        p.spawn((
+                            PlayerRightGuardGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(15.2 * u, 39.8 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                });
+            }
+        }
         for child in children.iter() {
             if chassis_changed {
                 if let Ok(mut m) = pq.chassis_q.get_mut(child) {
@@ -2495,35 +3086,80 @@ fn sync_player_render_system(
                     *ovis = outline_vis;
                 }
             }
-            if let Ok((mut m, mut tf)) = pq.bp_q.get_mut(child) {
+            if let Ok((bp_ent, mut tf)) = pq.bp_q.get_mut(child) {
+                let target_bp_tf = Transform::from_xyz(0.0, 32.0 * u, -13.5 * u)
+                    .with_rotation(Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2))
+                    .with_scale(Vec3::splat(pack_scale));
+                if *tf != target_bp_tf {
+                    *tf = target_bp_tf;
+                }
                 if bp_changed {
-                    m.0 = bp_mesh.clone();
+                    if let Ok((mut m, mut vis)) = pq.bp_fb_q.single_mut() {
+                        m.0 = bp_mesh.clone();
+                        if *vis != fb_vis {
+                            *vis = fb_vis;
+                        }
+                    }
+                    if let Some(server) = asset_server.as_deref() {
+                        for old_glb in &pq.bp_glb_q {
+                            commands.entity(old_glb).despawn();
+                        }
+                        let path = backpack_model_asset_path(backpack_id);
+                        commands.entity(bp_ent).with_child((
+                            PlayerBackpackGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::IDENTITY,
+                            Visibility::Inherited,
+                        ));
+                    }
                 }
-                tf.translation = Vec3::new(0.0, 32.0 * u, -13.5 * u);
-                tf.rotation = Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2);
-                tf.scale = Vec3::splat(pack_scale);
             }
-            if let Ok((mut m, mut mt, mut tf)) = pq.tool_q.get_mut(child) {
-                if tool_changed {
-                    m.0 = tool_mesh.clone();
-                    mt.0 = tool_mat.clone();
-                }
+            if let Ok((tool_ent, mut tf)) = pq.tool_q.get_mut(child) {
                 // Положительный угол вокруг +X наклоняет +Y вперёд (+Z) и вниз к цветам
-                tf.translation = Vec3::new(12.5 * u, 27.5 * u, 5.2 * u);
-                tf.scale = Vec3::splat(THEME.scales.player_tool_scale);
-                tf.rotation = Quat::from_rotation_x(0.38 + swing_prog * 1.15)
-                    * Quat::from_rotation_y(rot_cache.tool_spin);
+                let target_tool_tf = Transform::from_xyz(12.5 * u, 27.5 * u, 5.2 * u)
+                    .with_rotation(
+                        Quat::from_rotation_x(0.38 + swing_prog * 1.15)
+                            * Quat::from_rotation_y(rot_cache.tool_spin),
+                    )
+                    .with_scale(Vec3::splat(THEME.scales.player_tool_scale));
+                if *tf != target_tool_tf {
+                    *tf = target_tool_tf;
+                }
+                if tool_changed {
+                    if let Ok((mut m, mut mt, mut vis)) = pq.tool_fb_q.single_mut() {
+                        m.0 = tool_mesh.clone();
+                        mt.0 = tool_mat.clone();
+                        if *vis != fb_vis {
+                            *vis = fb_vis;
+                        }
+                    }
+                    if let Some(server) = asset_server.as_deref() {
+                        for old_glb in &pq.tool_glb_q {
+                            commands.entity(old_glb).despawn();
+                        }
+                        let path = tool_model_asset_path(tool_id);
+                        commands.entity(tool_ent).with_child((
+                            PlayerToolGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::IDENTITY,
+                            Visibility::Inherited,
+                        ));
+                    }
+                }
             }
             if let Ok(mut stf) = pq.shadow_q.get_mut(child) {
                 let root_sy = ((w.scale_y as f32) * alt_scale_boost).max(0.1);
                 let root_sx = ((w.scale_x as f32) * alt_scale_boost).max(0.1);
                 let root_sz = alt_scale_boost.max(0.1);
-                stf.translation = Vec3::new(0.0, (-body_y + 0.02) / root_sy, 0.0);
-                stf.scale = Vec3::new(
-                    (THEME.scales.player_shadow_rx as f32) * SIM_TO_WORLD * alt_shadow_scale / root_sx,
-                    1.0 / root_sy,
-                    (THEME.scales.player_shadow_ry as f32) * SIM_TO_WORLD * alt_shadow_scale / root_sz,
-                );
+                let target_stf = Transform::from_xyz(0.0, (-body_y + 0.02) / root_sy, 0.0)
+                    .with_scale(Vec3::new(
+                        (THEME.scales.player_shadow_rx as f32) * SIM_TO_WORLD * alt_shadow_scale / root_sx,
+                        1.0 / root_sy,
+                        (THEME.scales.player_shadow_ry as f32) * SIM_TO_WORLD * alt_shadow_scale / root_sz,
+                    ));
+                if *stf != target_stf {
+                    *stf = target_stf;
+                }
             }
         }
     } else {
@@ -2560,30 +3196,118 @@ fn sync_player_render_system(
                     },
                 ));
                 let u = SIM_TO_WORLD * (THEME.scales.player as f32);
+                if let Some(server) = asset_server.as_deref() {
+                    if let Some(m_id) = save.mask_id {
+                        let path = mask_model_asset_path(m_id);
+                        p.spawn((
+                            PlayerMaskGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(0.0, 53.0 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(b_id) = save.boots_id {
+                        let path = boots_model_asset_path(b_id);
+                        let scene = server.load(GltfAssetLabel::Scene(0).from_asset(path));
+                        p.spawn((
+                            PlayerLeftBootGlbChildMarker,
+                            WorldAssetRoot(scene.clone()),
+                            Transform::from_xyz(-5.2 * u, 0.0, 0.0),
+                            Visibility::Inherited,
+                        ));
+                        p.spawn((
+                            PlayerRightBootGlbChildMarker,
+                            WorldAssetRoot(scene),
+                            Transform::from_xyz(5.2 * u, 0.0, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(bt_id) = save.belt_id {
+                        let path = belt_model_asset_path(bt_id);
+                        p.spawn((
+                            PlayerBeltGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(0.0, 21.0 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(lg_id) = left_guard_id {
+                        let path = guard_model_asset_path(lg_id);
+                        p.spawn((
+                            PlayerLeftGuardGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(-15.2 * u, 39.8 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                    if let Some(rg_id) = right_guard_id {
+                        let path = guard_model_asset_path(rg_id);
+                        p.spawn((
+                            PlayerRightGuardGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::from_xyz(15.2 * u, 39.8 * u, 0.0),
+                            Visibility::Inherited,
+                        ));
+                    }
+                }
                 let bp_z = -13.5 * u;
                 let bp_y = 32.0 * u;
                 p.spawn((
                     PlayerBackpackChildMarker,
-                    Mesh3d(bp_mesh),
-                    MeshMaterial3d(cache.mat_vtx_opaque.clone()),
                     Transform::from_xyz(0.0, bp_y, bp_z)
                         .with_rotation(Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2))
                         .with_scale(Vec3::splat(pack_scale)),
-                ));
+                    Visibility::Inherited,
+                ))
+                .with_children(|bp_p| {
+                    bp_p.spawn((
+                        PlayerBackpackFallbackChildMarker,
+                        Mesh3d(bp_mesh),
+                        MeshMaterial3d(cache.mat_vtx_opaque.clone()),
+                        Transform::IDENTITY,
+                        fb_vis,
+                    ));
+                    if let Some(server) = asset_server.as_deref() {
+                        let path = backpack_model_asset_path(backpack_id);
+                        bp_p.spawn((
+                            PlayerBackpackGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::IDENTITY,
+                            Visibility::Inherited,
+                        ));
+                    }
+                });
                 let hand_x = 12.5 * u;
                 let hand_y = 27.5 * u;
                 let hand_z = 5.2 * u;
                 p.spawn((
                     PlayerToolPivotMarker,
-                    Mesh3d(tool_mesh),
-                    MeshMaterial3d(tool_mat),
                     Transform::from_xyz(hand_x, hand_y, hand_z)
                         .with_rotation(
                             Quat::from_rotation_x(0.38)
                                 * Quat::from_rotation_y(rot_cache.tool_spin),
                         )
                         .with_scale(Vec3::splat(THEME.scales.player_tool_scale)),
-                ));
+                    Visibility::Inherited,
+                ))
+                .with_children(|tool_p| {
+                    tool_p.spawn((
+                        PlayerToolFallbackChildMarker,
+                        Mesh3d(tool_mesh),
+                        MeshMaterial3d(tool_mat),
+                        Transform::IDENTITY,
+                        fb_vis,
+                    ));
+                    if let Some(server) = asset_server.as_deref() {
+                        let path = tool_model_asset_path(tool_id);
+                        tool_p.spawn((
+                            PlayerToolGlbChildMarker,
+                            WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                            Transform::IDENTITY,
+                            Visibility::Inherited,
+                        ));
+                    }
+                });
                 p.spawn((
                     PlayerShadowChildMarker,
                     Mesh3d(cache.mesh_shadow_disc.clone()),
@@ -2619,7 +3343,9 @@ fn sync_player_render_system(
     let p_fg_mat = cache.get_unlit_mat(materials, p_fill_col, 1.0);
     if let Ok((refs, mut rtf, mut rvis)) = pq.hp_root_q.single_mut() {
         if show_player_hp {
-            rtf.translation = p_bar_pos;
+            if rtf.translation != p_bar_pos {
+                rtf.translation = p_bar_pos;
+            }
             if *rvis != Visibility::Inherited {
                 *rvis = Visibility::Inherited;
             }
@@ -2627,23 +3353,44 @@ fn sync_player_render_system(
                 if pm.0 != p_border_mat {
                     pm.0 = p_border_mat;
                 }
-                *ptf = Transform::from_xyz(0.0, 0.0, -0.025).with_scale(Vec3::new(p_bw + 0.14, p_bh + 0.12, 0.04));
-                *pvis = Visibility::Inherited;
+                let target_tf = Transform::from_xyz(0.0, 0.0, -0.025)
+                    .with_scale(Vec3::new(p_bw + 0.14, p_bh + 0.12, 0.04));
+                if *ptf != target_tf {
+                    *ptf = target_tf;
+                }
+                if *pvis != Visibility::Inherited {
+                    *pvis = Visibility::Inherited;
+                }
             }
             if let Ok((mut pm, mut ptf, mut pvis)) = pq.hp_part_q.get_mut(refs.track) {
                 if pm.0 != p_bg_mat {
                     pm.0 = p_bg_mat;
                 }
-                *ptf = Transform::IDENTITY.with_scale(Vec3::new(p_bw, p_bh, 0.045));
-                *pvis = Visibility::Inherited;
+                let target_tf = Transform::IDENTITY.with_scale(Vec3::new(p_bw, p_bh, 0.045));
+                if *ptf != target_tf {
+                    *ptf = target_tf;
+                }
+                if *pvis != Visibility::Inherited {
+                    *pvis = Visibility::Inherited;
+                }
             }
             if let Ok((mut pm, mut ptf, mut pvis)) = pq.hp_part_q.get_mut(refs.fill) {
                 if pm.0 != p_fg_mat {
                     pm.0 = p_fg_mat;
                 }
-                *ptf = Transform::from_xyz(-p_bw * 0.5 + p_fill_w * 0.5, 0.0, 0.025)
+                let target_tf = Transform::from_xyz(-p_bw * 0.5 + p_fill_w * 0.5, 0.0, 0.025)
                     .with_scale(Vec3::new(p_fill_w, p_bh * 0.82, 0.05));
-                *pvis = if p_pct > 0.0 { Visibility::Inherited } else { Visibility::Hidden };
+                if *ptf != target_tf {
+                    *ptf = target_tf;
+                }
+                let target_vis = if p_pct > 0.0 {
+                    Visibility::Inherited
+                } else {
+                    Visibility::Hidden
+                };
+                if *pvis != target_vis {
+                    *pvis = target_vis;
+                }
             }
         } else if *rvis != Visibility::Hidden {
             *rvis = Visibility::Hidden;
@@ -2912,10 +3659,19 @@ fn sync_bees_render_system(
         };
         let sc = (base_scale * if bee.gifted { THEME.scales.bee_gifted_mult } else { 1.0 }) as f32;
         let y_up = 0.72 + (bee.altitude as f32) * SIM_TO_WORLD;
-        root_tf.translation = sim_to_world_xz(bee.x, bee.y, y_up);
+        let target_pos = sim_to_world_xz(bee.x, bee.y, y_up);
         let desired_rot = compute_bee_3d_rotation(bee, root_tf.rotation);
-        root_tf.rotation = root_tf.rotation.slerp(desired_rot, rot_blend);
-        root_tf.scale = Vec3::splat(sc);
+        let target_rot = root_tf.rotation.slerp(desired_rot, rot_blend);
+        let target_scale = Vec3::splat(sc);
+        if root_tf.translation != target_pos {
+            root_tf.translation = target_pos;
+        }
+        if root_tf.rotation != target_rot {
+            root_tf.rotation = target_rot;
+        }
+        if root_tf.scale != target_scale {
+            root_tf.scale = target_scale;
+        }
 
         let needs_mesh = marker.last_species != bee.species_id || marker.last_gifted != bee.gifted;
         marker.last_species = bee.species_id;
@@ -2946,22 +3702,31 @@ fn sync_bees_render_system(
         for child in children.iter() {
             if let Some(ref mh) = new_bee_mesh {
                 if let Ok(mut m) = body_q.get_mut(child) {
-                    m.0 = mh.clone();
+                    if m.0 != *mh {
+                        m.0 = mh.clone();
+                    }
                 }
             }
             if let Ok((mut m, mut ovis)) = bee_outline_q.get_mut(child) {
                 if let Some(ref mh) = new_bee_mesh {
-                    m.0 = mh.clone();
+                    if m.0 != *mh {
+                        m.0 = mh.clone();
+                    }
                 }
                 if *ovis != outline_vis {
                     *ovis = outline_vis;
                 }
             }
             if let Ok(mut wtf) = wing_q.get_mut(child) {
-                wtf.rotation = Quat::from_rotation_x(flap);
+                let target_wing_rot = Quat::from_rotation_x(flap);
+                if wtf.rotation != target_wing_rot {
+                    wtf.rotation = target_wing_rot;
+                }
             }
             if let Ok(mut ovis) = orb_q.get_mut(child) {
-                *ovis = carry_vis;
+                if *ovis != carry_vis {
+                    *ovis = carry_vis;
+                }
             }
         }
     }
@@ -3321,8 +4086,12 @@ fn sync_hive_render_system(
             wall_mesh.0 = mh;
             wall_marker.last_key = visible_rows as u64;
         }
-        wall_tf.translation = wall_world_pos;
-        wall_tf.rotation = sway_rot;
+        if wall_tf.translation != wall_world_pos {
+            wall_tf.translation = wall_world_pos;
+        }
+        if wall_tf.rotation != sway_rot {
+            wall_tf.rotation = sway_rot;
+        }
     } else {
         let mh = cache
             .hive_wall_cache
@@ -3460,8 +4229,14 @@ fn sync_hive_render_system(
         }
     } else {
         for (_, marker, mut fx_tf) in &mut hive_fx_q {
-            fx_tf.translation = wall_world_pos + sway_rot * (marker.base_pos - wall_world_pos);
-            fx_tf.rotation = sway_rot * marker.base_rot;
+            let target_pos = wall_world_pos + sway_rot * (marker.base_pos - wall_world_pos);
+            let target_rot = sway_rot * marker.base_rot;
+            if fx_tf.translation != target_pos {
+                fx_tf.translation = target_pos;
+            }
+            if fx_tf.rotation != target_rot {
+                fx_tf.rotation = target_rot;
+            }
         }
     }
 }
@@ -3471,6 +4246,7 @@ fn sync_mobs_bosses_and_challenge_chars_system(
     mut commands: Commands,
     time: Res<Time>,
     sim: Res<SimEngineResource>,
+    asset_server: Option<Res<AssetServer>>,
     mut rot_cache: ResMut<EntityRotationCache>,
     mut assets: CharAssetsParam,
     mut fx_pool: ResMut<CharFxPool>,
@@ -3478,6 +4254,54 @@ fn sync_mobs_bosses_and_challenge_chars_system(
     mut hp_pool: ResMut<HpBarPool>,
     mut hp_root_q: HpBarRootQuery,
     mut hp_part_q: HpBarPartQuery,
+    mut boss_glb_q: Query<
+        (&BossGlbMarker, &mut Transform, &mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<MobGlbMarker>,
+            Without<RoboMobGlbMarker>,
+            Without<AntMobGlbMarker>,
+        ),
+    >,
+    mut mob_glb_q: Query<
+        (Entity, &MobGlbMarker, &mut Transform, &mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<BossGlbMarker>,
+            Without<RoboMobGlbMarker>,
+            Without<AntMobGlbMarker>,
+        ),
+    >,
+    mut robo_glb_q: Query<
+        (Entity, &RoboMobGlbMarker, &mut Transform, &mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<BossGlbMarker>,
+            Without<MobGlbMarker>,
+            Without<AntMobGlbMarker>,
+        ),
+    >,
+    mut ant_glb_q: Query<
+        (Entity, &AntMobGlbMarker, &mut Transform, &mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<BossGlbMarker>,
+            Without<MobGlbMarker>,
+            Without<RoboMobGlbMarker>,
+        ),
+    >,
     mut hotspots: ResMut<EntityHotspotRegistry>,
     mut labels: ResMut<PendingCharLabels>,
 ) {
@@ -3606,7 +4430,7 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             }
         }
 
-        // Тень + меш моба (через пул)
+        // Тень + 3D-модель моба (через GLB или пул процедурного меша)
         emit_char_fx(
             &mut commands,
             &mut fx_pool,
@@ -3616,16 +4440,59 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             Transform::from_translation(sim_to_world_xz(mob.x, mob.y, 0.02))
                 .with_scale(Vec3::new(20.0 * SIM_TO_WORLD * mob_scale, 1.0, 12.0 * SIM_TO_WORLD * mob_scale)),
         );
-        emit_char_fx(
-            &mut commands,
-            &mut fx_pool,
-            &mut fx_q,
-            mh,
-            cache.mat_vtx_opaque.clone(),
-            Transform::from_translation(sim_to_world_xz(mob.x, mob.y, 0.08 + bob.max(0.0)))
-                .with_rotation(Quat::from_rotation_y(mob_yaw))
-                .with_scale(Vec3::splat(mob_scale)),
-        );
+        let mob_hit_flash = mob.hit_flash > 0.0;
+        let mob_tf = Transform::from_translation(sim_to_world_xz(mob.x, mob.y, 0.08 + bob.max(0.0)))
+            .with_rotation(Quat::from_rotation_y(mob_yaw))
+            .with_scale(Vec3::splat(if mob_hit_flash { mob_scale * 1.07 } else { mob_scale }));
+        if let Some(server) = asset_server.as_deref() {
+            let mut found = false;
+            for (ent, marker, mut mtf, mut mvis) in &mut mob_glb_q {
+                if marker.mob_idx == mob_idx {
+                    if marker.kind == mob.kind {
+                        found = true;
+                        if *mtf != mob_tf {
+                            *mtf = mob_tf;
+                        }
+                        if *mvis != Visibility::Inherited {
+                            *mvis = Visibility::Inherited;
+                        }
+                    } else {
+                        commands.entity(ent).despawn();
+                    }
+                    break;
+                }
+            }
+            if !found {
+                let path = mob_model_asset_path(mob.kind);
+                commands.spawn((
+                    MobGlbMarker { mob_idx, kind: mob.kind },
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                    mob_tf,
+                    Visibility::Inherited,
+                ));
+            }
+            if mob_hit_flash {
+                let flash_mat = cache.get_unlit_mat(materials, THEME.characters.mob_hit_flash, 0.72);
+                emit_char_fx(
+                    &mut commands,
+                    &mut fx_pool,
+                    &mut fx_q,
+                    cache.mesh_ring_unit.clone(),
+                    flash_mat,
+                    Transform::from_translation(sim_to_world_xz(mob.x, mob.y, 0.12))
+                        .with_scale(Vec3::splat(25.0 * SIM_TO_WORLD * mob_scale)),
+                );
+            }
+        } else {
+            emit_char_fx(
+                &mut commands,
+                &mut fx_pool,
+                &mut fx_q,
+                mh,
+                cache.mat_vtx_opaque.clone(),
+                mob_tf,
+            );
+        }
 
         // Крупный billboard HP-бар моба и читаемый счётчик
         let hp_fill = if mob.hp <= mob.max_hp * 0.35 {
@@ -3681,6 +4548,27 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             is_boss: false,
             level: lvl,
         });
+    }
+
+    if asset_server.is_some() {
+        for (_, marker, _, mut mvis) in &mut mob_glb_q {
+            let is_vis = ctrl.mobs.get(marker.mob_idx).is_some_and(|m| {
+                m.kind == marker.kind
+                    && m.hp > 0.0
+                    && m.x >= view_min_x
+                    && m.x <= view_max_x
+                    && m.y >= view_min_y
+                    && m.y <= view_max_y
+            });
+            let target = if is_vis {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            };
+            if *mvis != target {
+                *mvis = target;
+            }
+        }
     }
 
     // 2) Боссы
@@ -3745,20 +4633,60 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             entry.2
         };
         let hit_flash = boss.hit_flash > 0.0;
-        let b_mesh = cache
-            .boss_cache
-            .entry((boss.kind, boss.phase, hit_flash))
-            .or_insert_with(|| meshes.add(build_boss_mesh(cat, boss.kind, boss.phase, hit_flash)))
-            .clone();
-        emit_char_fx(
-            &mut commands,
-            &mut fx_pool,
-            &mut fx_q,
-            b_mesh,
-            cache.mat_vtx_opaque.clone(),
-            Transform::from_translation(sim_to_world_xz(boss.x, boss.y, 0.08 + bob.max(0.0)))
-                .with_rotation(Quat::from_rotation_y(boss_yaw)),
-        );
+        let boss_tf = Transform::from_translation(sim_to_world_xz(boss.x, boss.y, 0.08 + bob.max(0.0)))
+            .with_rotation(Quat::from_rotation_y(boss_yaw))
+            .with_scale(if hit_flash { Vec3::splat(1.05) } else { Vec3::ONE });
+
+        if let Some(server) = asset_server.as_deref() {
+            let mut found = false;
+            for (marker, mut btf, mut bvis) in &mut boss_glb_q {
+                if marker.kind == boss.kind {
+                    found = true;
+                    if *btf != boss_tf {
+                        *btf = boss_tf;
+                    }
+                    if *bvis != Visibility::Inherited {
+                        *bvis = Visibility::Inherited;
+                    }
+                    break;
+                }
+            }
+            if !found {
+                let path = boss_model_asset_path(boss.kind);
+                commands.spawn((
+                    BossGlbMarker { kind: boss.kind },
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                    boss_tf,
+                    Visibility::Inherited,
+                ));
+            }
+            if hit_flash {
+                let flash_mat = cache.get_unlit_mat(materials, THEME.characters.boss_hit_flash, 0.78);
+                emit_char_fx(
+                    &mut commands,
+                    &mut fx_pool,
+                    &mut fx_q,
+                    cache.mesh_ring_unit.clone(),
+                    flash_mat,
+                    Transform::from_translation(sim_to_world_xz(boss.x, boss.y, 0.14))
+                        .with_scale(Vec3::splat(64.0 * SIM_TO_WORLD)),
+                );
+            }
+        } else {
+            let b_mesh = cache
+                .boss_cache
+                .entry((boss.kind, boss.phase, hit_flash))
+                .or_insert_with(|| meshes.add(build_boss_mesh(cat, boss.kind, boss.phase, hit_flash)))
+                .clone();
+            emit_char_fx(
+                &mut commands,
+                &mut fx_pool,
+                &mut fx_q,
+                b_mesh,
+                cache.mat_vtx_opaque.clone(),
+                boss_tf,
+            );
+        }
 
         let boss_hp_col = if boss.phase == 2 {
             Color::srgb_u8(0xF4, 0x3F, 0x5E)
@@ -3816,6 +4744,28 @@ fn sync_mobs_bosses_and_challenge_chars_system(
         });
     }
 
+    if asset_server.is_some() {
+        for (marker, _, mut bvis) in &mut boss_glb_q {
+            let is_vis = ctrl.bosses.iter().any(|b| {
+                b.kind == marker.kind
+                    && b.active
+                    && b.hp > 0.0
+                    && b.x >= view_min_x
+                    && b.x <= view_max_x
+                    && b.y >= view_min_y
+                    && b.y <= view_max_y
+            });
+            let target = if is_vis {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            };
+            if *bvis != target {
+                *bvis = target;
+            }
+        }
+    }
+
     // 3) Robo Challenge мобы
     let events_ctrl = sim.engine.world_events();
     for (r_idx, rmob) in events_ctrl.robo_mobs.iter().enumerate() {
@@ -3855,20 +4805,63 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             Quat::from_rotation_y(entry.2)
         };
         let hit_flash = rmob.hit_flash > 0.0;
-        let rm_mesh = cache
-            .robo_mob_cache
-            .entry((rmob.kind, hit_flash))
-            .or_insert_with(|| meshes.add(build_robo_mob_mesh(cat, rmob.kind, hit_flash)))
-            .clone();
-        emit_char_fx(
-            &mut commands,
-            &mut fx_pool,
-            &mut fx_q,
-            rm_mesh,
-            cache.mat_vtx_opaque.clone(),
-            Transform::from_translation(sim_to_world_xz(rmob.x, rmob.y, bob.max(0.05)))
-                .with_rotation(rot),
-        );
+        let rm_tf = Transform::from_translation(sim_to_world_xz(rmob.x, rmob.y, bob.max(0.05)))
+            .with_rotation(rot)
+            .with_scale(Vec3::splat(if hit_flash { 1.07 } else { 1.0 }));
+        if let Some(server) = asset_server.as_deref() {
+            let mut found = false;
+            for (ent, marker, mut rtf, mut rvis) in &mut robo_glb_q {
+                if marker.idx == r_idx {
+                    if marker.kind == rmob.kind {
+                        found = true;
+                        if *rtf != rm_tf {
+                            *rtf = rm_tf;
+                        }
+                        if *rvis != Visibility::Inherited {
+                            *rvis = Visibility::Inherited;
+                        }
+                    } else {
+                        commands.entity(ent).despawn();
+                    }
+                    break;
+                }
+            }
+            if !found {
+                let path = robo_mob_model_asset_path(rmob.kind);
+                commands.spawn((
+                    RoboMobGlbMarker { idx: r_idx, kind: rmob.kind },
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                    rm_tf,
+                    Visibility::Inherited,
+                ));
+            }
+            if hit_flash {
+                let flash_mat = cache.get_unlit_mat(materials, THEME.characters.mob_hit_flash, 0.72);
+                emit_char_fx(
+                    &mut commands,
+                    &mut fx_pool,
+                    &mut fx_q,
+                    cache.mesh_ring_unit.clone(),
+                    flash_mat,
+                    Transform::from_translation(sim_to_world_xz(rmob.x, rmob.y, 0.12))
+                        .with_scale(Vec3::splat(25.0 * SIM_TO_WORLD)),
+                );
+            }
+        } else {
+            let rm_mesh = cache
+                .robo_mob_cache
+                .entry((rmob.kind, hit_flash))
+                .or_insert_with(|| meshes.add(build_robo_mob_mesh(cat, rmob.kind, hit_flash)))
+                .clone();
+            emit_char_fx(
+                &mut commands,
+                &mut fx_pool,
+                &mut fx_q,
+                rm_mesh,
+                cache.mat_vtx_opaque.clone(),
+                rm_tf,
+            );
+        }
         let width_px = if is_mega { 78.0 } else { 64.0 };
         emit_world_hp_bar(
             &mut commands,
@@ -3892,6 +4885,27 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             Color::srgb_u8(0xE0, 0xF2, 0xFE),
             12.2,
         ));
+    }
+
+    if asset_server.is_some() {
+        for (_, marker, _, mut rvis) in &mut robo_glb_q {
+            let is_vis = events_ctrl.robo_mobs.get(marker.idx).is_some_and(|m| {
+                m.kind == marker.kind
+                    && m.hp > 0.0
+                    && m.x >= view_min_x
+                    && m.x <= view_max_x
+                    && m.y >= view_min_y
+                    && m.y <= view_max_y
+            });
+            let target = if is_vis {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            };
+            if *rvis != target {
+                *rvis = target;
+            }
+        }
     }
 
     // 4) Ant Challenge мобы
@@ -3928,20 +4942,63 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             entry.2
         };
         let hit_flash = amob.hit_flash > 0.0;
-        let am_mesh = cache
-            .ant_mob_cache
-            .entry((amob.kind, hit_flash))
-            .or_insert_with(|| meshes.add(build_ant_mob_mesh(cat, amob.kind, hit_flash)))
-            .clone();
-        emit_char_fx(
-            &mut commands,
-            &mut fx_pool,
-            &mut fx_q,
-            am_mesh,
-            cache.mat_vtx_opaque.clone(),
-            Transform::from_translation(sim_to_world_xz(amob.x, amob.y, bob.max(0.05)))
-                .with_rotation(Quat::from_rotation_y(ant_yaw)),
-        );
+        let ant_tf = Transform::from_translation(sim_to_world_xz(amob.x, amob.y, bob.max(0.05)))
+            .with_rotation(Quat::from_rotation_y(ant_yaw))
+            .with_scale(Vec3::splat(if hit_flash { 1.07 } else { 1.0 }));
+        if let Some(server) = asset_server.as_deref() {
+            let mut found = false;
+            for (ent, marker, mut atf, mut avis) in &mut ant_glb_q {
+                if marker.idx == a_idx {
+                    if marker.kind == amob.kind {
+                        found = true;
+                        if *atf != ant_tf {
+                            *atf = ant_tf;
+                        }
+                        if *avis != Visibility::Inherited {
+                            *avis = Visibility::Inherited;
+                        }
+                    } else {
+                        commands.entity(ent).despawn();
+                    }
+                    break;
+                }
+            }
+            if !found {
+                let path = ant_mob_model_asset_path(amob.kind);
+                commands.spawn((
+                    AntMobGlbMarker { idx: a_idx, kind: amob.kind },
+                    WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(path))),
+                    ant_tf,
+                    Visibility::Inherited,
+                ));
+            }
+            if hit_flash {
+                let flash_mat = cache.get_unlit_mat(materials, THEME.characters.mob_hit_flash, 0.72);
+                emit_char_fx(
+                    &mut commands,
+                    &mut fx_pool,
+                    &mut fx_q,
+                    cache.mesh_ring_unit.clone(),
+                    flash_mat,
+                    Transform::from_translation(sim_to_world_xz(amob.x, amob.y, 0.12))
+                        .with_scale(Vec3::splat(25.0 * SIM_TO_WORLD)),
+                );
+            }
+        } else {
+            let am_mesh = cache
+                .ant_mob_cache
+                .entry((amob.kind, hit_flash))
+                .or_insert_with(|| meshes.add(build_ant_mob_mesh(cat, amob.kind, hit_flash)))
+                .clone();
+            emit_char_fx(
+                &mut commands,
+                &mut fx_pool,
+                &mut fx_q,
+                am_mesh,
+                cache.mat_vtx_opaque.clone(),
+                ant_tf,
+            );
+        }
         let width_px = if amob.kind == AntMobVariantKind::GiantAnt {
             80.0
         } else {
@@ -3969,6 +5026,27 @@ fn sync_mobs_bosses_and_challenge_chars_system(
             Color::srgb_u8(0xFF, 0xF8, 0xE7),
             12.2,
         ));
+    }
+
+    if asset_server.is_some() {
+        for (_, marker, _, mut avis) in &mut ant_glb_q {
+            let is_vis = events_ctrl.ant_mobs.get(marker.idx).is_some_and(|m| {
+                m.kind == marker.kind
+                    && m.hp > 0.0
+                    && m.x >= view_min_x
+                    && m.x <= view_max_x
+                    && m.y >= view_min_y
+                    && m.y <= view_max_y
+            });
+            let target = if is_vis {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            };
+            if *avis != target {
+                *avis = target;
+            }
+        }
     }
 }
 
@@ -4161,5 +5239,61 @@ mod tests {
         assert!(max_y - min_y > (max_z - min_z) * 4.0);
         let hex = build_hex_cell_mesh(THEME.world.hive_empty_cell, INK_DARK, 2.0);
         assert!(hex.count_vertices() > 24);
+    }
+
+    #[test]
+    fn all_tool_backpack_and_boss_glb_models_exist_on_disk() {
+        let cat = global_catalog().expect("catalog");
+        let assets_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+        for tool in &cat.equipment.tools {
+            let p = assets_dir.join(tool_model_asset_path(tool.id));
+            assert!(p.exists(), "missing tool GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for bp in &cat.equipment.backpacks {
+            let p = assets_dir.join(backpack_model_asset_path(bp.id));
+            assert!(p.exists(), "missing backpack GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for boss in &cat.entities.bosses {
+            let p = assets_dir.join(boss_model_asset_path(boss.kind));
+            assert!(p.exists(), "missing boss GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for mob_kind in cat.entities.mobs.keys() {
+            let p = assets_dir.join(mob_model_asset_path(*mob_kind));
+            assert!(p.exists(), "missing mob GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for rm_kind in cat.robo.robo_mobs.keys() {
+            let p = assets_dir.join(robo_mob_model_asset_path(*rm_kind));
+            assert!(p.exists(), "missing robo mob GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for am in &cat.events.ant_mob_variants {
+            let p = assets_dir.join(ant_mob_model_asset_path(am.kind));
+            assert!(p.exists(), "missing ant mob GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for mask in &cat.equipment.masks {
+            let p = assets_dir.join(mask_model_asset_path(mask.id));
+            assert!(p.exists(), "missing mask GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for boots in &cat.equipment.boots {
+            let p = assets_dir.join(boots_model_asset_path(boots.id));
+            assert!(p.exists(), "missing boots GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for belt in &cat.equipment.belts {
+            let p = assets_dir.join(belt_model_asset_path(belt.id));
+            assert!(p.exists(), "missing belt GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
+        for guard in &cat.equipment.guards {
+            let p = assets_dir.join(guard_model_asset_path(guard.id));
+            assert!(p.exists(), "missing guard GLB: {:?}", p);
+            assert!(std::fs::metadata(&p).unwrap().len() > 256);
+        }
     }
 }

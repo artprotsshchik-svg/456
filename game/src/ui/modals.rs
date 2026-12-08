@@ -12,8 +12,8 @@ use roymed_core::i18n::{
     pick, rarity_label, robo_drive_offer_description,
 };
 use roymed_core::logic::{
-    can_craft_recipe, format_amulet_bonuses_summary_localized, get_blender_speed_multiplier,
-    get_blender_speedup_ticket_cost, get_digital_bee_label, get_digital_drive_bonuses, get_item_count,
+    can_craft_recipe, get_blender_speed_multiplier, get_blender_speedup_ticket_cost,
+    get_digital_bee_label, get_digital_drive_bonuses, get_item_count,
     get_robo_pass_free_cooldown_remaining_sec, is_blender_ready,
 };
 use roymed_core::types::{
@@ -27,12 +27,13 @@ use crate::theme::{parse_theme_color_or, THEME};
 
 use super::artwork::UiArtworkCache;
 use super::common::{
-    now_epoch_ms, rarity_card_bg, rarity_color, spawn_3d_portrait_or_fallback,
-    spawn_ability_token_chips, spawn_action_button, spawn_badge, spawn_bee_portrait_3d,
-    spawn_bss_progress_bar, spawn_gear_icon, spawn_honey_drop_icon, spawn_icon_action_button,
-    spawn_key_stat_tile, spawn_label, spawn_label_shadowed, spawn_resource_pip_icon,
-    spawn_ticket_icon, BtnVariant, ButtonBaseBg, GearIconKind, UiPalette,
+    format_amulet_bonus_lines, now_epoch_ms, rarity_card_bg, rarity_color,
+    spawn_3d_portrait_or_fallback, spawn_ability_token_chips, spawn_action_button, spawn_badge,
+    spawn_bee_portrait_3d, spawn_colored_stat_lines, spawn_gear_icon, spawn_honey_drop_icon,
+    spawn_icon_action_button, spawn_key_stat_tile, spawn_label, spawn_label_shadowed,
+    spawn_resource_pip_icon, spawn_ticket_icon, BtnVariant, ButtonBaseBg, GearIconKind, UiPalette,
 };
+use super::hud::{HudLiveFill, HudLiveText};
 use super::{animated_panel_components, MemoryMatchSession, UiAction, UiScrollContainer};
 
 fn spawn_modal_shell<F>(
@@ -241,8 +242,8 @@ pub fn spawn_egg_hatch_modal(
                 border_radius: BorderRadius::all(Val::Px(THEME.ui_design.radius_md)),
                 ..default()
             },
-            BackgroundColor(UiPalette::CARD_SUBTLE),
-            BorderColor::all(UiPalette::BORDER_WOOD),
+            BackgroundColor(UiPalette::BSS_CARD_SUBTLE),
+            BorderColor::all(UiPalette::BSS_CARD_BORDER),
         ))
         .with_children(|box_node| {
             spawn_label(
@@ -263,15 +264,15 @@ pub fn spawn_egg_hatch_modal(
                 lang,
                 artwork,
             );
-            spawn_label(
+            spawn_colored_stat_lines(
                 box_node,
                 bee_ability_desc(catalog, sp_id, lang),
                 THEME.ui_design.font_sm,
-                UiPalette::TEXT_MUTED,
+                false,
             );
-            spawn_label(
+            spawn_colored_stat_lines(
                 box_node,
-                format!(
+                &format!(
                     "{}{}: {}",
                     pick(lang, "Бонус одарённой", "Gifted Bonus"),
                     if gifted {
@@ -282,11 +283,7 @@ pub fn spawn_egg_hatch_modal(
                     bee_gifted_bonus_desc(catalog, sp_id, lang)
                 ),
                 THEME.ui_design.font_sm,
-                if gifted {
-                    UiPalette::ACCENT_GREEN
-                } else {
-                    UiPalette::TEXT_MUTED
-                },
+                false,
             );
             if let Some(ref rep) = hatch.replaced_uid {
                 let rep_msg = match lang {
@@ -324,6 +321,7 @@ pub fn spawn_blender_modal(
     snap: Option<&HudSnapshot>,
     animate: bool,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let lang = save.resolved_language();
     let honey = snap.map(|s| s.honey).unwrap_or(save.honey);
@@ -465,22 +463,25 @@ pub fn spawn_blender_modal(
                                     36.0,
                                     out_col,
                                     ready,
-                                    |fb| spawn_resource_pip_icon(fb, 22.0, oid, out_col),
+                                    |fb| spawn_resource_pip_icon(fb, 22.0, oid, out_col, artwork),
                                 );
                             }
-                            spawn_label(
-                                lbl_row,
-                                format!(
+                            lbl_row.spawn((
+                                HudLiveText::BlenderStatus,
+                                Text::new(format!(
                                     "{}: {out_name} x{total_out} ({status_str})",
                                     pick(lang, "Крафт", "Crafting")
-                                ),
-                                13.5,
-                                if ready {
+                                )),
+                                TextFont {
+                                    font_size: FontSize::Px(13.5),
+                                    ..default()
+                                },
+                                TextColor(if ready {
                                     UiPalette::ACCENT_GREEN
                                 } else {
                                     UiPalette::ACCENT_GOLD
-                                },
-                            );
+                                }),
+                            ));
                         });
                         if ready {
                             spawn_action_button(
@@ -518,21 +519,60 @@ pub fn spawn_blender_modal(
                         }
                     });
 
-                    spawn_bss_progress_bar(
-                        qbox,
-                        ratio,
-                        22.0,
-                        if ready {
-                            pick(lang, "ГОТОВО!", "READY!").to_string()
-                        } else {
-                            format!(
-                                "{:.0}% | {}",
-                                ratio * 100.0,
-                                format_cooldown_ui(rem_real_sec, lang)
-                            )
+                    let pct = ratio.clamp(0.0, 1.0) * 100.0;
+                    qbox.spawn((
+                        Node {
+                            width: Val::Percent(100.0),
+                            min_height: Val::Px(22.0),
+                            position_type: PositionType::Relative,
+                            padding: UiRect::axes(Val::Px(8.0), Val::Px(3.0)),
+                            column_gap: Val::Px(6.0),
+                            align_items: AlignItems::Center,
+                            justify_content: JustifyContent::Center,
+                            border: UiRect::all(Val::Px(1.0)),
+                            border_radius: BorderRadius::all(Val::Px(6.0)),
+                            overflow: Overflow::clip(),
+                            ..default()
                         },
-                        11.5,
-                    );
+                        BackgroundColor(UiPalette::BSS_BAR_TRACK),
+                        BorderColor::all(Color::srgba(0.06, 0.09, 0.12, 0.35)),
+                    ))
+                    .with_children(|bar| {
+                        bar.spawn((
+                            HudLiveFill::BlenderProgress,
+                            Node {
+                                position_type: PositionType::Absolute,
+                                left: Val::Px(0.0),
+                                top: Val::Px(0.0),
+                                bottom: Val::Px(0.0),
+                                width: Val::Percent(pct),
+                                ..default()
+                            },
+                            BackgroundColor(UiPalette::BSS_BAR_FILL),
+                        ));
+                        bar.spawn((
+                            HudLiveText::BlenderBar,
+                            Text::new(if ready {
+                                pick(lang, "ГОТОВО!", "READY!").to_string()
+                            } else {
+                                format!(
+                                    "{:.0}% | {}",
+                                    ratio * 100.0,
+                                    format_cooldown_ui(rem_real_sec, lang)
+                                )
+                            }),
+                            TextFont {
+                                font_size: FontSize::Px(11.5),
+                                ..default()
+                            },
+                            TextColor(UiPalette::TEXT),
+                            TextShadow {
+                                offset: Vec2::new(1.0, 1.0),
+                                color: Color::srgba(0.03, 0.05, 0.10, 0.90),
+                            },
+                            TextLayout::justify(Justify::Center),
+                        ));
+                    });
                 } else {
                     spawn_label(
                         qbox,
@@ -596,7 +636,7 @@ pub fn spawn_blender_modal(
                         }),
                     ))
                     .with_children(|chip| {
-                        spawn_resource_pip_icon(chip, 14.0, mat_id, mat_col);
+                        spawn_resource_pip_icon(chip, 14.0, mat_id, mat_col, artwork);
                         spawn_label(
                             chip,
                             format!("{}: {}", item_name(catalog, mat_id, lang), count),
@@ -654,11 +694,11 @@ pub fn spawn_blender_modal(
                             border_radius: BorderRadius::all(Val::Px(THEME.ui_design.radius_md)),
                             ..default()
                         },
-                        BackgroundColor(UiPalette::CARD_BG),
+                        BackgroundColor(UiPalette::BSS_CARD_BG),
                         BorderColor::all(if can1 {
                             UiPalette::BORDER_GOLD
                         } else {
-                            UiPalette::BORDER_WOOD
+                            UiPalette::BSS_CARD_BORDER
                         }),
                     ))
                     .with_children(|row| {
@@ -696,6 +736,7 @@ pub fn spawn_blender_modal(
                                             22.0,
                                             recipe.output_item_id,
                                             out_col,
+                                            artwork,
                                         );
                                     },
                                 );
@@ -715,7 +756,7 @@ pub fn spawn_blender_modal(
                                 format!(
                                     "{} {} | {}",
                                     format_num_ui(recipe.honey_cost, lang),
-                                    pick(lang, "М", "H"),
+                                    pick(lang, "мёда", "Honey"),
                                     format_cooldown_ui(
                                         recipe.duration_sec / speed_mult.max(1.0),
                                         lang
@@ -726,11 +767,11 @@ pub fn spawn_blender_modal(
                             );
                         });
 
-                        spawn_label(
+                        spawn_colored_stat_lines(
                             row,
                             blender_recipe_description(catalog, recipe.id, lang),
                             THEME.ui_design.font_sm,
-                            UiPalette::TEXT_MUTED,
+                            false,
                         );
                         spawn_label(
                             row,
@@ -798,6 +839,7 @@ pub fn spawn_amulet_drop_modal(
     offer: &BossAmuletDropOffer,
     lang: AppLanguage,
     animate: bool,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let accent = parse_theme_color_or(&offer.color, UiPalette::BORDER_GOLD);
     let kind_name = amulet_meta_name(catalog, offer.kind, lang);
@@ -823,6 +865,7 @@ pub fn spawn_amulet_drop_modal(
                     GearIconKind::Amulet,
                     accent,
                     UiPalette::ACCENT_GOLD,
+                    artwork,
                 );
                 hdr.spawn(Node {
                     flex_direction: FlexDirection::Column,
@@ -869,7 +912,7 @@ pub fn spawn_amulet_drop_modal(
                         border_radius: BorderRadius::all(Val::Px(THEME.ui_design.radius_md)),
                         ..default()
                     },
-                    BackgroundColor(UiPalette::CARD_SUCCESS),
+                    BackgroundColor(UiPalette::BSS_CARD_ACTIVE),
                     BorderColor::all(UiPalette::BORDER_GREEN),
                 ))
                 .with_children(|card| {
@@ -885,6 +928,7 @@ pub fn spawn_amulet_drop_modal(
                             GearIconKind::Amulet,
                             accent,
                             UiPalette::ACCENT_GREEN,
+                            artwork,
                         );
                         spawn_label(
                             top,
@@ -900,12 +944,9 @@ pub fn spawn_amulet_drop_modal(
                             UiPalette::ACCENT_GREEN,
                         );
                     });
-                    spawn_label(
-                        card,
-                        format_amulet_bonuses_summary_localized(&offer.candidate.bonuses, lang),
-                        12.5,
-                        UiPalette::TEXT,
-                    );
+                    for (line, col) in format_amulet_bonus_lines(&offer.candidate.bonuses, lang) {
+                        spawn_label(card, line, 12.5, col);
+                    }
                 });
 
                 // Предыдущий амулет
@@ -920,8 +961,8 @@ pub fn spawn_amulet_drop_modal(
                         border_radius: BorderRadius::all(Val::Px(THEME.ui_design.radius_md)),
                         ..default()
                     },
-                    BackgroundColor(UiPalette::CARD_SUBTLE),
-                    BorderColor::all(UiPalette::BORDER_WOOD),
+                    BackgroundColor(UiPalette::BSS_CARD_SUBTLE),
+                    BorderColor::all(UiPalette::BSS_CARD_BORDER),
                 ))
                 .with_children(|card| {
                     if let Some(ref prev) = offer.previous {
@@ -939,6 +980,7 @@ pub fn spawn_amulet_drop_modal(
                                 GearIconKind::Amulet,
                                 accent,
                                 UiPalette::ACCENT_GOLD,
+                                artwork,
                             );
                             spawn_label(
                                 top,
@@ -954,12 +996,9 @@ pub fn spawn_amulet_drop_modal(
                                 UiPalette::ACCENT_GOLD,
                             );
                         });
-                        spawn_label(
-                            card,
-                            format_amulet_bonuses_summary_localized(&prev.bonuses, lang),
-                            12.5,
-                            UiPalette::TEXT_MUTED,
-                        );
+                        for (line, col) in format_amulet_bonus_lines(&prev.bonuses, lang) {
+                            spawn_label(card, line, 12.5, col);
+                        }
                     } else {
                         spawn_label(
                             card,
@@ -1032,6 +1071,7 @@ pub fn spawn_robo_terminal_modal(
     _snap: Option<&HudSnapshot>,
     animate: bool,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let lang = save.resolved_language();
     let now_ms = now_epoch_ms();
@@ -1143,48 +1183,78 @@ pub fn spawn_robo_terminal_modal(
                             ..default()
                         })
                         .with_children(|pass_row| {
-                            spawn_action_button(
-                                pass_row,
-                                UiAction::ClaimFreeRoboPass,
-                                if !enough_bees {
-                                    match lang {
-                                        AppLanguage::Ru => format!(
-                                            "Беспл. пропуск (нужно {} пчёл)",
-                                            catalog.robo.robo_required_bees
+                            let free_variant = if enough_bees && free_cd <= 0.0 {
+                                BtnVariant::Primary
+                            } else {
+                                BtnVariant::Disabled
+                            };
+                            let (free_bg, free_border, free_fg) = free_variant.colors();
+                            let free_label = if !enough_bees {
+                                match lang {
+                                    AppLanguage::Ru => format!(
+                                        "Беспл. пропуск (нужно {} пчёл)",
+                                        catalog.robo.robo_required_bees
+                                    ),
+                                    AppLanguage::En => format!(
+                                        "Free Pass (Need {} Bees)",
+                                        catalog.robo.robo_required_bees
+                                    ),
+                                }
+                            } else if free_cd > 0.0 {
+                                match lang {
+                                    AppLanguage::Ru => format!(
+                                        "Беспл. пропуск ({})",
+                                        format_cooldown_ui(free_cd, lang)
+                                    ),
+                                    AppLanguage::En => format!(
+                                        "Free Pass ({})",
+                                        format_cooldown_ui(free_cd, lang)
+                                    ),
+                                }
+                            } else {
+                                pick(
+                                    lang,
+                                    "Забрать беспл. Робо-пропуск",
+                                    "Claim Free Robo Pass",
+                                )
+                                .to_string()
+                            };
+                            pass_row
+                                .spawn((
+                                    UiButton,
+                                    Hovered::default(),
+                                    ButtonBaseBg(free_bg),
+                                    UiTransform::default(),
+                                    UiAction::ClaimFreeRoboPass,
+                                    Node {
+                                        padding: UiRect::axes(Val::Px(9.0), Val::Px(5.0)),
+                                        border: UiRect::new(
+                                            Val::Px(2.0),
+                                            Val::Px(2.0),
+                                            Val::Px(2.0),
+                                            Val::Px(4.0),
                                         ),
-                                        AppLanguage::En => format!(
-                                            "Free Pass (Need {} Bees)",
-                                            catalog.robo.robo_required_bees
-                                        ),
-                                    }
-                                } else if free_cd > 0.0 {
-                                    match lang {
-                                        AppLanguage::Ru => format!(
-                                            "Беспл. пропуск ({})",
-                                            format_cooldown_ui(free_cd, lang)
-                                        ),
-                                        AppLanguage::En => format!(
-                                            "Free Pass ({})",
-                                            format_cooldown_ui(free_cd, lang)
-                                        ),
-                                    }
-                                } else {
-                                    pick(
-                                        lang,
-                                        "Забрать беспл. Робо-пропуск",
-                                        "Claim Free Robo Pass",
-                                    )
-                                    .to_string()
-                                },
-                                if enough_bees && free_cd <= 0.0 {
-                                    BtnVariant::Primary
-                                } else {
-                                    BtnVariant::Disabled
-                                },
-                                11.5,
-                                9.0,
-                                5.0,
-                            );
+                                        border_radius: BorderRadius::all(Val::Px(
+                                            THEME.ui_design.radius_md,
+                                        )),
+                                        align_items: AlignItems::Center,
+                                        justify_content: JustifyContent::Center,
+                                        ..default()
+                                    },
+                                    BackgroundColor(free_bg),
+                                    BorderColor::all(free_border),
+                                ))
+                                .with_children(|btn| {
+                                    btn.spawn((
+                                        HudLiveText::RoboFreePass,
+                                        Text::new(free_label),
+                                        TextFont {
+                                            font_size: FontSize::Px(11.5),
+                                            ..default()
+                                        },
+                                        TextColor(free_fg),
+                                    ));
+                                });
                             spawn_action_button(
                                 pass_row,
                                 UiAction::BuyRoboPass(true),
@@ -1288,8 +1358,8 @@ pub fn spawn_robo_terminal_modal(
                                     border_radius: BorderRadius::all(Val::Px(THEME.ui_design.radius_sm)),
                                     ..default()
                                 },
-                                BackgroundColor(UiPalette::PANEL_SUBTLE),
-                                BorderColor::all(UiPalette::BORDER_WOOD),
+                                BackgroundColor(UiPalette::BSS_CARD_SUBTLE),
+                                BorderColor::all(UiPalette::BSS_CARD_BORDER),
                             ))
                             .with_children(|row| {
                                 let drv_iid = ItemId::from(offer.item_id);
@@ -1316,7 +1386,7 @@ pub fn spawn_robo_terminal_modal(
                                         drv_col,
                                         false,
                                         |icon_frame| {
-                                            spawn_resource_pip_icon(icon_frame, 26.0, drv_iid, drv_col);
+                                            spawn_resource_pip_icon(icon_frame, 26.0, drv_iid, drv_col, artwork);
                                         },
                                     );
                                     left.spawn(Node {
@@ -1338,11 +1408,11 @@ pub fn spawn_robo_terminal_modal(
                                                 ),
                                             },
                                             THEME.ui_design.font_sm,
-                                            UiPalette::ACCENT_BLUE,
+                                            bss_readable_accent(drv_col),
                                         );
-                                        spawn_label(
+                                        spawn_colored_stat_lines(
                                             info,
-                                            match lang {
+                                            &match lang {
                                                 AppLanguage::Ru => format!(
                                                     "Нужен раунд {} | {}",
                                                     offer.min_best_round,
@@ -1363,7 +1433,7 @@ pub fn spawn_robo_terminal_modal(
                                                 ),
                                             },
                                             THEME.ui_design.font_xs,
-                                            UiPalette::TEXT_MUTED,
+                                            false,
                                         );
                                     });
                                 });
@@ -1425,18 +1495,18 @@ pub fn spawn_robo_terminal_modal(
                                 6.0,
                             );
                         } else {
-                            spawn_label(
+                            spawn_colored_stat_lines(
                                 sec,
-                                match lang {
+                                &match lang {
                                     AppLanguage::Ru => format!(
-                                        "{digital_label} активна! (+{:.0}% вся пыльца | +{:.0}% атака | +{:.1}% крит | +{:.1}% мгнов.)",
+                                        "{digital_label} активна! | +{:.0}% вся пыльца | +{:.0}% атака | +{:.1}% крит | +{:.1}% мгнов.",
                                         digital_bonuses.pollen_bonus * 100.0,
                                         digital_bonuses.attack_bonus * 100.0,
                                         digital_bonuses.crit_chance_bonus * 100.0,
                                         digital_bonuses.instant_convert_ratio * 100.0
                                     ),
                                     AppLanguage::En => format!(
-                                        "{digital_label} Active! (+{:.0}% All Pollen | +{:.0}% Atk | +{:.1}% Crit | +{:.1}% Instant)",
+                                        "{digital_label} Active! | +{:.0}% All Pollen | +{:.0}% Atk | +{:.1}% Crit | +{:.1}% Instant",
                                         digital_bonuses.pollen_bonus * 100.0,
                                         digital_bonuses.attack_bonus * 100.0,
                                         digital_bonuses.crit_chance_bonus * 100.0,
@@ -1444,7 +1514,7 @@ pub fn spawn_robo_terminal_modal(
                                     ),
                                 },
                                 12.0,
-                                UiPalette::ACCENT_MYTHIC,
+                                false,
                             );
                             sec.spawn(Node {
                                 flex_wrap: FlexWrap::Wrap,
@@ -1494,6 +1564,7 @@ pub fn spawn_robo_terminal_modal(
                                                 14.0,
                                                 ItemId::from(drive_id),
                                                 drive_col,
+                                                artwork,
                                             );
                                         },
                                     );
@@ -1538,6 +1609,7 @@ pub fn spawn_memory_match_modal(
     lang: AppLanguage,
     animate: bool,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let tier = catalog.memory_match_by_id.get(&mm.tier_id);
     let tier_name = memory_match_tier_name(catalog, mm.tier_id, lang);
@@ -1684,7 +1756,7 @@ pub fn spawn_memory_match_modal(
                                         36.0,
                                         UiPalette::ACCENT_GOLD,
                                         is_matched,
-                                        |fb| spawn_honey_drop_icon(fb, 22.0),
+                                        |fb| spawn_honey_drop_icon(fb, 22.0, artwork),
                                     );
                                 }
                                 MemoryMatchRewardItemId::Currency(MemoryMatchCurrency::Tickets) => {
@@ -1695,7 +1767,7 @@ pub fn spawn_memory_match_modal(
                                         36.0,
                                         UiPalette::ACCENT_BLUE,
                                         is_matched,
-                                        |fb| spawn_ticket_icon(fb, 22.0),
+                                        |fb| spawn_ticket_icon(fb, 22.0, artwork),
                                     );
                                 }
                                 MemoryMatchRewardItemId::Currency(MemoryMatchCurrency::Treats) => {
@@ -1712,6 +1784,7 @@ pub fn spawn_memory_match_modal(
                                                 20.0,
                                                 ItemId::Treat,
                                                 UiPalette::ACCENT_GOLD,
+                                                artwork,
                                             )
                                         },
                                     );
@@ -1724,7 +1797,7 @@ pub fn spawn_memory_match_modal(
                                         36.0,
                                         card_accent,
                                         is_matched,
-                                        |fb| spawn_resource_pip_icon(fb, 20.0, item_id, card_accent),
+                                        |fb| spawn_resource_pip_icon(fb, 20.0, item_id, card_accent, artwork),
                                     );
                                 }
                             }

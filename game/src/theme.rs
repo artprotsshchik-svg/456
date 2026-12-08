@@ -3,10 +3,186 @@
 use bevy::prelude::{Color, Resource};
 use roymed_core::types::PollenColor;
 
-/// Настройка качества графики (стандартный закатный пресет или облегчённый пресет для слабых GPU).
-#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq)]
+/// Качество динамических теней от солнца.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ShadowQuality {
+    Off,
+    #[default]
+    BlobOnly,
+    SoftDirectional,
+}
+
+impl ShadowQuality {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Off => Self::BlobOnly,
+            Self::BlobOnly => Self::SoftDirectional,
+            Self::SoftDirectional => Self::Off,
+        }
+    }
+}
+
+/// Дальность прорисовки чанков и атмосферного тумана.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum DrawDistanceTier {
+    Near,
+    #[default]
+    Normal,
+    Far,
+    Ultra,
+}
+
+impl DrawDistanceTier {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Near => Self::Normal,
+            Self::Normal => Self::Far,
+            Self::Far => Self::Ultra,
+            Self::Ultra => Self::Near,
+        }
+    }
+
+    pub fn cull_multiplier(self) -> f64 {
+        match self {
+            Self::Near => 0.62,
+            Self::Normal => 1.0,
+            Self::Far => 1.45,
+            Self::Ultra => 2.1,
+        }
+    }
+
+    pub fn fog_multiplier(self) -> f32 {
+        match self {
+            Self::Near => 0.55,
+            Self::Normal => 1.0,
+            Self::Far => 1.45,
+            Self::Ultra => 2.2,
+        }
+    }
+}
+
+/// Плотность частиц сбора, взрывов и сияния.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ParticleDensityTier {
+    Low,
+    Medium,
+    #[default]
+    High,
+}
+
+impl ParticleDensityTier {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Low => Self::Medium,
+            Self::Medium => Self::High,
+            Self::High => Self::Low,
+        }
+    }
+
+    pub fn spawn_ratio(self) -> f32 {
+        match self {
+            Self::Low => 0.35,
+            Self::Medium => 0.68,
+            Self::High => 1.0,
+        }
+    }
+}
+
+/// Сглаживание (MSAA).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum MsaaTier {
+    Off,
+    #[default]
+    Sample2,
+    Sample4,
+}
+
+impl MsaaTier {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Off => Self::Sample2,
+            Self::Sample2 => Self::Sample4,
+            Self::Sample4 => Self::Off,
+        }
+    }
+}
+
+/// Лимит FPS (программный ограничитель кадра при выключенном или ограниченном лимите).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum FpsCapTier {
+    #[default]
+    Unlimited,
+    Fps30,
+    Fps60,
+    Fps120,
+    Fps144,
+}
+
+impl FpsCapTier {
+    pub fn next(self) -> Self {
+        match self {
+            Self::Unlimited => Self::Fps30,
+            Self::Fps30 => Self::Fps60,
+            Self::Fps60 => Self::Fps120,
+            Self::Fps120 => Self::Fps144,
+            Self::Fps144 => Self::Unlimited,
+        }
+    }
+
+    pub fn target_fps(self) -> Option<u32> {
+        match self {
+            Self::Unlimited => None,
+            Self::Fps30 => Some(30),
+            Self::Fps60 => Some(60),
+            Self::Fps120 => Some(120),
+            Self::Fps144 => Some(144),
+        }
+    }
+}
+
+/// Настройки качества графики, экрана и масштаба UI.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct GraphicsSettings {
     pub low_preset: bool,
+    pub shadow_quality: ShadowQuality,
+    pub draw_distance: DrawDistanceTier,
+    pub particle_density: ParticleDensityTier,
+    pub msaa: MsaaTier,
+    pub vsync: bool,
+    pub fps_cap: FpsCapTier,
+    pub ui_scale_mult: f32,
+}
+
+impl Default for GraphicsSettings {
+    fn default() -> Self {
+        Self {
+            low_preset: false,
+            shadow_quality: ShadowQuality::BlobOnly,
+            draw_distance: DrawDistanceTier::Normal,
+            particle_density: ParticleDensityTier::High,
+            msaa: MsaaTier::Sample2,
+            vsync: true,
+            fps_cap: FpsCapTier::Unlimited,
+            ui_scale_mult: 1.0,
+        }
+    }
+}
+
+impl GraphicsSettings {
+    pub fn apply_preset(&mut self, low: bool) {
+        self.low_preset = low;
+        if low {
+            self.shadow_quality = ShadowQuality::Off;
+            self.draw_distance = DrawDistanceTier::Near;
+            self.particle_density = ParticleDensityTier::Low;
+            self.msaa = MsaaTier::Off;
+        } else {
+            self.shadow_quality = ShadowQuality::BlobOnly;
+            self.draw_distance = DrawDistanceTier::Normal;
+            self.particle_density = ParticleDensityTier::High;
+            self.msaa = MsaaTier::Sample2;
+        }
+    }
 }
 
 pub const CAMERA_ZOOM: f64 = 0.95;
@@ -1085,5 +1261,24 @@ mod tests {
         );
         let parsed = parse_theme_color("rgba(239, 68, 68, 0.55)").expect("rgba");
         assert_eq!(parsed, THEME.effects.tool_zone_full_stroke);
+    }
+
+    #[test]
+    fn graphics_settings_defaults_and_cycles_work() {
+        let mut g = GraphicsSettings::default();
+        assert!(!g.low_preset);
+        assert_eq!(g.shadow_quality, ShadowQuality::BlobOnly);
+        assert_eq!(g.draw_distance, DrawDistanceTier::Normal);
+        assert_eq!(g.particle_density, ParticleDensityTier::High);
+        assert_eq!(g.msaa, MsaaTier::Sample2);
+        assert!(g.vsync);
+        assert_eq!(g.fps_cap, FpsCapTier::Unlimited);
+        assert!((g.ui_scale_mult - 1.0).abs() < 1e-5);
+
+        g.apply_preset(true);
+        assert_eq!(g.msaa, MsaaTier::Off);
+        assert_eq!(g.particle_density, ParticleDensityTier::Low);
+        assert_eq!(g.shadow_quality.next(), ShadowQuality::BlobOnly);
+        assert_eq!(g.fps_cap.next().target_fps(), Some(30));
     }
 }

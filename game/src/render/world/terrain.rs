@@ -399,10 +399,43 @@ pub(super) struct ChunkDecorSpec {
     pub scale_mul: f64,
     pub yaw: f32,
     pub kind: CuboidDecorKind,
-    pub half_w_sim: f64,
-    pub half_h_sim: f64,
+    pub min_x_sim: f64,
+    pub max_x_sim: f64,
+    pub min_y_sim: f64,
+    pub max_y_sim: f64,
     pub top_alt: f64,
     pub walkable_top: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct DecorFootprint {
+    min_x: f64,
+    max_x: f64,
+    min_y: f64,
+    max_y: f64,
+}
+
+impl DecorFootprint {
+    fn empty() -> Self {
+        Self {
+            min_x: f64::INFINITY,
+            max_x: f64::NEG_INFINITY,
+            min_y: f64::INFINITY,
+            max_y: f64::NEG_INFINITY,
+        }
+    }
+
+    fn include_rot_box(&mut self, ox: f64, oz: f64, w: f64, d: f64, box_yaw: f32) {
+        let (sn, cs) = (box_yaw as f64).sin_cos();
+        let abs_cs = cs.abs();
+        let abs_sn = sn.abs();
+        let hx = 0.5 * (w * abs_cs + d * abs_sn);
+        let hz = 0.5 * (w * abs_sn + d * abs_cs);
+        self.min_x = self.min_x.min(ox - hx);
+        self.max_x = self.max_x.max(ox + hx);
+        self.min_y = self.min_y.min(oz - hz);
+        self.max_y = self.max_y.max(oz + hz);
+    }
 }
 
 pub(super) fn sample_chunk_decor_specs(
@@ -416,6 +449,7 @@ pub(super) fn sample_chunk_decor_specs(
     let chunk_y0 = (cy as f64) * CHUNK_SIZE;
     let sub_step = CHUNK_SIZE / 3.0;
     let base_mult = THEME.scales.decor_scale_mult;
+    let s = SIM_TO_WORLD as f64;
 
     for dy_i in 0..3 {
         for dx_i in 0..3 {
@@ -457,22 +491,79 @@ pub(super) fn sample_chunk_decor_specs(
                 CuboidDecorKind::PlanterBox
             };
 
-            let (half_w_sim, half_h_sim, top_alt, walkable_top) = match kind {
-                CuboidDecorKind::OakTree => (15.0 * scale_mul, 15.0 * scale_mul, 140.0, false),
-                CuboidDecorKind::SpruceTree => (14.0 * scale_mul, 14.0 * scale_mul, 150.0, false),
+            let m = scale_mul;
+            let (sn_y, cs_y) = (yaw as f64).sin_cos();
+            let rot_off_sim = |ox: f64, oz: f64| -> (f64, f64) {
+                (ox * cs_y - oz * sn_y, ox * sn_y + oz * cs_y)
+            };
+            let mut fp = DecorFootprint::empty();
+
+            let (top_alt, walkable_top) = match kind {
+                CuboidDecorKind::OakTree => {
+                    fp.include_rot_box(0.0, 0.0, 14.5 * m, 14.5 * m, yaw);
+                    for &(rx, rz, a) in &[(9.0 * m, 0.0, 0.0_f32), (-9.0 * m, 0.0, 0.0), (0.0, 9.0 * m, 1.57), (0.0, -9.0 * m, 1.57)] {
+                        let (ox, oz) = rot_off_sim(rx, rz);
+                        fp.include_rot_box(ox, oz, 11.0 * m, 7.0 * m, yaw + a);
+                    }
+                    ((6.18 * m) / s, false)
+                }
+                CuboidDecorKind::SpruceTree => {
+                    fp.include_rot_box(0.0, 0.0, 13.0 * m, 13.0 * m, yaw);
+                    for &(rx, rz) in &[(7.0 * m, 0.0), (-7.0 * m, 0.0), (0.0, 7.0 * m), (0.0, -7.0 * m)] {
+                        let (ox, oz) = rot_off_sim(rx, rz);
+                        fp.include_rot_box(ox, oz, 8.0 * m, 6.0 * m, yaw);
+                    }
+                    ((5.75 * m) / s, false)
+                }
                 CuboidDecorKind::BoulderCluster => {
-                    (22.0 * scale_mul, 20.0 * scale_mul, (1.65 * (scale_mul as f32) / SIM_TO_WORLD) as f64, true)
+                    fp.include_rot_box(0.0, 0.0, 40.0 * m, 34.0 * m, yaw);
+                    let (p2x, p2z) = rot_off_sim(14.0 * m, -9.0 * m);
+                    fp.include_rot_box(p2x, p2z, 24.0 * m, 22.0 * m, yaw + 0.55);
+                    let (p3x, p3z) = rot_off_sim(-11.0 * m, 8.0 * m);
+                    fp.include_rot_box(p3x, p3z, 20.0 * m, 18.0 * m, yaw - 0.35);
+                    let (px, pz) = rot_off_sim(-19.0 * m, -12.0 * m);
+                    fp.include_rot_box(px, pz, 10.0 * m, 9.0 * m, yaw + 0.9);
+                    ((1.62 * m) / s, true)
                 }
-                CuboidDecorKind::BerryBush => (17.0 * scale_mul, 16.0 * scale_mul, 42.0, false),
+                CuboidDecorKind::BerryBush => {
+                    fp.include_rot_box(0.0, 0.0, 32.0 * m, 28.0 * m, yaw);
+                    let (sx, sz) = rot_off_sim(8.0 * m, 6.0 * m);
+                    fp.include_rot_box(sx, sz, 22.0 * m, 20.0 * m, yaw + 0.45);
+                    ((1.72 * m) / s, false)
+                }
                 CuboidDecorKind::HoneyCrateBarrel => {
-                    (17.0 * scale_mul, 15.0 * scale_mul, (1.25 * (scale_mul as f32) / SIM_TO_WORLD) as f64, true)
+                    let (c1x, c1z) = rot_off_sim(-8.0 * m, 0.0);
+                    fp.include_rot_box(c1x, c1z, 23.2 * m, 23.2 * m, yaw + 0.15);
+                    let (c2x, c2z) = rot_off_sim(11.0 * m, 4.0 * m);
+                    fp.include_rot_box(c2x, c2z, 16.0 * m, 16.0 * m, yaw - 0.25);
+                    ((1.35 * m) / s, true)
                 }
-                CuboidDecorKind::MushroomClump => (15.0 * scale_mul, 15.0 * scale_mul, 52.0, false),
-                CuboidDecorKind::LanternWaypost => (10.0 * scale_mul, 10.0 * scale_mul, 95.0, false),
-                CuboidDecorKind::TimberFence => (22.0 * scale_mul, 12.0 * scale_mul, 36.0, false),
-                CuboidDecorKind::CrystalOutcrop => (16.0 * scale_mul, 16.0 * scale_mul, 82.0, false),
+                CuboidDecorKind::MushroomClump => {
+                    for &(mx, mz, cw) in &[(0.0, 0.0, 26.0 * m), (13.0 * m, 8.0 * m, 18.0 * m), (-12.0 * m, -7.0 * m, 15.0 * m)] {
+                        let (px, pz) = rot_off_sim(mx, mz);
+                        fp.include_rot_box(px, pz, cw, cw, yaw + 0.3);
+                    }
+                    ((1.65 * m) / s, false)
+                }
+                CuboidDecorKind::LanternWaypost => {
+                    fp.include_rot_box(0.0, 0.0, 14.0 * m, 14.0 * m, yaw);
+                    ((2.75 * m) / s, false)
+                }
+                CuboidDecorKind::TimberFence => {
+                    fp.include_rot_box(0.0, 0.0, 42.0 * m, 5.5 * m, yaw);
+                    ((1.44 * m) / s, false)
+                }
+                CuboidDecorKind::CrystalOutcrop => {
+                    fp.include_rot_box(0.0, 0.0, 28.0 * m, 26.0 * m, yaw);
+                    let (c2x, c2z) = rot_off_sim(9.0 * m, -4.0 * m);
+                    fp.include_rot_box(c2x, c2z, 7.5 * m, 7.5 * m, yaw - 0.5);
+                    let (c3x, c3z) = rot_off_sim(-8.0 * m, 5.0 * m);
+                    fp.include_rot_box(c3x, c3z, 7.0 * m, 7.0 * m, yaw + 0.9);
+                    ((2.50 * m) / s, false)
+                }
                 CuboidDecorKind::PlanterBox => {
-                    (21.0 * scale_mul, 14.0 * scale_mul, (0.72 * (scale_mul as f32) / SIM_TO_WORLD) as f64, true)
+                    fp.include_rot_box(0.0, 0.0, 40.0 * m, 24.0 * m, yaw);
+                    ((0.77 * m) / s, true)
                 }
             };
 
@@ -482,8 +573,10 @@ pub(super) fn sample_chunk_decor_specs(
                 scale_mul,
                 yaw,
                 kind,
-                half_w_sim,
-                half_h_sim,
+                min_x_sim: wx + fp.min_x,
+                max_x_sim: wx + fp.max_x,
+                min_y_sim: wy + fp.min_y,
+                max_y_sim: wy + fp.max_y,
                 top_alt,
                 walkable_top,
             });

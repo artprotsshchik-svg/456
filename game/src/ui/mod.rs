@@ -29,25 +29,26 @@ use roymed_core::logic::{
     create_initial_save_state, enhance_digital_bee_with_drive,
     feed_bee_treats,
     get_hive_slot_map, get_max_affordable_treats, get_treats_needed_for_next_level,
-    give_bee_star_treat, hatch_inventory_egg, level_all_bees_uniformly,
-    mark_all_unlocked_fields_seen, move_bee_to_hive_slot, resolve_boss_amulet_drop,
-    speed_up_blender_with_tickets, stack_sticker, start_blender_craft,
-    start_memory_match_session, swap_hive_bees, swap_hotbar_slots, assign_hotbar_slot,
-    transform_bee_with_jelly, unlock_or_place_digital_bee,
-    AntPassPayment, BossAmuletDecision, BuyOrPlaceEventBeeOptions,
+    give_bee_star_treat, hatch_inventory_egg, import_save_state_from_text_localized,
+    level_all_bees_uniformly, mark_all_unlocked_fields_seen,
+    resolve_boss_amulet_drop, speed_up_blender_with_tickets, stack_sticker, start_blender_craft,
+    start_memory_match_session, swap_hive_bees, transform_bee_with_jelly,
+    unlock_or_place_digital_bee, AntPassPayment, BossAmuletDecision, BuyOrPlaceEventBeeOptions,
     EventBeePayment, RoboPassPayment,
 };
 use roymed_core::types::{
     AppLanguage, AutoJellyPreset, AutoJellyResult, AutoJellyTarget, BackpackId, BadgeId,
     BeeSpeciesId, BeltId, BlenderRecipeId, BootsId, BossAmuletDropOffer, ConsumableItemId,
-    DriveItemId, EggHatchResult, EggId, EntityInspectKind, FieldId, GamePhase, GuardId,
+    DriveItemId, EggHatchResult, EggId, EntityInspectKind, GamePhase, GuardId,
     HotbarAssignableId, ItemId, MaskId, MemoryMatchCard, MemoryMatchRewardDef, MemoryMatchTierId,
     MetaMilestoneId, OfflineSummary, PollenColor, RarityTier, RoboUpgradeId, SprinklerId,
     StickerId, ToolId,
 };
 
 use crate::app::{HudSnapshotState, RobloxControlsState, SimEngineResource};
-use crate::audio::{play_memory_flip_sound, play_ui_sound, SoundBank, SoundEngineState, UiSoundKind};
+use crate::audio::{
+    play_memory_flip_sound, play_ui_sound, SoundBank, SoundChannel, SoundEngineState, UiSoundKind,
+};
 use crate::i18n::{
     auto_jelly_target_label, format_num_ui, language_button_label, pick, window_title,
 };
@@ -56,8 +57,9 @@ use crate::theme::{parse_theme_color_or, GraphicsSettings, THEME};
 
 use self::artwork::UiArtworkCache;
 use self::common::{
-    compute_ui_scale_for_height, now_epoch_ms, save_state_to_disk, spawn_3d_portrait_or_fallback,
-    ButtonBaseBg, UiPalette,
+    compute_ui_scale_for_height, export_save_to_file_and_clipboard, now_epoch_ms,
+    read_import_file_text, read_save_from_clipboard, save_state_to_disk,
+    spawn_3d_portrait_or_fallback, ButtonBaseBg, UiPalette,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,13 +138,14 @@ pub struct UiState {
     pub bee_index_filter: BeeIndexFilter,
     pub bee_index_rarity_filter: Option<RarityTier>,
     pub expanded_pollen_color: Option<PollenColor>,
-    pub hotbar_assign_item: Option<HotbarAssignableId>,
     pub bag_drag: Option<BagDragState>,
     pub custom_treat_amount: u64,
     pub treat_input_active: bool,
     pub treat_input_fresh: bool,
     pub confirm_reset: bool,
     pub save_notice: Option<String>,
+    pub save_import_open: bool,
+    pub save_import_buffer: String,
     pub inspector_feedback: Option<String>,
     pub egg_hatch_result: Option<EggHatchResult>,
     pub blender_open: bool,
@@ -153,7 +156,6 @@ pub struct UiState {
     pub banner_toast: Option<ActiveBannerToast>,
     pub rng: ChaCha8Rng,
     pub autosave_timer: f32,
-    pub live_refresh_timer: f32,
     pub hud_rebuild_cooldown: f32,
     pub pending_hud_refresh: bool,
     pub saved_drawer_scroll_y: f32,
@@ -216,13 +218,14 @@ impl Default for UiState {
             bee_index_filter: BeeIndexFilter::All,
             bee_index_rarity_filter: None,
             expanded_pollen_color: None,
-            hotbar_assign_item: None,
             bag_drag: None,
             custom_treat_amount: 10,
             treat_input_active: false,
             treat_input_fresh: false,
             confirm_reset: false,
             save_notice: None,
+            save_import_open: false,
+            save_import_buffer: String::new(),
             inspector_feedback: None,
             egg_hatch_result: None,
             blender_open: false,
@@ -233,7 +236,6 @@ impl Default for UiState {
             banner_toast: None,
             rng: ChaCha8Rng::seed_from_u64(0xB335_0A7A_1337),
             autosave_timer: 15.0,
-            live_refresh_timer: 0.0,
             hud_rebuild_cooldown: 0.0,
             pending_hud_refresh: false,
             saved_drawer_scroll_y: 0.0,
@@ -287,9 +289,6 @@ pub struct DraggableBagItem {
     pub can_use: bool,
 }
 
-#[derive(Component, Clone, Copy)]
-pub struct HotbarSlotDropTarget(pub usize);
-
 #[derive(Component)]
 pub struct FreeScreenDropZone;
 
@@ -321,13 +320,26 @@ pub fn animated_panel_components(animate: bool) -> (UiAnimatedPanel, UiTransform
 pub enum UiAction {
     // Screens & global
     ResumeGame,
-    OpenPause,
     ToggleMute,
+    AdjustVolume(SoundChannel, f32),
     ToggleScreenShake,
     ToggleClickToMove,
     ToggleGraphicsPreset,
+    CycleShadowQuality,
+    CycleDrawDistance,
+    CycleParticleDensity,
+    CycleMsaa,
+    ToggleVsync,
+    CycleFpsCap,
+    AdjustUiScale(f32),
     ToggleLanguage,
     ManualSave,
+    ExportSaveData,
+    ImportSaveFromClipboard,
+    ImportSaveFromFile,
+    ToggleSavePasteMode,
+    ApplySavePasteText,
+    ClearSavePasteText,
     AskResetConfirm(bool),
     ConfirmResetProgress,
     ZoomAdjust(f64),
@@ -403,12 +415,8 @@ pub enum UiAction {
 
     // Inventory & Hotbar
     UseBoostItem(ItemId),
-    PickHotbarAssignItem(Option<HotbarAssignableId>),
-    AssignOrSwapHotbarSlot(usize),
 
     // Map & World Events
-    TeleportToHive,
-    TeleportToField(FieldId),
     PlantMagicBean,
     StartHoneystorm,
     StartStickBug,
@@ -537,11 +545,20 @@ fn sync_ui_from_sim_events_system(
                 ui.dirty = true;
             }
         }
+        if ui.active_tab == Some(WorkshopTab::Swarm) && !snap.in_hive_zone {
+            ui.active_tab = None;
+            ui.selected_bee_uid = None;
+            ui.dirty = true;
+        }
     }
 
     // Если выбрана пчела в симуляции, синхронизируем выбранную пчелу
     let sim_sel = sim.engine.world().selected_bee_uid.clone();
-    if sim_sel.is_some() && sim_sel != ui.selected_bee_uid {
+    let in_hive = sim
+        .engine
+        .latest_hud_snapshot()
+        .is_some_and(|s| s.in_hive_zone);
+    if in_hive && sim_sel.is_some() && sim_sel != ui.selected_bee_uid {
         ui.selected_bee_uid = sim_sel;
         ui.active_tab = Some(WorkshopTab::Swarm);
         ui.dirty = true;
@@ -553,13 +570,15 @@ fn sync_ui_from_sim_events_system(
     }
 }
 
-/// Адаптивно подстраивает `UiScale` под высоту окна (эталон 1080p, мин/макс из THEME).
+/// Адаптивно подстраивает `UiScale` под высоту окна (эталон 1080p) с пользовательским множителем.
 fn sync_ui_scale_system(
     windows: Query<&Window, With<PrimaryWindow>>,
+    graphics: Res<GraphicsSettings>,
     mut ui_scale: ResMut<UiScale>,
 ) {
     if let Ok(win) = windows.single() {
-        let target = compute_ui_scale_for_height(win.height());
+        let base = compute_ui_scale_for_height(win.height());
+        let target = (base * graphics.ui_scale_mult.clamp(0.75, 1.35)).clamp(0.70, 1.85);
         if (ui_scale.0 - target).abs() > 0.005 {
             ui_scale.0 = target;
         }
@@ -675,7 +694,6 @@ fn on_ui_button_activate(
             | UiAction::BuyOrEquipBelt(_)
             | UiAction::BuyOrEquipGuard(_)
             | UiAction::MoveBeeToSlot(_)
-            | UiAction::AssignOrSwapHotbarSlot(_)
             | UiAction::GiveBeeStarTreat(_)
             | UiAction::ResolveBossAmulet(true)
     );
@@ -686,13 +704,9 @@ fn on_ui_button_activate(
             sim.engine.clear_inputs();
             sim.engine.set_phase(GamePhase::Playing);
             ui.confirm_reset = false;
+            ui.save_import_open = false;
             ui.save_notice = None;
             trigger_offline_banner_if_needed(&mut sim, &mut ui);
-        }
-        UiAction::OpenPause => {
-            sim.engine.clear_inputs();
-            sim.engine.set_phase(GamePhase::Paused);
-            ui.confirm_reset = false;
         }
         UiAction::ToggleMute => {
             sound_state.toggle_muted();
@@ -702,6 +716,17 @@ fn on_ui_button_activate(
                 next.muted = muted;
                 next
             });
+        }
+        UiAction::AdjustVolume(channel, delta) => {
+            let next_vol = sound_state.adjust_channel_volume(channel, delta);
+            if channel != SoundChannel::Master && next_vol > 0.0 && sound_state.is_muted() {
+                sound_state.set_muted(false);
+                sim.engine.mutate_save(|_, s| {
+                    let mut next = s.clone();
+                    next.muted = false;
+                    next
+                });
+            }
         }
         UiAction::ToggleScreenShake => {
             sim.engine.mutate_save(|_, s| {
@@ -718,7 +743,33 @@ fn on_ui_button_activate(
             });
         }
         UiAction::ToggleGraphicsPreset => {
-            graphics.low_preset = !graphics.low_preset;
+            let next_low = !graphics.low_preset;
+            graphics.apply_preset(next_low);
+        }
+        UiAction::CycleShadowQuality => {
+            graphics.shadow_quality = graphics.shadow_quality.next();
+            if graphics.low_preset && graphics.shadow_quality != crate::theme::ShadowQuality::Off {
+                graphics.low_preset = false;
+            }
+        }
+        UiAction::CycleDrawDistance => {
+            graphics.draw_distance = graphics.draw_distance.next();
+        }
+        UiAction::CycleParticleDensity => {
+            graphics.particle_density = graphics.particle_density.next();
+        }
+        UiAction::CycleMsaa => {
+            graphics.msaa = graphics.msaa.next();
+        }
+        UiAction::ToggleVsync => {
+            graphics.vsync = !graphics.vsync;
+        }
+        UiAction::CycleFpsCap => {
+            graphics.fps_cap = graphics.fps_cap.next();
+        }
+        UiAction::AdjustUiScale(delta) => {
+            let next = ((graphics.ui_scale_mult + delta) * 20.0).round() / 20.0;
+            graphics.ui_scale_mult = next.clamp(0.75, 1.35);
         }
         UiAction::ToggleLanguage => {
             let next_lang = match lang {
@@ -755,6 +806,97 @@ fn on_ui_button_activate(
                 }
             }
         }
+        UiAction::ExportSaveData => {
+            let mut save_copy = sim.engine.save().clone();
+            save_copy.last_saved_at_ms = Some(now_ms);
+            sim.engine.replace_save_state(save_copy.clone());
+            match export_save_to_file_and_clipboard(&catalog, &save_copy, now_ms) {
+                Ok((path, copied)) => {
+                    ui.has_saved_progress = true;
+                    ui.save_notice = Some(match (lang, copied) {
+                        (AppLanguage::Ru, true) => {
+                            format!("Экспорт: {path} (и скопировано в буфер обмена)")
+                        }
+                        (AppLanguage::Ru, false) => format!("Экспорт сохранён в файл: {path}"),
+                        (AppLanguage::En, true) => {
+                            format!("Exported to {path} (and copied to clipboard)")
+                        }
+                        (AppLanguage::En, false) => format!("Exported JSON to {path}"),
+                    });
+                }
+                Err(e) => {
+                    ui.save_notice = Some(match lang {
+                        AppLanguage::Ru => format!("Ошибка экспорта: {e}"),
+                        AppLanguage::En => format!("Export error: {e}"),
+                    });
+                }
+            }
+        }
+        UiAction::ImportSaveFromClipboard => {
+            match read_save_from_clipboard() {
+                Ok(raw) => {
+                    apply_imported_save_json_text(
+                        &raw,
+                        None,
+                        &mut sim,
+                        &mut ui,
+                        &mut sound_state,
+                        &mut windows,
+                    );
+                }
+                Err(_) => {
+                    ui.save_import_open = true;
+                    ui.save_notice = Some(
+                        pick(
+                            lang,
+                            "Буфер обмена пуст — вставьте JSON вручную ниже или поместите файл roymed_import.json.",
+                            "Clipboard empty — paste JSON below or place roymed_import.json.",
+                        )
+                        .to_string(),
+                    );
+                }
+            }
+        }
+        UiAction::ImportSaveFromFile => match read_import_file_text() {
+            Ok((path, raw)) => {
+                apply_imported_save_json_text(
+                    &raw,
+                    Some(&path),
+                    &mut sim,
+                    &mut ui,
+                    &mut sound_state,
+                    &mut windows,
+                );
+            }
+            Err(_) => {
+                ui.save_notice = Some(
+                    pick(
+                        lang,
+                        "Не найден файл roymed_import.json или roymed_export.json.",
+                        "Could not find roymed_import.json or roymed_export.json.",
+                    )
+                    .to_string(),
+                );
+            }
+        },
+        UiAction::ToggleSavePasteMode => {
+            ui.save_import_open = !ui.save_import_open;
+        }
+        UiAction::ApplySavePasteText => {
+            let raw = ui.save_import_buffer.clone();
+            apply_imported_save_json_text(
+                &raw,
+                None,
+                &mut sim,
+                &mut ui,
+                &mut sound_state,
+                &mut windows,
+            );
+        }
+        UiAction::ClearSavePasteText => {
+            ui.save_import_buffer.clear();
+            ui.save_notice = None;
+        }
         UiAction::AskResetConfirm(confirm) => {
             ui.confirm_reset = confirm;
         }
@@ -788,13 +930,20 @@ fn on_ui_button_activate(
                 if ui.active_tab == Some(tab) {
                     ui.active_tab = None;
                 } else {
+                    if tab == WorkshopTab::Swarm
+                        && !sim
+                            .engine
+                            .latest_hud_snapshot()
+                            .is_some_and(|s| s.in_hive_zone)
+                    {
+                        return;
+                    }
                     ui.active_tab = Some(tab);
                     if tab == WorkshopTab::Map {
                         let next = mark_all_unlocked_fields_seen(&catalog, sim.engine.save());
                         sim.engine.replace_save_state(next);
                     }
                 }
-                ui.hotbar_assign_item = None;
                 ui.bag_drag = None;
                 ui.treat_input_active = false;
                 ui.treat_input_fresh = false;
@@ -802,7 +951,6 @@ fn on_ui_button_activate(
             }
             UiAction::CloseDrawer => {
                 ui.active_tab = None;
-                ui.hotbar_assign_item = None;
                 ui.bag_drag = None;
                 ui.treat_input_active = false;
                 ui.treat_input_fresh = false;
@@ -1309,37 +1457,6 @@ fn on_ui_button_activate(
             UiAction::UseBoostItem(id) => {
                 sim.engine.use_inventory_boost(id);
             }
-            UiAction::PickHotbarAssignItem(item) => {
-                if ui.hotbar_assign_item == item {
-                    ui.hotbar_assign_item = None;
-                } else {
-                    ui.hotbar_assign_item = item;
-                }
-            }
-            UiAction::AssignOrSwapHotbarSlot(slot_idx) => {
-                if let Some(item_id) = ui.hotbar_assign_item {
-                    let res = assign_hotbar_slot(&catalog, sim.engine.save(), slot_idx, item_id);
-                    if res.ok {
-                        sim.engine.replace_save_state(res.state);
-                    }
-                    ui.hotbar_assign_item = None;
-                } else if slot_idx > 0 {
-                    let res = swap_hotbar_slots(&catalog, sim.engine.save(), slot_idx, slot_idx - 1);
-                    if res.ok {
-                        sim.engine.replace_save_state(res.state);
-                    }
-                }
-            }
-            UiAction::TeleportToHive => {
-                if sim.engine.teleport_to_hive() {
-                    ui.active_tab = None;
-                }
-            }
-            UiAction::TeleportToField(fid) => {
-                if sim.engine.teleport_to_field(fid) {
-                    ui.active_tab = None;
-                }
-            }
             UiAction::PlantMagicBean => {
                 if sim.engine.plant_magic_bean_on_current_field() {
                     ui.active_tab = None;
@@ -1537,19 +1654,20 @@ fn on_ui_button_activate(
     }
 }
 
-/// Обрабатывает перетаскивание активных предметов из сумки на свободную часть экрана (активация) или в слот хотбара.
+/// Обрабатывает перетаскивание активных предметов из сумки на свободную часть экрана для активации.
 #[allow(clippy::too_many_arguments)]
 fn bag_drag_and_drop_system(
     mut commands: Commands,
     mouse: Res<ButtonInput<MouseButton>>,
     windows: Query<&Window, With<PrimaryWindow>>,
+    ui_scale: Res<UiScale>,
     draggable_q: Query<(&Hovered, &DraggableBagItem)>,
-    slot_q: Query<(&Hovered, &HotbarSlotDropTarget)>,
     free_zone_q: Query<&Hovered, With<FreeScreenDropZone>>,
     mut ghost_q: Query<(Entity, &mut Node), With<BagDragGhostOverlay>>,
     mut sim: ResMut<SimEngineResource>,
     mut ui: ResMut<UiState>,
     portraits: Option<Res<StudioPortraitCache>>,
+    artwork: Option<Res<UiArtworkCache>>,
     sound_bank: Option<Res<SoundBank>>,
     sound_state: Res<SoundEngineState>,
 ) {
@@ -1564,7 +1682,12 @@ fn bag_drag_and_drop_system(
         return;
     }
 
-    let cursor_pos = windows.single().ok().and_then(|w| w.cursor_position());
+    let scale = ui_scale.0.max(0.5);
+    let cursor_pos = windows
+        .single()
+        .ok()
+        .and_then(|w| w.cursor_position())
+        .map(|p| p / scale);
 
     if mouse.just_pressed(MouseButton::Left) {
         if let Some(pos) = cursor_pos {
@@ -1653,7 +1776,13 @@ fn bag_drag_and_drop_system(
                                 item_accent,
                                 can_use,
                                 |fb| {
-                                    common::spawn_resource_pip_icon(fb, 26.0, iid, item_accent);
+                                    common::spawn_resource_pip_icon(
+                                        fb,
+                                        26.0,
+                                        iid,
+                                        item_accent,
+                                        artwork.as_deref(),
+                                    );
                                 },
                             );
                         } else if assignable_id == Some(HotbarAssignableId::Sprinkler) {
@@ -1672,6 +1801,7 @@ fn bag_drag_and_drop_system(
                                             common::GearIconKind::Sprinkler,
                                             UiPalette::ACCENT_BLUE,
                                             border_col,
+                                            artwork.as_deref(),
                                         );
                                     },
                                 );
@@ -1689,65 +1819,45 @@ fn bag_drag_and_drop_system(
         }
         if let Some(drag) = ui.bag_drag.take() {
             if drag.active {
-                if let Some((_, slot)) = slot_q.iter().find(|(h, _)| h.get()) {
-                    if let Some(assign_id) = drag.assignable_id {
-                        let catalog = sim.engine.catalog().clone();
-                        let res = assign_hotbar_slot(&catalog, sim.engine.save(), slot.0, assign_id);
-                        if res.ok {
-                            sim.engine.replace_save_state(res.state);
-                            if let Some(bank) = sound_bank.as_deref() {
-                                play_ui_sound(&mut commands, bank, &sound_state, UiSoundKind::Equip);
-                            }
+                let over_free = free_zone_q.iter().any(|h| h.get());
+                let right_of_drawer = windows
+                    .single()
+                    .ok()
+                    .zip(cursor_pos)
+                    .is_some_and(|(w, p)| {
+                        let drawer_w = THEME
+                            .ui_design
+                            .drawer_width_px
+                            .min(w.width() * THEME.ui_design.modal_max_width_pct * 0.01);
+                        p.x > (drawer_w + 18.0)
+                    });
+                if over_free || right_of_drawer {
+                    if let Some(iid) = drag.item_id {
+                        if drag.can_use {
+                            sim.engine.use_inventory_boost(iid);
+                        } else {
+                            let lang = sim.engine.save().resolved_language();
+                            let name =
+                                roymed_core::i18n::item_name(sim.engine.catalog(), iid, lang);
+                            let banner = match lang {
+                                AppLanguage::Ru => format!("Закончилось: {name}"),
+                                AppLanguage::En => format!("Out of {name}"),
+                            };
+                            sim.engine.announce_banner(&banner, Some("#FBBF24"), None);
+                        }
+                    } else if drag.assignable_id == Some(HotbarAssignableId::Sprinkler) {
+                        if drag.can_use {
+                            sim.engine.place_sprinkler();
+                        } else {
+                            let lang = sim.engine.save().resolved_language();
+                            let banner = pick(
+                                lang,
+                                "Спринклер не куплен",
+                                "No Sprinkler Equipped",
+                            );
+                            sim.engine.announce_banner(banner, Some("#FBBF24"), None);
                         }
                     }
-                } else {
-                    let over_free = free_zone_q.iter().any(|h| h.get());
-                    let right_of_drawer = windows
-                        .single()
-                        .ok()
-                        .zip(cursor_pos)
-                        .is_some_and(|(w, p)| {
-                            let drawer_w = THEME
-                                .ui_design
-                                .drawer_width_px
-                                .min(w.width() * THEME.ui_design.modal_max_width_pct * 0.01);
-                            p.x > (drawer_w + 18.0)
-                        });
-                    if over_free || right_of_drawer {
-                        if let Some(iid) = drag.item_id {
-                            if drag.can_use {
-                                sim.engine.use_inventory_boost(iid);
-                            } else {
-                                let lang = sim.engine.save().resolved_language();
-                                let name =
-                                    roymed_core::i18n::item_name(sim.engine.catalog(), iid, lang);
-                                let banner = match lang {
-                                    AppLanguage::Ru => format!("Закончилось: {name}"),
-                                    AppLanguage::En => format!("Out of {name}"),
-                                };
-                                sim.engine.announce_banner(&banner, Some("#FBBF24"), None);
-                            }
-                        } else if drag.assignable_id == Some(HotbarAssignableId::Sprinkler) {
-                            if drag.can_use {
-                                sim.engine.place_sprinkler();
-                            } else {
-                                let lang = sim.engine.save().resolved_language();
-                                let banner = pick(
-                                    lang,
-                                    "Спринклер не куплен",
-                                    "No Sprinkler Equipped",
-                                );
-                                sim.engine.announce_banner(banner, Some("#FBBF24"), None);
-                            }
-                        }
-                    }
-                }
-                ui.dirty = true;
-            } else if let Some(assign_id) = drag.assignable_id {
-                if ui.hotbar_assign_item == Some(assign_id) {
-                    ui.hotbar_assign_item = None;
-                } else {
-                    ui.hotbar_assign_item = Some(assign_id);
                 }
                 ui.dirty = true;
             }
@@ -1801,15 +1911,6 @@ fn tick_ui_timers_system(time: Res<Time>, mut ui: ResMut<UiState>) {
                 ui.dirty = true;
             }
         }
-    }
-    if ui.blender_open || ui.robo_terminal_open || ui.active_tab.is_some() {
-        ui.live_refresh_timer += dt;
-        if ui.live_refresh_timer >= 1.0 {
-            ui.live_refresh_timer = 0.0;
-            ui.dirty = true;
-        }
-    } else {
-        ui.live_refresh_timer = 0.0;
     }
     if ui.pending_hud_refresh && ui.hud_rebuild_cooldown <= 0.0 {
         ui.pending_hud_refresh = false;
@@ -1968,6 +2069,7 @@ fn rebuild_ui_when_dirty_system(
                             kind,
                             lang,
                             portraits_ref,
+                            artwork_ref,
                         );
                     }
                 }
@@ -1985,7 +2087,14 @@ fn rebuild_ui_when_dirty_system(
                     artwork_ref,
                 );
             } else if let Some(ref offer) = ui.boss_amulet_offer {
-                modals::spawn_amulet_drop_modal(root, catalog, offer, lang, ui.animate_modal_open);
+                modals::spawn_amulet_drop_modal(
+                    root,
+                    catalog,
+                    offer,
+                    lang,
+                    ui.animate_modal_open,
+                    artwork_ref,
+                );
             } else if let Some(ref mm) = ui.memory_match {
                 modals::spawn_memory_match_modal(
                     root,
@@ -1994,6 +2103,7 @@ fn rebuild_ui_when_dirty_system(
                     lang,
                     ui.animate_modal_open,
                     portraits_ref,
+                    artwork_ref,
                 );
             } else if ui.blender_open {
                 modals::spawn_blender_modal(
@@ -2003,6 +2113,7 @@ fn rebuild_ui_when_dirty_system(
                     snap,
                     ui.animate_modal_open,
                     portraits_ref,
+                    artwork_ref,
                 );
             } else if ui.robo_terminal_open {
                 modals::spawn_robo_terminal_modal(
@@ -2012,9 +2123,31 @@ fn rebuild_ui_when_dirty_system(
                     snap,
                     ui.animate_modal_open,
                     portraits_ref,
+                    artwork_ref,
                 );
             }
         });
+}
+
+fn compute_tooltip_ui_coords(
+    cursor_ui: Vec2,
+    ui_w: f32,
+    ui_h: f32,
+    line_count: usize,
+) -> (f32, f32) {
+    let tip_w = 296.0_f32;
+    let est_h = (52.0 + (line_count as f32) * 20.0).clamp(64.0, 240.0);
+    let max_left = (ui_w - tip_w - 10.0).max(10.0);
+    let max_top = (ui_h - est_h - 12.0).max(68.0);
+    let mut left = cursor_ui.x + 18.0;
+    if left + tip_w > ui_w - 10.0 {
+        left = cursor_ui.x - tip_w - 14.0;
+    }
+    let mut top = cursor_ui.y - 14.0;
+    if top + est_h > ui_h - 12.0 {
+        top = cursor_ui.y - est_h - 10.0;
+    }
+    (left.clamp(10.0, max_left), top.clamp(68.0, max_top))
 }
 
 /// Отображает плавающий тёмный BSS-тултип при наведении на экипировку HUD, значки или предметы в сумке.
@@ -2022,6 +2155,7 @@ fn update_hud_hover_tooltip_system(
     mut commands: Commands,
     mut last_key: Local<Option<String>>,
     windows: Query<&Window, With<PrimaryWindow>>,
+    ui_scale: Res<UiScale>,
     sim: Res<SimEngineResource>,
     ui: Res<UiState>,
     hovered_q: Query<(&Hovered, &hud::HudHoverTooltip)>,
@@ -2044,18 +2178,20 @@ fn update_hud_hover_tooltip_system(
         return;
     };
 
+    let scale = ui_scale.0.max(0.5);
     let cursor_info = windows
         .single()
         .ok()
-        .and_then(|w| w.cursor_position().map(|p| (p, w.width(), w.height())));
+        .and_then(|w| w.cursor_position().map(|p| (p / scale, w.width() / scale, w.height() / scale)));
     let drawer_mode = ui.active_tab.is_some();
 
     if last_key.as_deref() == Some(tip.key.as_str()) && !overlay_q.is_empty() {
         if drawer_mode {
-            if let Some((p, win_w, win_h)) = cursor_info {
+            if let Some((p, ui_w, ui_h)) = cursor_info {
+                let (left, top) = compute_tooltip_ui_coords(p, ui_w, ui_h, tip.lines.len());
                 for (_, mut node) in &mut overlay_q {
-                    node.left = Val::Px((p.x + 18.0).clamp(12.0, (win_w - 300.0).max(12.0)));
-                    node.top = Val::Px((p.y - 16.0).clamp(72.0, (win_h - 140.0).max(72.0)));
+                    node.left = Val::Px(left);
+                    node.top = Val::Px(top);
                 }
             }
         }
@@ -2069,20 +2205,22 @@ fn update_hud_hover_tooltip_system(
 
     let mut pos_node = Node {
         position_type: PositionType::Absolute,
-        min_width: Val::Px(200.0),
-        max_width: Val::Px(300.0),
-        padding: UiRect::axes(Val::Px(12.0), Val::Px(8.0)),
+        min_width: Val::Px(190.0),
+        max_width: Val::Px(296.0),
+        padding: UiRect::axes(Val::Px(12.0), Val::Px(9.0)),
         flex_direction: FlexDirection::Column,
         align_items: AlignItems::Center,
-        row_gap: Val::Px(3.0),
+        row_gap: Val::Px(4.0),
         border: UiRect::all(Val::Px(1.5)),
         border_radius: BorderRadius::all(Val::Px(6.0)),
+        overflow: Overflow::clip(),
         ..default()
     };
     if drawer_mode {
-        if let Some((p, win_w, win_h)) = cursor_info {
-            pos_node.left = Val::Px((p.x + 18.0).clamp(12.0, (win_w - 300.0).max(12.0)));
-            pos_node.top = Val::Px((p.y - 16.0).clamp(72.0, (win_h - 140.0).max(72.0)));
+        if let Some((p, ui_w, ui_h)) = cursor_info {
+            let (left, top) = compute_tooltip_ui_coords(p, ui_w, ui_h, tip.lines.len());
+            pos_node.left = Val::Px(left);
+            pos_node.top = Val::Px(top);
         } else {
             pos_node.left = Val::Px(THEME.ui_design.drawer_width_px + 18.0);
             pos_node.top = Val::Px(140.0);
@@ -2098,28 +2236,40 @@ fn update_hud_hover_tooltip_system(
             Pickable::IGNORE,
             pos_node,
             BackgroundColor(UiPalette::BSS_TOOLTIP_BG),
-            BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.22)),
+            BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.28)),
             ZIndex(98),
         ))
         .with_children(|box_node| {
             box_node.spawn((
+                Node {
+                    width: Val::Percent(100.0),
+                    min_width: Val::Px(0.0),
+                    flex_shrink: 1.0,
+                    ..default()
+                },
                 Text::new(tip.title.clone()),
                 TextFont {
                     font_size: FontSize::Px(THEME.ui_design.font_body),
                     ..default()
                 },
                 TextColor(tip.title_color),
-                TextLayout::justify(Justify::Center),
+                TextLayout::new(Justify::Center, LineBreak::WordBoundary),
             ));
             for (line, col) in &tip.lines {
                 box_node.spawn((
+                    Node {
+                        width: Val::Percent(100.0),
+                        min_width: Val::Px(0.0),
+                        flex_shrink: 1.0,
+                        ..default()
+                    },
                     Text::new(line.clone()),
                     TextFont {
                         font_size: FontSize::Px(THEME.ui_design.font_sm),
                         ..default()
                     },
                     TextColor(*col),
-                    TextLayout::justify(Justify::Center),
+                    TextLayout::new(Justify::Center, LineBreak::WordBoundary),
                 ));
             }
         });
@@ -2145,7 +2295,7 @@ fn spawn_workshop_drawer(
     let (drawer_bg, drawer_title) = match tab {
         WorkshopTab::Swarm => (
             UiPalette::BSS_DRAWER_SWARM,
-            pick(lang, "Улей и Яйца", "Hive & Eggs"),
+            pick(lang, "Улей, яйца и лакомства", "Hive, Eggs & Treats"),
         ),
         WorkshopTab::BeeIndex => (
             UiPalette::BSS_DRAWER_INDEX,
@@ -2245,37 +2395,58 @@ fn spawn_workshop_drawer(
                                 ..default()
                             })
                             .with_children(|stats| {
-                                common::spawn_label_shadowed(
-                                    stats,
-                                    format!(
+                                stats.spawn((
+                                    hud::HudLiveText::DrawerHoney,
+                                    Text::new(format!(
                                         "{}: {}",
                                         pick(lang, "Мёд", "Honey"),
                                         format_num_ui(save.honey, lang)
-                                    ),
-                                    THEME.ui_design.font_xs,
-                                    UiPalette::ACCENT_GOLD,
-                                );
-                                common::spawn_label_shadowed(
-                                    stats,
-                                    format!(
+                                    )),
+                                    TextFont {
+                                        font_size: FontSize::Px(THEME.ui_design.font_xs),
+                                        ..default()
+                                    },
+                                    TextColor(UiPalette::ACCENT_GOLD),
+                                    TextShadow {
+                                        offset: Vec2::new(1.5, 1.5),
+                                        color: Color::srgba(0.05, 0.03, 0.02, 0.92),
+                                    },
+                                ));
+                                stats.spawn((
+                                    hud::HudLiveText::DrawerTickets,
+                                    Text::new(format!(
                                         "{}: {}",
                                         pick(lang, "Билеты", "Tickets"),
                                         format_num_ui(save.tickets, lang)
-                                    ),
-                                    THEME.ui_design.font_xs,
-                                    UiPalette::ACCENT_BLUE,
-                                );
-                                common::spawn_label_shadowed(
-                                    stats,
-                                    format!(
+                                    )),
+                                    TextFont {
+                                        font_size: FontSize::Px(THEME.ui_design.font_xs),
+                                        ..default()
+                                    },
+                                    TextColor(UiPalette::ACCENT_BLUE),
+                                    TextShadow {
+                                        offset: Vec2::new(1.5, 1.5),
+                                        color: Color::srgba(0.05, 0.03, 0.02, 0.92),
+                                    },
+                                ));
+                                stats.spawn((
+                                    hud::HudLiveText::DrawerBees,
+                                    Text::new(format!(
                                         "{}: {}/{}",
                                         pick(lang, "Пчёлы", "Bees"),
                                         save.bees.len(),
                                         save.hive_slots
-                                    ),
-                                    THEME.ui_design.font_xs,
-                                    UiPalette::BSS_TIER_GRANDMASTER,
-                                );
+                                    )),
+                                    TextFont {
+                                        font_size: FontSize::Px(THEME.ui_design.font_xs),
+                                        ..default()
+                                    },
+                                    TextColor(UiPalette::BSS_TIER_GRANDMASTER),
+                                    TextShadow {
+                                        offset: Vec2::new(1.5, 1.5),
+                                        color: Color::srgba(0.05, 0.03, 0.02, 0.92),
+                                    },
+                                ));
                             });
                         });
                         common::spawn_action_button(
@@ -2312,20 +2483,21 @@ fn spawn_workshop_drawer(
                             swarm::spawn_bee_index_tab(body, catalog, save, ui, portraits, artwork)
                         }
                         WorkshopTab::Shop => {
-                            shop::spawn_shop_tab(body, catalog, save, snap, ui, portraits)
+                            shop::spawn_shop_tab(body, catalog, save, snap, ui, portraits, artwork)
                         }
                         WorkshopTab::Inventory => {
                             inventory_map_ranks::spawn_inventory_tab(
                                 body,
                                 catalog,
                                 save,
+                                snap,
                                 ui,
                                 portraits,
                                 artwork,
                             )
                         }
                         WorkshopTab::Map => {
-                            inventory_map_ranks::spawn_map_tab(body, catalog, save, snap)
+                            inventory_map_ranks::spawn_map_tab(body, catalog, save, snap, artwork)
                         }
                         WorkshopTab::Ranks => {
                             inventory_map_ranks::spawn_ranks_tab(body, catalog, save, ui, artwork)
@@ -2429,4 +2601,50 @@ fn spawn_workshop_drawer(
                 }
             });
     });
+}
+
+pub fn apply_imported_save_json_text(
+    raw: &str,
+    source_path: Option<&str>,
+    sim: &mut SimEngineResource,
+    ui: &mut UiState,
+    sound_state: &mut SoundEngineState,
+    windows: &mut Query<&mut Window, With<PrimaryWindow>>,
+) {
+    let catalog = sim.engine.catalog().clone();
+    let lang = sim.engine.save().resolved_language();
+    let res = import_save_state_from_text_localized(&catalog, raw, lang);
+    if res.ok {
+        if let Some(imported) = res.state {
+            let now_ms = now_epoch_ms();
+            let resolved_lang = imported.resolved_language();
+            sound_state.set_muted(imported.muted);
+            sim.engine.replace_save_state(imported.clone());
+            let _ = save_state_to_disk(&catalog, &imported, now_ms);
+            if let Ok(mut win) = windows.single_mut() {
+                win.title = window_title(resolved_lang).to_string();
+            }
+            ui.has_saved_progress = true;
+            ui.save_import_open = false;
+            ui.save_import_buffer.clear();
+            ui.selected_bee_uid = None;
+            ui.swap_source_uid = None;
+            ui.confirm_reset = false;
+            ui.banner_toast = None;
+            ui.save_notice = Some(match (resolved_lang, source_path) {
+                (AppLanguage::Ru, Some(p)) => format!("Сохранение импортировано из {p}"),
+                (AppLanguage::Ru, None) => "Сохранение успешно импортировано!".to_string(),
+                (AppLanguage::En, Some(p)) => format!("Save imported from {p}"),
+                (AppLanguage::En, None) => "Save imported successfully!".to_string(),
+            });
+            ui.dirty = true;
+        }
+    } else {
+        ui.save_notice = Some(
+            res.error.unwrap_or_else(|| {
+                pick(lang, "Ошибка импорта JSON.", "JSON import failed.").to_string()
+            }),
+        );
+        ui.dirty = true;
+    }
 }

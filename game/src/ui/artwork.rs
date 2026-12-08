@@ -8,9 +8,25 @@ use bevy::asset::RenderAssetUsages;
 use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use roymed_core::types::{AbilityKind, BadgeId, ItemId, StickerId};
+use roymed_core::types::{
+    AbilityKind, BadgeId, BeltId, BootsId, BossKind, EntityInspectKind, GuardId, ItemId, MaskId,
+    MobKind, ScheduledWorldEventId, StickerId,
+};
 
 use crate::theme::parse_theme_color_or;
+
+/// Категории экипировки для 2D-иконок инвентаря/магазина/HUD.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GearIconKind {
+    Tool,
+    Backpack,
+    Mask,
+    Boots,
+    Belt,
+    Guard,
+    Sprinkler,
+    Amulet,
+}
 
 /// Ключи процедурных 2D-иконок и паттернов интерфейса.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -35,9 +51,16 @@ pub struct UiArtworkCache {
     pub stickers: HashMap<StickerId, Handle<Image>>,
     pub abilities: HashMap<AbilityKind, Handle<Image>>,
     pub badges: HashMap<BadgeId, Handle<Image>>,
+    pub world_events: HashMap<ScheduledWorldEventId, Handle<Image>>,
     pub field_badge_center: Option<Handle<Image>>,
     pub ui_icons: HashMap<UiArtIcon, Handle<Image>>,
     pub items: HashMap<ItemId, Handle<Image>>,
+    pub gears: HashMap<GearIconKind, Handle<Image>>,
+    pub masks: HashMap<MaskId, Handle<Image>>,
+    pub boots: HashMap<BootsId, Handle<Image>>,
+    pub belts: HashMap<BeltId, Handle<Image>>,
+    pub guards: HashMap<GuardId, Handle<Image>>,
+    pub entities: HashMap<EntityInspectKind, Handle<Image>>,
     pub honey_pot: Option<Handle<Image>>,
     pub ticket: Option<Handle<Image>>,
     pub pollen_flower: Option<Handle<Image>>,
@@ -60,6 +83,11 @@ impl UiArtworkCache {
     }
 
     #[inline]
+    pub fn world_event(&self, id: ScheduledWorldEventId) -> Option<Handle<Image>> {
+        self.world_events.get(&id).cloned()
+    }
+
+    #[inline]
     pub fn icon(&self, icon: UiArtIcon) -> Option<Handle<Image>> {
         self.ui_icons.get(&icon).cloned()
     }
@@ -67,6 +95,51 @@ impl UiArtworkCache {
     #[inline]
     pub fn item(&self, id: ItemId) -> Option<Handle<Image>> {
         self.items.get(&id).cloned()
+    }
+
+    #[inline]
+    pub fn gear(&self, kind: GearIconKind) -> Option<Handle<Image>> {
+        self.gears.get(&kind).cloned()
+    }
+
+    #[inline]
+    pub fn mask(&self, id: MaskId) -> Option<Handle<Image>> {
+        self.masks.get(&id).cloned()
+    }
+
+    #[inline]
+    pub fn boots(&self, id: BootsId) -> Option<Handle<Image>> {
+        self.boots.get(&id).cloned()
+    }
+
+    #[inline]
+    pub fn belt(&self, id: BeltId) -> Option<Handle<Image>> {
+        self.belts.get(&id).cloned()
+    }
+
+    #[inline]
+    pub fn guard(&self, id: GuardId) -> Option<Handle<Image>> {
+        self.guards.get(&id).cloned()
+    }
+
+    #[inline]
+    pub fn entity(&self, kind: EntityInspectKind) -> Option<Handle<Image>> {
+        self.entities.get(&kind).cloned()
+    }
+
+    #[inline]
+    pub fn honey_pot(&self) -> Option<Handle<Image>> {
+        self.honey_pot.clone()
+    }
+
+    #[inline]
+    pub fn ticket(&self) -> Option<Handle<Image>> {
+        self.ticket.clone()
+    }
+
+    #[inline]
+    pub fn pollen_flower(&self) -> Option<Handle<Image>> {
+        self.pollen_flower.clone()
     }
 }
 
@@ -228,6 +301,258 @@ pub fn badge_portrait_asset_path(id: Option<BadgeId>) -> &'static str {
     }
 }
 
+pub fn gear_icon_asset_path(kind: GearIconKind) -> &'static str {
+    match kind {
+        GearIconKind::Tool => "icons/gear_tool.png",
+        GearIconKind::Backpack => "icons/gear_backpack.png",
+        GearIconKind::Mask => "icons/gear_mask.png",
+        GearIconKind::Boots => "icons/gear_boots.png",
+        GearIconKind::Belt => "icons/gear_belt.png",
+        GearIconKind::Guard => "icons/gear_guard.png",
+        GearIconKind::Sprinkler => "icons/gear_sprinkler.png",
+        GearIconKind::Amulet => "icons/gear_amulet.png",
+    }
+}
+
+pub fn mask_icon_asset_path(id: MaskId) -> &'static str {
+    match id {
+        MaskId::HoneyMask => "icons/mask_honey.png",
+        MaskId::FireMask => "icons/mask_fire.png",
+        MaskId::BubbleMask => "icons/mask_bubble.png",
+        MaskId::GummyMask => "icons/mask_gummy.png",
+        MaskId::DemonMask => "icons/mask_demon.png",
+        MaskId::DiamondMask => "icons/mask_diamond.png",
+    }
+}
+
+pub fn boots_icon_asset_path(id: BootsId) -> &'static str {
+    match id {
+        BootsId::BeekeepersBoots => "icons/boots_beekeepers.png",
+        BootsId::HikingBoots => "icons/boots_hiking.png",
+        BootsId::FlameTreads => "icons/boots_flame.png",
+        BootsId::BubbleTreads => "icons/boots_bubble.png",
+        BootsId::CoconutClogs => "icons/boots_coconut.png",
+        BootsId::GummyBoots => "icons/boots_gummy.png",
+    }
+}
+
+pub fn belt_icon_asset_path(id: BeltId) -> &'static str {
+    match id {
+        BeltId::MondoBelt => "icons/belt_mondo.png",
+        BeltId::HoneycombBelt => "icons/belt_honeycomb.png",
+        BeltId::FlameBelt => "icons/belt_flame.png",
+        BeltId::TideBelt => "icons/belt_tide.png",
+        BeltId::PetalBelt => "icons/belt_petal.png",
+        BeltId::CoconutBelt => "icons/belt_coconut.png",
+    }
+}
+
+pub fn guard_icon_asset_path(id: GuardId) -> &'static str {
+    match id {
+        GuardId::BraveLeftGuard => "icons/guard_brave_left.png",
+        GuardId::BraveGuard => "icons/guard_brave.png",
+        GuardId::BuckoGuard => "icons/guard_bucko.png",
+        GuardId::RubyLeftGuard => "icons/guard_ruby_left.png",
+        GuardId::SilkLeftGuard => "icons/guard_silk_left.png",
+        GuardId::RileyGuard => "icons/guard_riley.png",
+        GuardId::AquaRightGuard => "icons/guard_aqua_right.png",
+        GuardId::HoneyRightGuard => "icons/guard_honey_right.png",
+        GuardId::CobaltGuard => "icons/guard_cobalt.png",
+        GuardId::CrimsonGuard => "icons/guard_crimson.png",
+        GuardId::PetalLeftGuard => "icons/guard_petal_left.png",
+        GuardId::GummyRightGuard => "icons/guard_gummy_right.png",
+    }
+}
+
+pub fn entity_portrait_asset_path(kind: EntityInspectKind) -> &'static str {
+    match kind {
+        EntityInspectKind::Mob(MobKind::Ladybug) => "portraits/mob_ladybug.png",
+        EntityInspectKind::Mob(MobKind::RhinoBeetle) => "portraits/mob_rhino_beetle.png",
+        EntityInspectKind::Mob(MobKind::Spider) => "portraits/mob_spider.png",
+        EntityInspectKind::Mob(MobKind::Scorpion) => "portraits/mob_scorpion.png",
+        EntityInspectKind::Mob(MobKind::Werewolf) => "portraits/mob_werewolf.png",
+        EntityInspectKind::Mob(MobKind::Mantis) => "portraits/mob_mantis.png",
+        EntityInspectKind::Mob(MobKind::Ant) => "portraits/mob_ant.png",
+        EntityInspectKind::Mob(MobKind::CaveMonster) => "portraits/mob_cave_monster.png",
+        EntityInspectKind::Mob(MobKind::MiniCrab) => "portraits/mob_mini_crab.png",
+        EntityInspectKind::Boss(BossKind::KingBeetle) => "portraits/boss_king_beetle.png",
+        EntityInspectKind::Boss(BossKind::StumpSnail) => "portraits/boss_stump_snail.png",
+        EntityInspectKind::Boss(BossKind::MondoChick) => "portraits/boss_mondo_chick.png",
+        EntityInspectKind::Boss(BossKind::CoconutCrab) => "portraits/boss_coconut_crab.png",
+        EntityInspectKind::Boss(BossKind::TunnelGolem) => "portraits/boss_tunnel_golem.png",
+    }
+}
+
+const ALL_GEAR_KINDS: [GearIconKind; 8] = [
+    GearIconKind::Tool,
+    GearIconKind::Backpack,
+    GearIconKind::Mask,
+    GearIconKind::Boots,
+    GearIconKind::Belt,
+    GearIconKind::Guard,
+    GearIconKind::Sprinkler,
+    GearIconKind::Amulet,
+];
+
+const ALL_MASK_IDS: [MaskId; 6] = [
+    MaskId::HoneyMask,
+    MaskId::FireMask,
+    MaskId::BubbleMask,
+    MaskId::GummyMask,
+    MaskId::DemonMask,
+    MaskId::DiamondMask,
+];
+
+const ALL_BOOTS_IDS: [BootsId; 6] = [
+    BootsId::BeekeepersBoots,
+    BootsId::HikingBoots,
+    BootsId::FlameTreads,
+    BootsId::BubbleTreads,
+    BootsId::CoconutClogs,
+    BootsId::GummyBoots,
+];
+
+const ALL_BELT_IDS: [BeltId; 6] = [
+    BeltId::MondoBelt,
+    BeltId::HoneycombBelt,
+    BeltId::FlameBelt,
+    BeltId::TideBelt,
+    BeltId::PetalBelt,
+    BeltId::CoconutBelt,
+];
+
+const ALL_GUARD_IDS: [GuardId; 12] = [
+    GuardId::BraveLeftGuard,
+    GuardId::BraveGuard,
+    GuardId::BuckoGuard,
+    GuardId::RubyLeftGuard,
+    GuardId::SilkLeftGuard,
+    GuardId::RileyGuard,
+    GuardId::AquaRightGuard,
+    GuardId::HoneyRightGuard,
+    GuardId::CobaltGuard,
+    GuardId::CrimsonGuard,
+    GuardId::PetalLeftGuard,
+    GuardId::GummyRightGuard,
+];
+
+const ALL_ENTITY_KINDS: [EntityInspectKind; 14] = [
+    EntityInspectKind::Mob(MobKind::Ladybug),
+    EntityInspectKind::Mob(MobKind::RhinoBeetle),
+    EntityInspectKind::Mob(MobKind::Spider),
+    EntityInspectKind::Mob(MobKind::Scorpion),
+    EntityInspectKind::Mob(MobKind::Werewolf),
+    EntityInspectKind::Mob(MobKind::Mantis),
+    EntityInspectKind::Mob(MobKind::Ant),
+    EntityInspectKind::Mob(MobKind::CaveMonster),
+    EntityInspectKind::Mob(MobKind::MiniCrab),
+    EntityInspectKind::Boss(BossKind::KingBeetle),
+    EntityInspectKind::Boss(BossKind::StumpSnail),
+    EntityInspectKind::Boss(BossKind::MondoChick),
+    EntityInspectKind::Boss(BossKind::CoconutCrab),
+    EntityInspectKind::Boss(BossKind::TunnelGolem),
+];
+
+const ALL_WORLD_EVENT_IDS: [ScheduledWorldEventId; 6] = [
+    ScheduledWorldEventId::Sprout,
+    ScheduledWorldEventId::Honeystorm,
+    ScheduledWorldEventId::MeteorShower,
+    ScheduledWorldEventId::GumdropRain,
+    ScheduledWorldEventId::StickBug,
+    ScheduledWorldEventId::MondoChick,
+];
+
+pub fn sticker_icon_asset_path(id: StickerId) -> &'static str {
+    match id {
+        StickerId::SimpleSun => "icons/sticker_simple_sun.png",
+        StickerId::GoldenFlower => "icons/sticker_golden_flower.png",
+        StickerId::HoneyDrop => "icons/sticker_honey_drop.png",
+        StickerId::BlueHive => "icons/sticker_blue_hive.png",
+        StickerId::CrimsonFlame => "icons/sticker_crimson_flame.png",
+        StickerId::CobaltStar => "icons/sticker_cobalt_star.png",
+        StickerId::RubberDuck => "icons/sticker_rubber_duck.png",
+        StickerId::RobotBee => "icons/sticker_robot_bee.png",
+        StickerId::CogGear => "icons/sticker_cog_gear.png",
+        StickerId::GlitchCube => "icons/sticker_glitch_cube.png",
+        StickerId::DiamondCrown => "icons/sticker_diamond_crown.png",
+        StickerId::TrafficLight => "icons/sticker_traffic_light.png",
+        StickerId::TinyHouse => "icons/sticker_tiny_house.png",
+        StickerId::RainbowCloud => "icons/sticker_rainbow_cloud.png",
+        StickerId::MythicEggSticker => "icons/sticker_mythic_egg_sticker.png",
+        StickerId::LadybugSpot => "icons/sticker_ladybug_spot.png",
+        StickerId::RhinoHorn => "icons/sticker_rhino_horn.png",
+        StickerId::SpiderFang => "icons/sticker_spider_fang.png",
+        StickerId::MantisBlade => "icons/sticker_mantis_blade.png",
+        StickerId::ScorpionTail => "icons/sticker_scorpion_tail.png",
+        StickerId::StumpShroom => "icons/sticker_stump_shroom.png",
+        StickerId::CrystalShard => "icons/sticker_crystal_shard.png",
+    }
+}
+
+pub fn ability_icon_asset_path(kind: AbilityKind) -> &'static str {
+    match kind {
+        AbilityKind::Haste => "icons/ability_haste.png",
+        AbilityKind::Focus => "icons/ability_focus.png",
+        AbilityKind::Melody => "icons/ability_melody.png",
+        AbilityKind::Bomb => "icons/ability_bomb.png",
+        AbilityKind::HoneyMark => "icons/ability_honey_mark.png",
+        AbilityKind::PollenMark => "icons/ability_pollen_mark.png",
+        AbilityKind::Inspire => "icons/ability_inspire.png",
+        AbilityKind::BlueBoost => "icons/ability_blue_boost.png",
+        AbilityKind::RedBoost => "icons/ability_red_boost.png",
+        AbilityKind::WhiteBoost => "icons/ability_white_boost.png",
+        AbilityKind::TabbyLove => "icons/ability_tabby_love.png",
+        AbilityKind::Beamstorm => "icons/ability_beamstorm.png",
+        AbilityKind::GumdropBarrage => "icons/ability_gumdrop_barrage.png",
+        AbilityKind::RedPulse => "icons/ability_red_pulse.png",
+        AbilityKind::BluePulse => "icons/ability_blue_pulse.png",
+        AbilityKind::FestiveGift => "icons/ability_festive_gift.png",
+        AbilityKind::MindHack => "icons/ability_mind_hack.png",
+    }
+}
+
+pub fn world_event_icon_asset_path(id: ScheduledWorldEventId) -> &'static str {
+    match id {
+        ScheduledWorldEventId::Sprout => "icons/event_sprout.png",
+        ScheduledWorldEventId::Honeystorm => "icons/event_honeystorm.png",
+        ScheduledWorldEventId::MeteorShower => "icons/event_meteor_shower.png",
+        ScheduledWorldEventId::GumdropRain => "icons/event_gumdrop_rain.png",
+        ScheduledWorldEventId::StickBug => "icons/event_stick_bug.png",
+        ScheduledWorldEventId::MondoChick => "icons/event_mondo_chick.png",
+    }
+}
+
+pub fn ui_icon_asset_path(icon: UiArtIcon) -> Option<&'static str> {
+    match icon {
+        UiArtIcon::NavSwarm => Some("icons/ui_nav_swarm.png"),
+        UiArtIcon::NavMap => Some("icons/ui_nav_map.png"),
+        UiArtIcon::NavIndex => Some("icons/ui_nav_index.png"),
+        UiArtIcon::NavRanks => Some("icons/ui_nav_ranks.png"),
+        UiArtIcon::NavPause => Some("icons/ui_nav_pause.png"),
+        UiArtIcon::NavShop => Some("icons/ui_nav_shop.png"),
+        UiArtIcon::NavBag => Some("icons/ui_nav_bag.png"),
+        UiArtIcon::CheckboxTick => Some("icons/ui_checkbox_tick.png"),
+        UiArtIcon::GiftedStar => Some("icons/ui_gifted_star.png"),
+        UiArtIcon::RankCrest => Some("icons/ui_rank_crest.png"),
+        UiArtIcon::HoneyBarOverlay | UiArtIcon::PollenBarOverlay => None,
+    }
+}
+
+const ALL_UI_ART_ICONS: [UiArtIcon; 12] = [
+    UiArtIcon::NavSwarm,
+    UiArtIcon::NavMap,
+    UiArtIcon::NavIndex,
+    UiArtIcon::NavRanks,
+    UiArtIcon::NavPause,
+    UiArtIcon::NavShop,
+    UiArtIcon::NavBag,
+    UiArtIcon::CheckboxTick,
+    UiArtIcon::GiftedStar,
+    UiArtIcon::RankCrest,
+    UiArtIcon::HoneyBarOverlay,
+    UiArtIcon::PollenBarOverlay,
+];
+
 fn setup_ui_artwork_system(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -236,31 +561,44 @@ fn setup_ui_artwork_system(
 ) {
     let mut cache = UiArtworkCache::default();
 
-    for id in ALL_STICKER_IDS {
-        let accent = catalog_res
-            .as_ref()
-            .and_then(|sim| {
-                sim.engine
-                    .catalog()
-                    .stickers
-                    .stickers
-                    .iter()
-                    .find(|s| s.id == id)
-                    .map(|s| parse_theme_color_or(&s.accent_color, Color::srgb_u8(0xFA, 0xCC, 0x15)))
-            })
-            .unwrap_or_else(|| default_sticker_accent(id));
-        let img = build_sticker_image(id, accent);
-        cache.stickers.insert(id, images.add(img));
-    }
-
-    for kind in ALL_ABILITY_KINDS {
-        let img = build_ability_image(kind);
-        cache.abilities.insert(kind, images.add(img));
-    }
-
     if let Some(server) = asset_server.as_deref() {
+        for id in ALL_STICKER_IDS {
+            cache
+                .stickers
+                .insert(id, server.load(sticker_icon_asset_path(id)));
+        }
+        for kind in ALL_ABILITY_KINDS {
+            cache
+                .abilities
+                .insert(kind, server.load(ability_icon_asset_path(kind)));
+        }
+        for id in ALL_WORLD_EVENT_IDS {
+            cache
+                .world_events
+                .insert(id, server.load(world_event_icon_asset_path(id)));
+        }
         for id in ALL_ITEM_IDS {
             cache.items.insert(id, server.load(item_icon_asset_path(id)));
+        }
+        for kind in ALL_GEAR_KINDS {
+            cache.gears.insert(kind, server.load(gear_icon_asset_path(kind)));
+        }
+        for id in ALL_MASK_IDS {
+            cache.masks.insert(id, server.load(mask_icon_asset_path(id)));
+        }
+        for id in ALL_BOOTS_IDS {
+            cache.boots.insert(id, server.load(boots_icon_asset_path(id)));
+        }
+        for id in ALL_BELT_IDS {
+            cache.belts.insert(id, server.load(belt_icon_asset_path(id)));
+        }
+        for id in ALL_GUARD_IDS {
+            cache.guards.insert(id, server.load(guard_icon_asset_path(id)));
+        }
+        for kind in ALL_ENTITY_KINDS {
+            cache
+                .entities
+                .insert(kind, server.load(entity_portrait_asset_path(kind)));
         }
         cache.honey_pot = Some(server.load("icons/honey_pot.png"));
         cache.ticket = Some(server.load("icons/ticket.png"));
@@ -272,29 +610,50 @@ fn setup_ui_artwork_system(
                 .insert(id, server.load(badge_portrait_asset_path(Some(id))));
         }
         cache.field_badge_center = Some(server.load(badge_portrait_asset_path(None)));
+
+        for icon in ALL_UI_ART_ICONS {
+            if let Some(path) = ui_icon_asset_path(icon) {
+                cache.ui_icons.insert(icon, server.load(path));
+            } else {
+                cache
+                    .ui_icons
+                    .insert(icon, images.add(build_ui_icon_image(icon)));
+            }
+        }
     } else {
+        for id in ALL_STICKER_IDS {
+            let accent = catalog_res
+                .as_ref()
+                .and_then(|sim| {
+                    sim.engine
+                        .catalog()
+                        .stickers
+                        .stickers
+                        .iter()
+                        .find(|s| s.id == id)
+                        .map(|s| parse_theme_color_or(&s.accent_color, Color::srgb_u8(0xFA, 0xCC, 0x15)))
+                })
+                .unwrap_or_else(|| default_sticker_accent(id));
+            let img = build_sticker_image(id, accent);
+            cache.stickers.insert(id, images.add(img));
+        }
+
+        for kind in ALL_ABILITY_KINDS {
+            let img = build_ability_image(kind);
+            cache.abilities.insert(kind, images.add(img));
+        }
+
         for id in ALL_BADGE_IDS {
             let img = build_badge_emblem_image(Some(id));
             cache.badges.insert(id, images.add(img));
         }
         cache.field_badge_center = Some(images.add(build_badge_emblem_image(None)));
-    }
 
-    for icon in [
-        UiArtIcon::NavSwarm,
-        UiArtIcon::NavMap,
-        UiArtIcon::NavIndex,
-        UiArtIcon::NavRanks,
-        UiArtIcon::NavPause,
-        UiArtIcon::NavShop,
-        UiArtIcon::NavBag,
-        UiArtIcon::CheckboxTick,
-        UiArtIcon::GiftedStar,
-        UiArtIcon::RankCrest,
-        UiArtIcon::HoneyBarOverlay,
-        UiArtIcon::PollenBarOverlay,
-    ] {
-        cache.ui_icons.insert(icon, images.add(build_ui_icon_image(icon)));
+        for icon in ALL_UI_ART_ICONS {
+            cache
+                .ui_icons
+                .insert(icon, images.add(build_ui_icon_image(icon)));
+        }
     }
 
     commands.insert_resource(cache);
@@ -1293,5 +1652,92 @@ mod tests {
             assert!(data.iter().skip(3).step_by(4).any(|&a| a > 10), "empty alpha for {icon:?}");
             assert!(seen.insert(data.clone()), "duplicate ui icon for {icon:?}");
         }
+    }
+
+    #[test]
+    fn all_generated_png_icons_exist_on_disk() {
+        let assets_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+        for id in ALL_STICKER_IDS {
+            let p = assets_dir.join(sticker_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing sticker png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty sticker png {}", p.display());
+        }
+        for kind in ALL_ABILITY_KINDS {
+            let p = assets_dir.join(ability_icon_asset_path(kind));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing ability png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty ability png {}", p.display());
+        }
+        for id in ALL_WORLD_EVENT_IDS {
+            let p = assets_dir.join(world_event_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing world event png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty world event png {}", p.display());
+        }
+        for icon in ALL_UI_ART_ICONS {
+            if let Some(rel) = ui_icon_asset_path(icon) {
+                let p = assets_dir.join(rel);
+                let meta = std::fs::metadata(&p)
+                    .unwrap_or_else(|e| panic!("missing ui icon png {}: {e}", p.display()));
+                assert!(meta.len() > 256, "empty ui icon png {}", p.display());
+            }
+        }
+        for id in ALL_ITEM_IDS {
+            let p = assets_dir.join(item_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing item png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty item png {}", p.display());
+        }
+        for kind in ALL_GEAR_KINDS {
+            let p = assets_dir.join(gear_icon_asset_path(kind));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing gear png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty gear png {}", p.display());
+        }
+        for id in ALL_MASK_IDS {
+            let p = assets_dir.join(mask_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing mask png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty mask png {}", p.display());
+        }
+        for id in ALL_BOOTS_IDS {
+            let p = assets_dir.join(boots_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing boots png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty boots png {}", p.display());
+        }
+        for id in ALL_BELT_IDS {
+            let p = assets_dir.join(belt_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing belt png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty belt png {}", p.display());
+        }
+        for id in ALL_GUARD_IDS {
+            let p = assets_dir.join(guard_icon_asset_path(id));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing guard png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty guard png {}", p.display());
+        }
+        for kind in ALL_ENTITY_KINDS {
+            let p = assets_dir.join(entity_portrait_asset_path(kind));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing entity portrait png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty entity portrait png {}", p.display());
+        }
+        for id in ALL_BADGE_IDS {
+            let p = assets_dir.join(badge_portrait_asset_path(Some(id)));
+            let meta = std::fs::metadata(&p)
+                .unwrap_or_else(|e| panic!("missing badge portrait png {}: {e}", p.display()));
+            assert!(meta.len() > 256, "empty badge portrait png {}", p.display());
+        }
+        let field_badge_p = assets_dir.join(badge_portrait_asset_path(None));
+        assert!(
+            std::fs::metadata(&field_badge_p)
+                .map(|m| m.len() > 256)
+                .unwrap_or(false),
+            "missing field badge png {}",
+            field_badge_p.display()
+        );
     }
 }

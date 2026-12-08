@@ -4,7 +4,7 @@ use bevy::prelude::*;
 use roymed_core::catalog::GameCatalog;
 use roymed_core::engine::StaticCollider;
 use roymed_core::random::hash2d;
-use roymed_core::types::{BossSpawnMode, FieldDef, FieldId, FieldLandmark, GateSide};
+use roymed_core::types::{BossSpawnMode, FieldDef, FieldId, FieldLandmark};
 
 use crate::render::mesh_builder::ColorMeshBuilder;
 use crate::render::types::{sim_to_world_xz, SIM_TO_WORLD};
@@ -53,20 +53,6 @@ pub fn is_clear_decor_spot(catalog: &GameCatalog, wx: f64, wy: f64, wall_inset: 
         }
     }
     true
-}
-
-#[inline]
-pub(super) fn field_gate_center_and_orient(field: &FieldDef) -> (f64, f64, bool) {
-    let f_left = field.cx - field.half_w;
-    let f_right = field.cx + field.half_w;
-    let f_top = field.cy - field.half_h;
-    let f_bot = field.cy + field.half_h;
-    match field.gate_side {
-        GateSide::North => (field.cx, f_top - 14.0, true),
-        GateSide::South => (field.cx, f_bot + 14.0, true),
-        GateSide::West => (f_left - 14.0, field.cy, false),
-        GateSide::East => (f_right + 14.0, field.cy, false),
-    }
 }
 
 /// Строит полный статический 3D-комплекс поля: однородную зелёную лужайку (плюс альпийские террасы
@@ -611,25 +597,25 @@ pub fn build_world_colliders(catalog: &GameCatalog) -> Vec<StaticCollider> {
     let wall_inset = catalog.constants.world_half_size - 56.0;
     let s = SIM_TO_WORLD as f64;
 
-    // 1. Все объекты процедурного декора мира (в точном соответствии с macro-чанками)
+    // 1. Все объекты процедурного декора мира (в точном соответствии с macro-чанками и поворотом)
     let min_world_chunk = (-catalog.constants.world_half_size / CHUNK_SIZE).floor() as i32;
     let max_world_chunk = (catalog.constants.world_half_size / CHUNK_SIZE).ceil() as i32 - 1;
     for cy in min_world_chunk..=max_world_chunk {
         for cx in min_world_chunk..=max_world_chunk {
             for spec in sample_chunk_decor_specs(catalog, cx, cy, wall_inset) {
-                out.push(StaticCollider::from_center(
-                    spec.wx,
-                    spec.wy,
-                    spec.half_w_sim,
-                    spec.half_h_sim,
-                    spec.top_alt,
-                    spec.walkable_top,
-                ));
+                out.push(StaticCollider {
+                    min_x: spec.min_x_sim,
+                    max_x: spec.max_x_sim,
+                    min_y: spec.min_y_sim,
+                    max_y: spec.max_y_sim,
+                    top_alt: spec.top_alt.max(1.0),
+                    walkable_top: spec.walkable_top,
+                });
             }
         }
     }
 
-    // 2. Угловые тумбы-фонари на площади улья (можно запрыгнуть на тумбу)
+    // 2. Угловые тумбы-фонари на площади улья (основание 22×22, высота 0.93)
     let plaza = &catalog.constants.hive_plaza;
     let px1 = plaza.cx - plaza.half_w;
     let px2 = plaza.cx + plaza.half_w;
@@ -641,17 +627,21 @@ pub fn build_world_colliders(catalog: &GameCatalog) -> Vec<StaticCollider> {
         (px1 + 26.0, py2 - 26.0),
         (px2 - 26.0, py2 - 26.0),
     ] {
-        out.push(StaticCollider::from_center(bx, by, 12.0, 12.0, 0.94 / s, true));
+        out.push(StaticCollider::from_center(bx, by, 11.0, 11.0, 0.93 / s, true));
     }
 
-    // 3. Станции мира: Блендер и Робо-Терминал
+    // 3. Станции мира: Блендер (60×36) и Робо-Терминал (62×38)
     let bpos = &catalog.constants.blender_station_pos;
-    out.push(StaticCollider::from_center(bpos.x, bpos.y, 28.0, 17.0, 4.1 / s, false));
+    out.push(StaticCollider::from_center(bpos.x, bpos.y, 30.0, 18.0, 4.1 / s, false));
     let rpos = &catalog.constants.robo_station_pos;
-    out.push(StaticCollider::from_center(rpos.x, rpos.y, 30.0, 18.0, 4.2 / s, false));
+    out.push(StaticCollider::from_center(rpos.x, rpos.y, 31.0, 19.0, 4.2 / s, false));
 
     // 4. Все 3D-достопримечательности и угловые пропы 17 полей + террасы MountainTop (кроме цветов)
     let d = THEME.scales.decor_scale_mult;
+    let lm_scale = 0.70 + 0.30 * d;
+    let non_lm_scale = 0.72 + 0.28 * d;
+    let crag_scale = 0.75 + 0.25 * d;
+
     for field in &catalog.world.fields {
         let rx = field.cx - field.half_w;
         let ry = field.cy - field.half_h;
@@ -679,43 +669,69 @@ pub fn build_world_colliders(catalog: &GameCatalog) -> Vec<StaticCollider> {
                         ty + 3.0,
                         half_w,
                         10.0,
-                        0.55 / s,
+                        0.54 / s,
                         true,
                     ));
                 }
             }
             // Каирн на северном краю
             out.push(StaticCollider::from_center(field.cx, ry - 12.0, 24.0, 22.0, 3.5 / s, false));
+            let push_crag_col = |out: &mut Vec<StaticCollider>, cx_l: f64, cy_l: f64, sz: f64, snowy: bool| {
+                let bs = sz * crag_scale;
+                let h_fac = if snowy { 1.58 } else { 1.40 };
+                out.push(StaticCollider {
+                    min_x: cx_l - 0.70 * bs,
+                    max_x: cx_l + 0.90 * bs,
+                    min_y: cy_l - 0.65 * bs,
+                    max_y: cy_l + 0.65 * bs,
+                    top_alt: (h_fac * bs).max(1.0),
+                    walkable_top: false,
+                });
+            };
             for i in 0..8 {
                 let y_off = ry + 95.0 + (i as f64) * 160.0;
-                out.push(StaticCollider::from_center(rx - 34.0, y_off, 24.0, 24.0, 3.0 / s, false));
-                out.push(StaticCollider::from_center(r_right + 34.0, y_off, 24.0, 24.0, 3.0 / s, false));
+                let snowy = i < 5;
+                push_crag_col(&mut out, rx - 34.0, y_off, 22.0 + hash2d(i * 17, 101) * 12.0, snowy);
+                push_crag_col(&mut out, r_right + 34.0, y_off, 22.0 + hash2d(i * 23, 202) * 12.0, snowy);
             }
             for i in 0..9 {
                 let x_off = rx + 95.0 + (i as f64) * 210.0;
-                out.push(StaticCollider::from_center(x_off, ry - 32.0, 24.0, 24.0, 3.2 / s, false));
+                push_crag_col(&mut out, x_off, ry - 32.0, 24.0 + hash2d(i * 31, 303) * 12.0, true);
             }
         }
 
         match field.landmark {
             Some(FieldLandmark::Stump) => {
+                let r_base = 56.0 * d * 0.65;
                 out.push(StaticCollider::from_center(
                     field.cx,
                     ry - 72.0,
-                    38.0 * d * 0.65,
-                    34.0 * d * 0.65,
-                    (3.2 * d * 0.55) / s,
+                    r_base,
+                    r_base,
+                    (3.19 * d * 0.55) / s,
                     true,
                 ));
             }
             Some(FieldLandmark::Pine) => {
-                for &(px, py) in &[
+                for (idx, &(px, py)) in [
                     (rx - 64.0, ry - 36.0),
                     (r_right + 64.0, ry - 36.0),
                     (rx - 64.0, r_bot + 36.0),
                     (r_right + 64.0, r_bot + 36.0),
-                ] {
-                    out.push(StaticCollider::from_center(px, py, 20.0, 20.0, 140.0, false));
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let sz = 0.92 + hash2d(idx as i32 * 13, 77) * 0.36;
+                    let half = 24.0 * lm_scale * sz;
+                    out.push(StaticCollider::from_center(
+                        px,
+                        py,
+                        half,
+                        half,
+                        (5.95 * d * 0.5 * sz) / s,
+                        false,
+                    ));
                 }
             }
             Some(FieldLandmark::Mountain) => {
@@ -724,29 +740,167 @@ pub fn build_world_colliders(catalog: &GameCatalog) -> Vec<StaticCollider> {
                     (r_right + 68.0, ry - 32.0, 1.05),
                     (field.cx, ry - 72.0, 1.35),
                 ] {
-                    out.push(StaticCollider::from_center(mx, my, 24.0 * sc, 22.0 * sc, 120.0, false));
+                    let bsc = sc * d * 0.65;
+                    let r_main = 36.0 * bsc;
+                    let side_cx = mx + 15.0 * lm_scale * sc;
+                    let side_cy = my + 10.0 * lm_scale * sc;
+                    let r_side = 20.0 * bsc;
+                    let gem_min_x = mx - 19.0 * lm_scale * sc - 7.5 * lm_scale * sc;
+                    out.push(StaticCollider {
+                        min_x: (mx - r_main).min(gem_min_x),
+                        max_x: (mx + r_main).max(side_cx + r_side),
+                        min_y: my - r_main,
+                        max_y: (my + r_main).max(side_cy + r_side),
+                        top_alt: ((5.65 * bsc) / s).max(1.0),
+                        walkable_top: false,
+                    });
                 }
             }
-            Some(FieldLandmark::Cactus)
-            | Some(FieldLandmark::Coconut)
-            | Some(FieldLandmark::Pepper) => {
-                for &(px, py) in &[
+            Some(FieldLandmark::Cactus) => {
+                for (idx, &(px, py)) in [
                     (rx - 58.0, ry - 26.0),
                     (r_right + 58.0, ry - 26.0),
                     (rx - 58.0, r_bot + 26.0),
                     (r_right + 58.0, r_bot + 26.0),
-                ] {
-                    out.push(StaticCollider::from_center(px, py, 16.0, 16.0, 95.0, false));
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let sz = 0.90 + hash2d(idx as i32 * 19, 31) * 0.32;
+                    let hx = 22.5 * lm_scale * sz;
+                    let hz = 16.5 * lm_scale * sz;
+                    out.push(StaticCollider::from_center(
+                        px,
+                        py,
+                        hx,
+                        hz,
+                        (5.40 * d * 0.62 * sz) / s,
+                        false,
+                    ));
+                }
+            }
+            Some(FieldLandmark::Coconut) => {
+                for (idx, &(px, py)) in [
+                    (rx - 62.0, ry - 26.0),
+                    (r_right + 62.0, ry - 26.0),
+                    (rx - 62.0, r_bot + 30.0),
+                    (r_right + 62.0, r_bot + 30.0),
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let sz = 0.92 + hash2d(idx as i32 * 29, 43) * 0.30;
+                    let r_mound = 21.0 * lm_scale * sz;
+                    out.push(StaticCollider::from_center(
+                        px,
+                        py,
+                        r_mound,
+                        r_mound,
+                        (4.5 * d * 0.65 * sz) / s,
+                        false,
+                    ));
+                }
+            }
+            Some(FieldLandmark::Pepper) => {
+                for (idx, &(px, py)) in [
+                    (rx - 58.0, ry - 26.0),
+                    (r_right + 58.0, ry - 26.0),
+                    (rx - 58.0, r_bot + 26.0),
+                    (r_right + 58.0, r_bot + 26.0),
+                ]
+                .iter()
+                .enumerate()
+                {
+                    let sz = 0.94 + hash2d(idx as i32 * 37, 17) * 0.28;
+                    let r_base = 22.0 * lm_scale * sz;
+                    out.push(StaticCollider::from_center(
+                        px,
+                        py,
+                        r_base,
+                        r_base,
+                        (4.5 * sz) / s,
+                        false,
+                    ));
                 }
             }
             _ => {
-                for &(px, py) in &[
+                let corners = [
                     (rx - 54.0, ry - 24.0),
                     (r_right + 54.0, ry - 24.0),
                     (rx - 54.0, r_bot + 26.0),
                     (r_right + 54.0, r_bot + 26.0),
-                ] {
-                    out.push(StaticCollider::from_center(px, py, 15.0, 15.0, 52.0, true));
+                ];
+                match field.id {
+                    FieldId::Dandelion | FieldId::Sunflower => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.90 + hash2d(idx as i32 * 11, 5) * 0.30;
+                            let r = 12.0 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (3.3 * sz) / s, false));
+                        }
+                    }
+                    FieldId::Mushroom => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 23, 9) * 0.30;
+                            let r = 20.5 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (3.0 * sz) / s, true));
+                        }
+                    }
+                    FieldId::BlueFlower | FieldId::Clover => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.90 + hash2d(idx as i32 * 17, 41) * 0.30;
+                            out.push(StaticCollider::from_center(
+                                px,
+                                py,
+                                16.0 * non_lm_scale * sz,
+                                15.0 * non_lm_scale * sz,
+                                (2.8 * sz) / s,
+                                false,
+                            ));
+                        }
+                    }
+                    FieldId::Strawberry => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 7, 19) * 0.28;
+                            let r = 18.0 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (3.1 * sz) / s, true));
+                        }
+                    }
+                    FieldId::Bamboo => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 31, 3) * 0.30;
+                            let r = 18.5 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (4.5 * sz) / s, false));
+                        }
+                    }
+                    FieldId::Pineapple => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 41, 13) * 0.30;
+                            let r = 13.5 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (3.4 * sz) / s, false));
+                        }
+                    }
+                    FieldId::Pumpkin => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 47, 29) * 0.30;
+                            let r = 16.0 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (3.25 * sz) / s, true));
+                        }
+                    }
+                    FieldId::Rose => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 53, 61) * 0.30;
+                            let r = 17.5 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (2.7 * sz) / s, false));
+                        }
+                    }
+                    FieldId::Spider => {
+                        for (idx, &(px, py)) in corners.iter().enumerate() {
+                            let sz = 0.92 + hash2d(idx as i32 * 59, 83) * 0.30;
+                            let r = 18.0 * non_lm_scale * sz;
+                            out.push(StaticCollider::from_center(px, py, r, r, (3.2 * sz) / s, true));
+                        }
+                    }
+                    _ => {}
                 }
             }
         }

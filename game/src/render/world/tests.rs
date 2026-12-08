@@ -82,3 +82,114 @@ fn e1_expanded_world_keeps_hive_plaza_centered_unstretched_road_widths_and_valid
     // Центр улья занят и не является чистым местом для декора
     assert!(!is_clear_decor_spot(cat, 0.0, 0.0, half - 56.0));
 }
+
+#[test]
+fn station_glb_models_exist_and_world_colliders_match_visual_bounds() {
+    let assets_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+    for rel in [
+        buildings::BLENDER_STATION_MODEL_PATH,
+        buildings::ROBO_STATION_MODEL_PATH,
+    ] {
+        let full = assets_root.join(rel);
+        let meta = std::fs::metadata(&full)
+            .unwrap_or_else(|e| panic!("missing station glb {}: {e}", full.display()));
+        assert!(
+            meta.len() > 256,
+            "station glb {} looks too small ({} bytes)",
+            full.display(),
+            meta.len()
+        );
+    }
+
+    let cat = global_catalog().expect("catalog");
+    for sp in &cat.equipment.sprinklers {
+        let full = assets_root.join(buildings::sprinkler_model_asset_path(sp.id));
+        let meta = std::fs::metadata(&full)
+            .unwrap_or_else(|e| panic!("missing sprinkler glb {}: {e}", full.display()));
+        assert!(
+            meta.len() > 256,
+            "sprinkler glb {} looks too small ({} bytes)",
+            full.display(),
+            meta.len()
+        );
+    }
+    let colliders = build_world_colliders(cat);
+    assert!(colliders.len() > 100);
+
+    // Non-MountainTop flower beds must stay completely clear of static obstacle colliders.
+    for f in &cat.world.fields {
+        if f.id == roymed_core::types::FieldId::MountainTop {
+            // Ensure MountainTop has no phantom corner blocks at ±54 / -24, +26
+            let rx = f.cx - f.half_w;
+            let ry = f.cy - f.half_h;
+            let r_right = f.cx + f.half_w;
+            let r_bot = f.cy + f.half_h;
+            for &(px, py) in &[
+                (rx - 54.0, ry - 24.0),
+                (r_right + 54.0, ry - 24.0),
+                (rx - 54.0, r_bot + 26.0),
+                (r_right + 54.0, r_bot + 26.0),
+            ] {
+                assert!(
+                    !colliders.iter().any(|c| {
+                        let cx = (c.min_x + c.max_x) * 0.5;
+                        let cy = (c.min_y + c.max_y) * 0.5;
+                        (cx - px).abs() < 1.0 && (cy - py).abs() < 1.0
+                    }),
+                    "MountainTop must not spawn phantom corner collider at ({px}, {py})"
+                );
+            }
+            continue;
+        }
+
+        let in_min_x = f.cx - f.half_w + 4.0;
+        let in_max_x = f.cx + f.half_w - 4.0;
+        let in_min_y = f.cy - f.half_h + 4.0;
+        let in_max_y = f.cy + f.half_h - 4.0;
+        for c in &colliders {
+            let overlaps = c.max_x > in_min_x
+                && c.min_x < in_max_x
+                && c.max_y > in_min_y
+                && c.min_y < in_max_y;
+            assert!(
+                !overlaps,
+                "collider {:?} overlaps flower bed {:?}",
+                c, f.id
+            );
+        }
+
+        if f.landmark == Some(roymed_core::types::FieldLandmark::Coconut) {
+            let rx = f.cx - f.half_w;
+            let r_bot = f.cy + f.half_h;
+            let target_x = rx - 62.0;
+            let target_y = r_bot + 30.0;
+            assert!(
+                colliders.iter().any(|c| {
+                    let cx = (c.min_x + c.max_x) * 0.5;
+                    let cy = (c.min_y + c.max_y) * 0.5;
+                    (cx - target_x).abs() < 0.5 && (cy - target_y).abs() < 0.5
+                }),
+                "Coconut collider missing at ({target_x}, {target_y})"
+            );
+        }
+
+        if f.landmark == Some(roymed_core::types::FieldLandmark::Stump) {
+            let ry = f.cy - f.half_h;
+            let expected_half = 56.0 * crate::theme::THEME.scales.decor_scale_mult * 0.65;
+            let stump_col = colliders
+                .iter()
+                .find(|c| {
+                    let cx = (c.min_x + c.max_x) * 0.5;
+                    let cy = (c.min_y + c.max_y) * 0.5;
+                    (cx - f.cx).abs() < 0.5 && (cy - (ry - 72.0)).abs() < 0.5
+                })
+                .expect("Stump landmark collider missing");
+            let half_w = (stump_col.max_x - stump_col.min_x) * 0.5;
+            assert!(
+                (half_w - expected_half).abs() < 0.5,
+                "Stump collider half_w {half_w} != expected {expected_half}"
+            );
+        }
+    }
+}
+

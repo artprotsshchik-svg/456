@@ -218,12 +218,60 @@ pub fn compute_flower_hop_px(bounce: f64) -> f64 {
     }
 }
 
-/// Кеш общих 3D-мешей и процедурных 64x64 top-down текстур цветов (`FlowerAssetCache`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct FlowerBaseSpecKey {
+    style: FlowerStyle,
+    pollen_color: PollenColor,
+    tier: u8,
+    special_type: FlowerSpecialType,
+    phase: FlowerPhase,
+}
+
+impl FlowerBaseSpecKey {
+    #[inline]
+    fn from_flower(
+        style: FlowerStyle,
+        pollen_color: PollenColor,
+        tier: u8,
+        special_type: FlowerSpecialType,
+        phase: FlowerPhase,
+    ) -> Self {
+        let tier = tier.min(2);
+        let effective_style = if special_type == FlowerSpecialType::Golden {
+            FlowerStyle::Dandelion
+        } else {
+            style
+        };
+        let (effective_special, effective_color) =
+            if matches!(phase, FlowerPhase::Empty | FlowerPhase::Sprout) {
+                (FlowerSpecialType::Normal, PollenColor::White)
+            } else if special_type == FlowerSpecialType::Golden {
+                (special_type, PollenColor::White)
+            } else {
+                (special_type, pollen_color)
+            };
+        Self {
+            style: effective_style,
+            pollen_color: effective_color,
+            tier,
+            special_type: effective_special,
+            phase,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct FlowerMeshSpecKey {
+    base: FlowerBaseSpecKey,
+    lush: u32,
+}
+
+/// Кеш общих 3D-мешей и процедурных 128x128 top-down текстур цветов (`FlowerAssetCache`).
 #[derive(Resource, Default)]
 pub struct FlowerAssetCache {
     initialized_shared: bool,
-    meshes_by_key: HashMap<String, Handle<Mesh>>,
-    mats_by_tex_key: HashMap<String, Handle<StandardMaterial>>,
+    meshes_by_key: HashMap<FlowerMeshSpecKey, Handle<Mesh>>,
+    mats_by_tex_key: HashMap<FlowerBaseSpecKey, Handle<StandardMaterial>>,
     mesh_ring_unit: Handle<Mesh>,
     mat_sprinkler_ring: Handle<StandardMaterial>,
     mat_boost_ring: Handle<StandardMaterial>,
@@ -358,18 +406,18 @@ impl FlowerAssetCache {
         &mut self,
         materials: &mut Assets<StandardMaterial>,
         images: &mut Assets<Image>,
-        style: FlowerStyle,
-        pollen_color: PollenColor,
-        tier: u8,
-        special_type: FlowerSpecialType,
-        phase: FlowerPhase,
-        base_key: &str,
+        base_key: FlowerBaseSpecKey,
     ) -> Handle<StandardMaterial> {
-        if let Some(existing) = self.mats_by_tex_key.get(base_key) {
+        if let Some(existing) = self.mats_by_tex_key.get(&base_key) {
             return existing.clone();
         }
-        let rgba =
-            generate_flower_top_texture_bytes(style, pollen_color, tier, special_type, phase);
+        let rgba = generate_flower_top_texture_bytes(
+            base_key.style,
+            base_key.pollen_color,
+            base_key.tier,
+            base_key.special_type,
+            base_key.phase,
+        );
         let mut img = Image::new(
             Extent3d {
                 width: 128,
@@ -384,20 +432,21 @@ impl FlowerAssetCache {
         img.sampler = ImageSampler::linear();
         let tex_handle = images.add(img);
         let mat = materials.add(StandardMaterial {
-            base_color: if phase == FlowerPhase::Low {
+            base_color: if base_key.phase == FlowerPhase::Low {
                 Color::srgba(0.94, 0.94, 0.96, 0.88)
             } else {
                 Color::WHITE
             },
             base_color_texture: Some(tex_handle),
-            emissive: if special_type == FlowerSpecialType::Golden && is_flower_active_phase(phase)
+            emissive: if base_key.special_type == FlowerSpecialType::Golden
+                && is_flower_active_phase(base_key.phase)
             {
                 LinearRgba::from(Color::srgb_u8(0xFF, 0xC8, 0x3A))
                     * THEME.scales.flower_golden_emissive
             } else {
                 LinearRgba::BLACK
             },
-            alpha_mode: if phase == FlowerPhase::Low {
+            alpha_mode: if base_key.phase == FlowerPhase::Low {
                 AlphaMode::Blend
             } else {
                 AlphaMode::Opaque
@@ -405,7 +454,7 @@ impl FlowerAssetCache {
             perceptual_roughness: 0.84,
             ..default()
         });
-        self.mats_by_tex_key.insert(base_key.to_string(), mat.clone());
+        self.mats_by_tex_key.insert(base_key, mat.clone());
         mat
     }
 
@@ -416,11 +465,19 @@ impl FlowerAssetCache {
         images: &mut Assets<Image>,
         f: &SimFlowerEntity,
         phase: FlowerPhase,
-    ) -> (String, Handle<Mesh>, Handle<StandardMaterial>) {
-        let base_key =
-            get_flower_phase_sprite_key(f.style, f.pollen_color, f.tier, f.special_type, phase);
+    ) -> (FlowerMeshSpecKey, Handle<Mesh>, Handle<StandardMaterial>) {
+        let base_key = FlowerBaseSpecKey::from_flower(
+            f.style,
+            f.pollen_color,
+            f.tier,
+            f.special_type,
+            phase,
+        );
         let lush = f.max_layers.clamp(1, 7);
-        let mesh_key = format!("{base_key}_l{lush}");
+        let mesh_key = FlowerMeshSpecKey {
+            base: base_key,
+            lush,
+        };
 
         let mesh_handle = if let Some(existing) = self.meshes_by_key.get(&mesh_key) {
             existing.clone()
@@ -433,30 +490,21 @@ impl FlowerAssetCache {
                 phase,
                 lush,
             ));
-            self.meshes_by_key.insert(mesh_key.clone(), handle.clone());
+            self.meshes_by_key.insert(mesh_key, handle.clone());
             handle
         };
 
-        let mat_handle = self.get_or_create_flower_material(
-            materials,
-            images,
-            f.style,
-            f.pollen_color,
-            f.tier,
-            f.special_type,
-            phase,
-            &base_key,
-        );
+        let mat_handle = self.get_or_create_flower_material(materials, images, base_key);
 
         (mesh_key, mesh_handle, mat_handle)
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct FlowerBatchKey {
     cx: i32,
     cy: i32,
-    base_key: String,
+    base_key: FlowerBaseSpecKey,
 }
 
 struct BatchChunkEntry {
@@ -477,27 +525,23 @@ struct StaticBatchItem {
     y_scale_q: i32,
 }
 
+#[derive(Default)]
 struct PendingChunkBatch {
-    style: FlowerStyle,
-    pollen_color: PollenColor,
-    tier: u8,
-    special_type: FlowerSpecialType,
-    phase: FlowerPhase,
     items: Vec<StaticBatchItem>,
 }
 
 #[derive(Resource, Default)]
 pub struct FlowerEntityIndex {
     batches_by_key: HashMap<FlowerBatchKey, BatchChunkEntry>,
-    dyn_by_key: HashMap<String, (Entity, u64)>,
-    fx_by_key: HashMap<String, (Entity, u64)>,
+    dyn_by_key: HashMap<u64, (Entity, u64)>,
+    fx_by_key: HashMap<u64, (Entity, u64)>,
     frame_gen: u64,
     vis_sprinklers_buf: Vec<(FieldId, f64, f64, f64)>,
     boosted_fields_buf: HashSet<FieldId>,
     pending_batches: HashMap<FlowerBatchKey, PendingChunkBatch>,
     stale_batch_keys_buf: Vec<FlowerBatchKey>,
-    stale_dyn_keys_buf: Vec<String>,
-    stale_fx_keys_buf: Vec<String>,
+    stale_dyn_keys_buf: Vec<u64>,
+    stale_fx_keys_buf: Vec<u64>,
 }
 
 #[derive(Component)]
@@ -551,8 +595,8 @@ impl Default for FlowerSyncCache {
     }
 }
 
-#[derive(Component, Clone, PartialEq, Eq)]
-pub struct FlowerCachedKey(String);
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+struct FlowerCachedKey(FlowerMeshSpecKey);
 
 const MASK_SPRINKLER: u16 = 1 << 1;
 const MASK_BOOST: u16 = 1 << 2;
@@ -595,7 +639,7 @@ fn spawn_dynamic_flower_entity(
     commands: &mut Commands,
     f: &SimFlowerEntity,
     phase: FlowerPhase,
-    sprite_key: String,
+    sprite_key: FlowerMeshSpecKey,
     body_mesh: Handle<Mesh>,
     body_mat: Handle<StandardMaterial>,
 ) -> Entity {
@@ -850,7 +894,7 @@ pub fn sync_flower_entities_system(
     let view_h = w.height / zoom;
     let cam_cx = w.camera_x + view_w * 0.5;
     let cam_cy = w.camera_y + view_h * 0.5;
-    let cull_r = THEME.scales.flower_cull_radius_sim;
+    let cull_r = THEME.scales.flower_cull_radius_sim * graphics.draw_distance.cull_multiplier();
     let view_min_x = cam_cx - cull_r;
     let view_max_x = cam_cx + cull_r;
     let view_min_y = cam_cy - cull_r;
@@ -936,9 +980,17 @@ pub fn sync_flower_entities_system(
         };
         let block_top_y = hop_y + h_full_world * compute_phase_h_factor(phase) * y_scale;
 
+        let base_key = FlowerBaseSpecKey::from_flower(
+            f.style,
+            f.pollen_color,
+            f.tier,
+            f.special_type,
+            phase,
+        );
+
         if is_bouncing {
             // 1А) Динамически анимируемый цветок (отскок от удара / BloomPop)
-            if let Some(entry) = idx.dyn_by_key.get_mut(key) {
+            if let Some(entry) = idx.dyn_by_key.get_mut(&f.id) {
                 entry.1 = current_gen;
                 let root_ent = entry.0;
                 if let Ok((mut vis, mut root_vis, mut cached_key, mut sync_cache, parts)) =
@@ -947,18 +999,16 @@ pub fn sync_flower_entities_system(
                     if *root_vis != Visibility::Inherited {
                         *root_vis = Visibility::Inherited;
                     }
-                    vis.phase = phase;
+                    if vis.phase != phase {
+                        vis.phase = phase;
+                    }
                     vis.bounce = f.bounce;
                     vis.bloom_pop = f.bloom_pop;
 
-                    let base_key = get_flower_phase_sprite_key(
-                        f.style,
-                        f.pollen_color,
-                        f.tier,
-                        f.special_type,
-                        phase,
-                    );
-                    let next_key = format!("{base_key}_l{}", f.max_layers.clamp(1, 7));
+                    let next_key = FlowerMeshSpecKey {
+                        base: base_key,
+                        lush: f.max_layers.clamp(1, 7),
+                    };
                     let need_mat_swap = cached_key.0 != next_key;
                     let force = !sync_cache.initialized;
                     let xz_changed = force || (xz_scale - sync_cache.last_xz_scale).abs() > 1e-4;
@@ -976,14 +1026,21 @@ pub fn sync_flower_entities_system(
                                         f,
                                         phase,
                                     );
-                                mesh3d.0 = next_mesh;
-                                mat3d.0 = next_mat;
+                                if mesh3d.0 != next_mesh {
+                                    mesh3d.0 = next_mesh;
+                                }
+                                if mat3d.0 != next_mat {
+                                    mat3d.0 = next_mat;
+                                }
                                 cached_key.0 = next_key;
                             }
-                            if hop_changed {
+                            if hop_changed && (b_tf.translation.y - hop_y).abs() > 1e-5 {
                                 b_tf.translation.y = hop_y;
                             }
-                            b_tf.scale = Vec3::new(xz_scale, y_scale, xz_scale);
+                            let target_scale = Vec3::new(xz_scale, y_scale, xz_scale);
+                            if b_tf.scale != target_scale {
+                                b_tf.scale = target_scale;
+                            }
                         }
                         sync_cache.initialized = true;
                         sync_cache.last_xz_scale = xz_scale;
@@ -1007,34 +1064,18 @@ pub fn sync_flower_entities_system(
                     body_mesh,
                     body_mat,
                 );
-                idx.dyn_by_key.insert(key.clone(), (root, current_gen));
+                idx.dyn_by_key.insert(f.id, (root, current_gen));
             }
         } else {
             // 1Б) Спокойный статичный цветок: кладём в батч своего чанка `(cx, cy, base_key)`
             let cx = (f.x / CHUNK_SIZE).floor() as i32;
             let cy = (f.y / CHUNK_SIZE).floor() as i32;
-            let base_key = get_flower_phase_sprite_key(
-                f.style,
-                f.pollen_color,
-                f.tier,
-                f.special_type,
-                phase,
-            );
-            let batch_key = FlowerBatchKey {
-                cx,
-                cy,
-                base_key,
-            };
+            let batch_key = FlowerBatchKey { cx, cy, base_key };
             let y_scale_q = (y_scale * 20.0).round() as i32;
             let pending = idx
                 .pending_batches
                 .entry(batch_key)
                 .or_insert_with(|| PendingChunkBatch {
-                    style: f.style,
-                    pollen_color: f.pollen_color,
-                    tier: f.tier,
-                    special_type: f.special_type,
-                    phase,
                     items: Vec::with_capacity(16),
                 });
             pending.items.push(StaticBatchItem {
@@ -1051,12 +1092,12 @@ pub fn sync_flower_entities_system(
 
         // 2) Пул FX-оверлеев (только для LOD0 и только при активных эффектах)
         if need_fx {
-            let fx_ent = if let Some(entry) = idx.fx_by_key.get_mut(key) {
+            let fx_ent = if let Some(entry) = idx.fx_by_key.get_mut(&f.id) {
                 entry.1 = current_gen;
                 entry.0
             } else {
                 let ent = spawn_flower_fx_entity(&mut commands, &assets, f);
-                idx.fx_by_key.insert(key.clone(), (ent, current_gen));
+                idx.fx_by_key.insert(f.id, (ent, current_gen));
                 ent
             };
 
@@ -1074,8 +1115,14 @@ pub fn sync_flower_entities_system(
                 if under_sprinkler {
                     if !was_spr || xz_changed || y_changed || hop_changed {
                         if let Ok((mut sr_tf, mut sr_vis)) = q_fx_part.get_mut(parts.sprinkler_ring) {
-                            sr_tf.translation.y = block_top_y + 0.015;
-                            sr_tf.scale = Vec3::splat(xz_scale);
+                            let sy = block_top_y + 0.015;
+                            let sc = Vec3::splat(xz_scale);
+                            if (sr_tf.translation.y - sy).abs() > 1e-5 {
+                                sr_tf.translation.y = sy;
+                            }
+                            if sr_tf.scale != sc {
+                                sr_tf.scale = sc;
+                            }
                             if *sr_vis != Visibility::Inherited {
                                 *sr_vis = Visibility::Inherited;
                             }
@@ -1083,7 +1130,9 @@ pub fn sync_flower_entities_system(
                     }
                 } else if was_spr {
                     if let Ok((_, mut sr_vis)) = q_fx_part.get_mut(parts.sprinkler_ring) {
-                        *sr_vis = Visibility::Hidden;
+                        if *sr_vis != Visibility::Hidden {
+                            *sr_vis = Visibility::Hidden;
+                        }
                     }
                 }
 
@@ -1092,15 +1141,23 @@ pub fn sync_flower_entities_system(
                     if let Ok((mut br_tf, mut br_vis)) = q_fx_part.get_mut(parts.boost_ring) {
                         let pulse =
                             1.02 + 0.04 * ((elapsed * 3.8 + (f.id as f64) * 0.5).sin() as f32);
-                        br_tf.translation.y = block_top_y + 0.025;
-                        br_tf.scale = Vec3::splat(xz_scale * pulse);
+                        let sy = block_top_y + 0.025;
+                        let sc = Vec3::splat(xz_scale * pulse);
+                        if (br_tf.translation.y - sy).abs() > 1e-5 {
+                            br_tf.translation.y = sy;
+                        }
+                        if br_tf.scale != sc {
+                            br_tf.scale = sc;
+                        }
                         if *br_vis != Visibility::Inherited {
                             *br_vis = Visibility::Inherited;
                         }
                     }
                 } else if was_boost {
                     if let Ok((_, mut br_vis)) = q_fx_part.get_mut(parts.boost_ring) {
-                        *br_vis = Visibility::Hidden;
+                        if *br_vis != Visibility::Hidden {
+                            *br_vis = Visibility::Hidden;
+                        }
                     }
                 }
 
@@ -1112,8 +1169,13 @@ pub fn sync_flower_entities_system(
                         || sync_cache.last_pip_count != (f.layers as u8)
                     {
                         if let Ok((mut hr_tf, mut hr_vis)) = q_fx_part.get_mut(parts.halo_ring) {
-                            hr_tf.translation.y = 0.028;
-                            hr_tf.scale = Vec3::splat(xz_scale);
+                            let sc = Vec3::splat(xz_scale);
+                            if (hr_tf.translation.y - 0.028).abs() > 1e-5 {
+                                hr_tf.translation.y = 0.028;
+                            }
+                            if hr_tf.scale != sc {
+                                hr_tf.scale = sc;
+                            }
                             if *hr_vis != Visibility::Inherited {
                                 *hr_vis = Visibility::Inherited;
                             }
@@ -1121,7 +1183,9 @@ pub fn sync_flower_entities_system(
                     }
                 } else if was_halo {
                     if let Ok((_, mut hr_vis)) = q_fx_part.get_mut(parts.halo_ring) {
-                        *hr_vis = Visibility::Hidden;
+                        if *hr_vis != Visibility::Hidden {
+                            *hr_vis = Visibility::Hidden;
+                        }
                     }
                 }
 
@@ -1139,8 +1203,14 @@ pub fn sync_flower_entities_system(
                             let sy = block_top_y + 0.25 + ((p * 1.3).sin() as f32) * 0.14;
                             let sz =
                                 ((p + kf * 0.7).sin() * (8.5 + kf * 1.6)) as f32 * SIM_TO_WORLD;
-                            sp_tf.translation = Vec3::new(sx, sy, sz);
-                            sp_tf.scale = Vec3::splat(sr * 0.045);
+                            let target_pos = Vec3::new(sx, sy, sz);
+                            let target_sc = Vec3::splat(sr * 0.045);
+                            if sp_tf.translation != target_pos {
+                                sp_tf.translation = target_pos;
+                            }
+                            if sp_tf.scale != target_sc {
+                                sp_tf.scale = target_sc;
+                            }
                             if *sp_vis != Visibility::Inherited {
                                 *sp_vis = Visibility::Inherited;
                             }
@@ -1149,7 +1219,9 @@ pub fn sync_flower_entities_system(
                 } else if was_sparkles {
                     for &sp_ent in &parts.sparkles {
                         if let Ok((_, mut sp_vis)) = q_fx_part.get_mut(sp_ent) {
-                            *sp_vis = Visibility::Hidden;
+                            if *sp_vis != Visibility::Hidden {
+                                *sp_vis = Visibility::Hidden;
+                            }
                         }
                     }
                 }
@@ -1160,14 +1232,19 @@ pub fn sync_flower_entities_system(
                     let drop_phase_1 = ((elapsed * 1.9 + (f.id as f64) * 0.37) % 1.0) as f32;
                     if let Ok((mut d1_tf, mut d1_vis)) = q_fx_part.get_mut(parts.drops[0]) {
                         let y = block_top_y + 0.45 - drop_phase_1 * 0.35;
-                        d1_tf.translation = Vec3::new(dx_offset, y, 0.15);
+                        let target_pos = Vec3::new(dx_offset, y, 0.15);
+                        if d1_tf.translation != target_pos {
+                            d1_tf.translation = target_pos;
+                        }
                         if *d1_vis != Visibility::Inherited {
                             *d1_vis = Visibility::Inherited;
                         }
                     }
                 } else if was_drop0 {
                     if let Ok((_, mut d1_vis)) = q_fx_part.get_mut(parts.drops[0]) {
-                        *d1_vis = Visibility::Hidden;
+                        if *d1_vis != Visibility::Hidden {
+                            *d1_vis = Visibility::Hidden;
+                        }
                     }
                 }
 
@@ -1179,14 +1256,19 @@ pub fn sync_flower_entities_system(
                         ((elapsed * 2.3 + (f.id as f64) * 0.61 + 0.45) % 1.0) as f32;
                     if let Ok((mut d2_tf, mut d2_vis)) = q_fx_part.get_mut(parts.drops[1]) {
                         let y = block_top_y + 0.40 - drop_phase_2 * 0.32;
-                        d2_tf.translation = Vec3::new(-dx_offset * 0.85, y, -0.1);
+                        let target_pos = Vec3::new(-dx_offset * 0.85, y, -0.1);
+                        if d2_tf.translation != target_pos {
+                            d2_tf.translation = target_pos;
+                        }
                         if *d2_vis != Visibility::Inherited {
                             *d2_vis = Visibility::Inherited;
                         }
                     }
                 } else if was_drop1 {
                     if let Ok((_, mut d2_vis)) = q_fx_part.get_mut(parts.drops[1]) {
-                        *d2_vis = Visibility::Hidden;
+                        if *d2_vis != Visibility::Hidden {
+                            *d2_vis = Visibility::Hidden;
+                        }
                     }
                 }
 
@@ -1203,15 +1285,23 @@ pub fn sync_flower_entities_system(
                             * 4.5) as f32
                             * SIM_TO_WORLD;
                         let gy = block_top_y + 0.16 + rise_phase * 0.55;
-                        bs_tf.translation = Vec3::new(gx, gy, 0.15);
-                        bs_tf.scale = Vec3::splat((2.2 * (1.0 - rise_phase * 0.45)) * 0.045);
+                        let target_pos = Vec3::new(gx, gy, 0.15);
+                        let target_sc = Vec3::splat((2.2 * (1.0 - rise_phase * 0.45)) * 0.045);
+                        if bs_tf.translation != target_pos {
+                            bs_tf.translation = target_pos;
+                        }
+                        if bs_tf.scale != target_sc {
+                            bs_tf.scale = target_sc;
+                        }
                         if *bs_vis != Visibility::Inherited {
                             *bs_vis = Visibility::Inherited;
                         }
                     }
                 } else if was_boost_sparkle {
                     if let Ok((_, mut bs_vis)) = q_fx_part.get_mut(parts.boost_sparkle) {
-                        *bs_vis = Visibility::Hidden;
+                        if *bs_vis != Visibility::Hidden {
+                            *bs_vis = Visibility::Hidden;
+                        }
                     }
                 }
 
@@ -1226,13 +1316,18 @@ pub fn sync_flower_entities_system(
                     for (p_idx, &pip_ent) in parts.pips.iter().enumerate() {
                         if let Ok((mut pip_tf, mut pip_vis)) = q_fx_part.get_mut(pip_ent) {
                             if p_idx < pip_count {
-                                pip_tf.translation = Vec3::new(
+                                let target_pos = Vec3::new(
                                     start_x + (p_idx as f32) * spacing,
                                     base_y,
                                     10.5 * SIM_TO_WORLD,
                                 );
-                                *pip_vis = Visibility::Inherited;
-                            } else {
+                                if pip_tf.translation != target_pos {
+                                    pip_tf.translation = target_pos;
+                                }
+                                if *pip_vis != Visibility::Inherited {
+                                    *pip_vis = Visibility::Inherited;
+                                }
+                            } else if *pip_vis != Visibility::Hidden {
                                 *pip_vis = Visibility::Hidden;
                             }
                         }
@@ -1270,7 +1365,7 @@ pub fn sync_flower_entities_system(
     }
 
     // 3) Сборка/обновление батчей по `(cx, cy, base_key)` только при изменении FNV-1a хеша
-    for (batch_key, pending) in idx.pending_batches.iter_mut() {
+    for (&batch_key, pending) in idx.pending_batches.iter_mut() {
         if pending.items.is_empty() {
             continue;
         }
@@ -1286,7 +1381,7 @@ pub fn sync_flower_entities_system(
             h = fnv1a_step(h, &it.y_scale_q.to_le_bytes());
         }
 
-        if let Some(existing) = idx.batches_by_key.get_mut(batch_key) {
+        if let Some(existing) = idx.batches_by_key.get_mut(&batch_key) {
             existing.last_gen = current_gen;
             if existing.hash != h {
                 let mut mb = ColorMeshBuilder::new();
@@ -1309,16 +1404,15 @@ pub fn sync_flower_entities_system(
                 let mat = assets.get_or_create_flower_material(
                     &mut materials,
                     &mut images,
-                    pending.style,
-                    pending.pollen_color,
-                    pending.tier,
-                    pending.special_type,
-                    pending.phase,
-                    &batch_key.base_key,
+                    batch_key.base_key,
                 );
                 if let Ok((mut mesh3d, mut mat3d, mut vis)) = q_batch.get_mut(existing.entity) {
-                    mesh3d.0 = new_mesh.clone();
-                    mat3d.0 = mat;
+                    if mesh3d.0 != new_mesh {
+                        mesh3d.0 = new_mesh.clone();
+                    }
+                    if mat3d.0 != mat {
+                        mat3d.0 = mat;
+                    }
                     if *vis != Visibility::Inherited {
                         *vis = Visibility::Inherited;
                     }
@@ -1352,12 +1446,7 @@ pub fn sync_flower_entities_system(
             let mat = assets.get_or_create_flower_material(
                 &mut materials,
                 &mut images,
-                pending.style,
-                pending.pollen_color,
-                pending.tier,
-                pending.special_type,
-                pending.phase,
-                &batch_key.base_key,
+                batch_key.base_key,
             );
             let entity = commands
                 .spawn((
@@ -1369,7 +1458,7 @@ pub fn sync_flower_entities_system(
                 ))
                 .id();
             idx.batches_by_key.insert(
-                batch_key.clone(),
+                batch_key,
                 BatchChunkEntry {
                     entity,
                     mesh_handle,
@@ -1383,10 +1472,10 @@ pub fn sync_flower_entities_system(
     // 4) Скрытие / подчистка пулов чанков, динамики и FX
     let batch_over_cap = idx.batches_by_key.len() > 650;
     idx.stale_batch_keys_buf.clear();
-    for (k, entry) in &idx.batches_by_key {
+    for (&k, entry) in &idx.batches_by_key {
         if entry.last_gen != current_gen {
             if batch_over_cap || current_gen.saturating_sub(entry.last_gen) > 240 {
-                idx.stale_batch_keys_buf.push(k.clone());
+                idx.stale_batch_keys_buf.push(k);
             } else if let Ok((_, _, mut vis)) = q_batch.get_mut(entry.entity) {
                 if *vis != Visibility::Hidden {
                     *vis = Visibility::Hidden;
@@ -1403,10 +1492,10 @@ pub fn sync_flower_entities_system(
 
     let dyn_over_cap = idx.dyn_by_key.len() > 380;
     idx.stale_dyn_keys_buf.clear();
-    for (k, &(ent, last_gen)) in &idx.dyn_by_key {
+    for (&k, &(ent, last_gen)) in &idx.dyn_by_key {
         if last_gen != current_gen {
-            if dyn_over_cap {
-                idx.stale_dyn_keys_buf.push(k.clone());
+            if dyn_over_cap || current_gen.saturating_sub(last_gen) > 240 {
+                idx.stale_dyn_keys_buf.push(k);
             } else if let Ok((_, mut vis, _, _, _)) = q_dyn_root.get_mut(ent) {
                 if *vis != Visibility::Hidden {
                     *vis = Visibility::Hidden;
@@ -1422,10 +1511,10 @@ pub fn sync_flower_entities_system(
 
     let fx_over_cap = idx.fx_by_key.len() > 950;
     idx.stale_fx_keys_buf.clear();
-    for (k, &(ent, last_gen)) in &idx.fx_by_key {
+    for (&k, &(ent, last_gen)) in &idx.fx_by_key {
         if last_gen != current_gen {
-            if fx_over_cap {
-                idx.stale_fx_keys_buf.push(k.clone());
+            if fx_over_cap || current_gen.saturating_sub(last_gen) > 240 {
+                idx.stale_fx_keys_buf.push(k);
             } else if let Ok((mut vis, _, _)) = q_fx_root.get_mut(ent) {
                 if *vis != Visibility::Hidden {
                     *vis = Visibility::Hidden;

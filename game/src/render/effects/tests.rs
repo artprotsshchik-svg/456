@@ -71,4 +71,9 @@ fn pooled_token_ring_and_world_drop_meshes_are_valid() {
     assert!(build_honey_drop_mesh().count_vertices() > 24);
     assert!(build_meteor_orb_mesh(false).count_vertices() > 24);
     assert!(build_meteor_orb_mesh(true).count_vertices() > 24);
+    let sb_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("assets")
+        .join(STICK_BUG_MODEL_PATH);
+    assert!(sb_path.exists(), "missing stick bug glb: {:?}", sb_path);
+    assert!(std::fs::metadata(&sb_path).unwrap().len() > 256);
 }

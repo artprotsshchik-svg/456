@@ -2,12 +2,15 @@
 
 use std::collections::HashMap;
 
+use bevy::gltf::GltfAssetLabel;
 use bevy::prelude::*;
 use roymed_core::engine::{CombatAiState, FloatGroupKey, TelegraphShape};
 use roymed_core::types::{AbilityKind, AppLanguage, GamePhase, SproutTierId, ToolId, ToolZoneShape};
 
+pub const STICK_BUG_MODEL_PATH: &str = "models/mob_stick_bug.glb";
+
 use crate::app::{PendingRenderEvents, SimEngineResource};
-use crate::theme::{parse_theme_color_or, THEME};
+use crate::theme::{parse_theme_color_or, GraphicsSettings, THEME};
 
 use super::mesh_builder::ColorMeshBuilder;
 use super::types::{
@@ -257,6 +260,9 @@ struct HiveArrowEntityMarker;
 struct AbilityTokenEntityMarker(u64);
 
 #[derive(Component)]
+struct StickBugGlbMarker;
+
+#[derive(Component)]
 struct EventFxPoolMarker;
 
 #[derive(Component)]
@@ -290,6 +296,7 @@ type EventFxQuery<'w, 's> = Query<
         Without<SproutHpBarRootMarker>,
         Without<SproutHpBarFillMarker>,
         Without<AbilityTokenEntityMarker>,
+        Without<StickBugGlbMarker>,
     ),
 >;
 
@@ -323,7 +330,9 @@ fn emit_event_fx(
             if mat3d.0 != mat {
                 mat3d.0 = mat;
             }
-            *tf = transform;
+            if *tf != transform {
+                *tf = transform;
+            }
             if *vis != Visibility::Inherited {
                 *vis = Visibility::Inherited;
             }
@@ -361,7 +370,9 @@ fn emit_transient_vfx(
             if mat3d.0 != mat {
                 mat3d.0 = mat;
             }
-            *tf = transform;
+            if *tf != transform {
+                *tf = transform;
+            }
             if *vis != Visibility::Inherited {
                 *vis = Visibility::Inherited;
             }
@@ -546,6 +557,7 @@ fn push_or_merge_routine_text(
 fn sync_effects_drain_and_step_system(
     time: Res<Time>,
     sim: Res<SimEngineResource>,
+    graphics: Res<GraphicsSettings>,
     mut pending: ResMut<PendingRenderEvents>,
     mut fx: ResMut<EffectsStateResource>,
 ) {
@@ -555,6 +567,7 @@ fn sync_effects_drain_and_step_system(
     let zoom = w.camera_zoom.max(0.25);
     let view_w = w.width / zoom;
     let view_h = w.height / zoom;
+    let spawn_ratio = graphics.particle_density.spawn_ratio().clamp(0.1, 1.0) as f64;
 
     if !fx.butterflies_seeded {
         fx.butterflies_seeded = true;
@@ -575,6 +588,9 @@ fn sync_effects_drain_and_step_system(
     }
 
     for p in pending.particles.drain(..) {
+        if spawn_ratio < 0.99 && next_vfx_rand(&mut fx.prng) > spawn_ratio {
+            continue;
+        }
         if let Some(slot) = fx.particles.iter_mut().find(|v| !v.active) {
             *slot = p;
         } else if fx.particles.len() < 180 {
@@ -848,8 +864,12 @@ fn sync_tool_zone_and_hive_arrow_system(
             amesh.0 = cache.mesh_hive_arrow.clone();
             amat.0 = cache.mat_vtx_unlit.clone();
         }
-        *atf = arrow_tf;
-        *avis = arrow_vis;
+        if *atf != arrow_tf {
+            *atf = arrow_tf;
+        }
+        if *avis != arrow_vis {
+            *avis = arrow_vis;
+        }
     } else {
         commands.spawn((
             HiveArrowEntityMarker,
@@ -865,6 +885,8 @@ fn sync_tool_zone_and_hive_arrow_system(
 fn sync_world_event_fx_entities_system(
     mut commands: Commands,
     sim: Res<SimEngineResource>,
+    graphics: Res<GraphicsSettings>,
+    asset_server: Option<Res<AssetServer>>,
     mut cache: ResMut<EffectsAssetCache>,
     mut pool: ResMut<EventFxPool>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -877,6 +899,7 @@ fn sync_world_event_fx_entities_system(
             Without<SproutHpBarFillMarker>,
             Without<EventFxPoolMarker>,
             Without<TransientVfxPoolMarker>,
+            Without<StickBugGlbMarker>,
         ),
     >,
     mut sprout_q: Query<
@@ -892,6 +915,7 @@ fn sync_world_event_fx_entities_system(
             Without<AbilityTokenEntityMarker>,
             Without<EventFxPoolMarker>,
             Without<TransientVfxPoolMarker>,
+            Without<StickBugGlbMarker>,
         ),
     >,
     mut sprout_hp_root_q: Query<
@@ -903,6 +927,7 @@ fn sync_world_event_fx_entities_system(
             Without<AbilityTokenEntityMarker>,
             Without<EventFxPoolMarker>,
             Without<TransientVfxPoolMarker>,
+            Without<StickBugGlbMarker>,
         ),
     >,
     mut sprout_hp_fill_q: Query<
@@ -914,6 +939,19 @@ fn sync_world_event_fx_entities_system(
             Without<AbilityTokenEntityMarker>,
             Without<EventFxPoolMarker>,
             Without<TransientVfxPoolMarker>,
+            Without<StickBugGlbMarker>,
+        ),
+    >,
+    mut stick_bug_glb_q: Query<
+        (&mut Transform, &mut Visibility),
+        (
+            With<StickBugGlbMarker>,
+            Without<SproutVisualMarker>,
+            Without<SproutHpBarRootMarker>,
+            Without<SproutHpBarFillMarker>,
+            Without<AbilityTokenEntityMarker>,
+            Without<EventFxPoolMarker>,
+            Without<TransientVfxPoolMarker>,
         ),
     >,
     mut pooled_fx_q: EventFxQuery,
@@ -922,7 +960,7 @@ fn sync_world_event_fx_entities_system(
     pool.cursor = 0;
     let w = sim.engine.world();
     let catalog = sim.engine.catalog();
-    let cull_r = THEME.scales.render_cull_radius_sim;
+    let cull_r = THEME.scales.render_cull_radius_sim * graphics.draw_distance.cull_multiplier();
     let view_min_x = w.player_x - cull_r;
     let view_max_x = w.player_x + cull_r;
     let view_min_y = w.player_y - cull_r;
@@ -940,8 +978,14 @@ fn sync_world_event_fx_entities_system(
             {
                 let hover = (tok.pulse.sin() * 4.5) as f32 * SIM_TO_WORLD;
                 let spin = (w.elapsed_sec * 2.4 + tok.pulse * 0.5) as f32;
-                tf.translation = sim_to_world_xz(tok.x, tok.y, 0.95 + hover);
-                tf.rotation = Quat::from_rotation_y(spin);
+                let target_pos = sim_to_world_xz(tok.x, tok.y, 0.95 + hover);
+                let target_rot = Quat::from_rotation_y(spin);
+                if tf.translation != target_pos {
+                    tf.translation = target_pos;
+                }
+                if tf.rotation != target_rot {
+                    tf.rotation = target_rot;
+                }
                 existing_tokens.insert(tok.id, ent);
                 continue;
             }
@@ -1020,10 +1064,16 @@ fn sync_world_event_fx_entities_system(
                     if marker.last_tier != sp.tier_id || marker.last_bucket != bucket {
                         marker.last_tier = sp.tier_id;
                         marker.last_bucket = bucket;
-                        mesh3d.0 = mesh_h;
+                        if mesh3d.0 != mesh_h {
+                            mesh3d.0 = mesh_h;
+                        }
                     }
-                    *tf = sprout_tf;
-                    *vis = Visibility::Inherited;
+                    if *tf != sprout_tf {
+                        *tf = sprout_tf;
+                    }
+                    if *vis != Visibility::Inherited {
+                        *vis = Visibility::Inherited;
+                    }
                 } else {
                     commands.spawn((
                         SproutVisualMarker {
@@ -1040,14 +1090,24 @@ fn sync_world_event_fx_entities_system(
                 let remain_ratio = (sp.pollen_remaining / sp.pollen_max.max(1.0)).clamp(0.0, 1.0) as f32;
                 let bar_y = 2.9 * (THEME.scales.sprout_scale_mult as f32) + 0.85;
                 if let Ok((mut rtf, mut rvis)) = sprout_hp_root_q.single_mut() {
-                    rtf.translation = sim_to_world_xz(sp.x, sp.y, bar_y);
-                    *rvis = Visibility::Inherited;
+                    let target_pos = sim_to_world_xz(sp.x, sp.y, bar_y);
+                    if rtf.translation != target_pos {
+                        rtf.translation = target_pos;
+                    }
+                    if *rvis != Visibility::Inherited {
+                        *rvis = Visibility::Inherited;
+                    }
                     if let Ok(mut ftf) = sprout_hp_fill_q.single_mut() {
                         let sc = THEME.scales.sprout_hp_bar_scale;
                         let max_fill_w = 1.65 * sc * 0.96;
                         let cur_fill_w = (max_fill_w * remain_ratio).max(0.01);
-                        ftf.scale.x = cur_fill_w;
-                        ftf.translation.x = -(max_fill_w - cur_fill_w) * 0.5;
+                        let target_ox = -(max_fill_w - cur_fill_w) * 0.5;
+                        if ftf.scale.x != cur_fill_w {
+                            ftf.scale.x = cur_fill_w;
+                        }
+                        if ftf.translation.x != target_ox {
+                            ftf.translation.x = target_ox;
+                        }
                     }
                 } else {
                     spawn_giant_sprout_hp_bar(
@@ -1112,18 +1172,26 @@ fn sync_world_event_fx_entities_system(
             }
         } else {
             for (_, _, _, mut vis) in &mut sprout_q {
-                *vis = Visibility::Hidden;
+                if *vis != Visibility::Hidden {
+                    *vis = Visibility::Hidden;
+                }
             }
             for (_, mut rvis) in &mut sprout_hp_root_q {
-                *rvis = Visibility::Hidden;
+                if *rvis != Visibility::Hidden {
+                    *rvis = Visibility::Hidden;
+                }
             }
         }
     } else {
         for (_, _, _, mut vis) in &mut sprout_q {
-            *vis = Visibility::Hidden;
+            if *vis != Visibility::Hidden {
+                *vis = Visibility::Hidden;
+            }
         }
         for (_, mut rvis) in &mut sprout_hp_root_q {
-            *rvis = Visibility::Hidden;
+            if *rvis != Visibility::Hidden {
+                *rvis = Visibility::Hidden;
+            }
         }
     }
 
@@ -1300,7 +1368,8 @@ fn sync_world_event_fx_entities_system(
     if events_ctrl.honeystorm_remaining_sec > 0.0 {
         let span_x = w.width / zoom;
         let span_y = w.height / zoom;
-        for i in 0..18usize {
+        let streak_count = ((18.0 * graphics.particle_density.spawn_ratio()).round() as usize).max(1);
+        for i in 0..streak_count {
             let rx = w.camera_x + ((i as f64 * 197.0 + w.elapsed_sec * 120.0).rem_euclid(span_x.max(100.0)));
             let ry = w.camera_y + ((i as f64 * 251.0 + w.elapsed_sec * 460.0).rem_euclid(span_y.max(100.0)));
             emit_event_fx(
@@ -1341,6 +1410,7 @@ fn sync_world_event_fx_entities_system(
                 .with_rotation(Quat::from_rotation_y(totem_yaw)),
         );
     }
+    let mut stick_bug_drawn = false;
     if let Some(sb) = &events_ctrl.stick_bug {
         if sb.active
             && sb.x >= view_min_x - 80.0
@@ -1348,24 +1418,86 @@ fn sync_world_event_fx_entities_system(
             && sb.y >= view_min_y - 80.0
             && sb.y <= view_max_y + 80.0
         {
+            stick_bug_drawn = true;
             let sway = (w.elapsed_sec * 5.0).sin() as f32 * 0.08;
             let sb_yaw = ((w.player_x - sb.x) as f32).atan2((w.player_y - sb.y) as f32);
-            let mesh_h = if sb.hit_flash > 0.0 {
-                cache.mesh_stick_flash.clone()
-            } else if has_shield {
-                cache.mesh_stick_shield.clone()
+            let sb_tf = Transform::from_translation(sim_to_world_xz(sb.x, sb.y, 0.0))
+                .with_rotation(Quat::from_rotation_y(sb_yaw) * Quat::from_rotation_z(sway))
+                .with_scale(Vec3::splat(if sb.hit_flash > 0.0 { 1.07 } else { 1.0 }));
+            if let Some(server) = asset_server.as_deref() {
+                if let Ok((mut stf, mut svis)) = stick_bug_glb_q.single_mut() {
+                    if *stf != sb_tf {
+                        *stf = sb_tf;
+                    }
+                    if *svis != Visibility::Inherited {
+                        *svis = Visibility::Inherited;
+                    }
+                } else {
+                    commands.spawn((
+                        StickBugGlbMarker,
+                        WorldAssetRoot(
+                            server.load(GltfAssetLabel::Scene(0).from_asset(STICK_BUG_MODEL_PATH)),
+                        ),
+                        sb_tf,
+                        Visibility::Inherited,
+                    ));
+                }
+                if has_shield {
+                    let shield_mat = cache.get_unlit_mat(
+                        &mut materials,
+                        Color::srgb_u8(132, 204, 22),
+                        0.72,
+                    );
+                    emit_event_fx(
+                        &mut commands,
+                        &mut pool,
+                        &mut pooled_fx_q,
+                        cache.mesh_ring_unit.clone(),
+                        shield_mat,
+                        Transform::from_translation(sim_to_world_xz(sb.x, sb.y, 0.06))
+                            .with_scale(Vec3::splat(45.0 * SIM_TO_WORLD)),
+                    );
+                }
+                if sb.hit_flash > 0.0 {
+                    let flash_mat = cache.get_unlit_mat(
+                        &mut materials,
+                        THEME.characters.mob_hit_flash,
+                        0.78,
+                    );
+                    emit_event_fx(
+                        &mut commands,
+                        &mut pool,
+                        &mut pooled_fx_q,
+                        cache.mesh_ring_unit.clone(),
+                        flash_mat,
+                        Transform::from_translation(sim_to_world_xz(sb.x, sb.y, 0.12))
+                            .with_scale(Vec3::splat(38.0 * SIM_TO_WORLD)),
+                    );
+                }
             } else {
-                cache.mesh_stick_normal.clone()
-            };
-            emit_event_fx(
-                &mut commands,
-                &mut pool,
-                &mut pooled_fx_q,
-                mesh_h,
-                cache.mat_vtx_opaque.clone(),
-                Transform::from_translation(sim_to_world_xz(sb.x, sb.y, 0.0))
-                    .with_rotation(Quat::from_rotation_y(sb_yaw) * Quat::from_rotation_z(sway)),
-            );
+                let mesh_h = if sb.hit_flash > 0.0 {
+                    cache.mesh_stick_flash.clone()
+                } else if has_shield {
+                    cache.mesh_stick_shield.clone()
+                } else {
+                    cache.mesh_stick_normal.clone()
+                };
+                emit_event_fx(
+                    &mut commands,
+                    &mut pool,
+                    &mut pooled_fx_q,
+                    mesh_h,
+                    cache.mat_vtx_opaque.clone(),
+                    sb_tf,
+                );
+            }
+        }
+    }
+    if !stick_bug_drawn && asset_server.is_some() {
+        for (_, mut svis) in &mut stick_bug_glb_q {
+            if *svis != Visibility::Hidden {
+                *svis = Visibility::Hidden;
+            }
         }
     }
 
@@ -1661,7 +1793,10 @@ fn sync_floating_text_and_flash_ui_system(
         let a = (pending.electric_flash_alpha * 0.28).clamp(0.0, 0.45) as f32;
         if a > 0.008 {
             let (r, g, b) = THEME.effects.electric_flash_rgb;
-            bg.0 = Color::srgba(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a);
+            let target_bg = Color::srgba(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0, a);
+            if bg.0 != target_bg {
+                bg.0 = target_bg;
+            }
             if *vis != Visibility::Inherited {
                 *vis = Visibility::Inherited;
             }
@@ -1678,8 +1813,14 @@ fn sync_floating_text_and_flash_ui_system(
                 Vec2::new(orb.target_x as f32, orb.target_y as f32),
                 orb.progress.clamp(0.0, 1.0) as f32,
             );
-            node.left = Val::Px(pos.x);
-            node.top = Val::Px(pos.y);
+            let left = Val::Px(pos.x);
+            let top = Val::Px(pos.y);
+            if node.left != left {
+                node.left = left;
+            }
+            if node.top != top {
+                node.top = top;
+            }
             if bg.0 != orb.color {
                 bg.0 = orb.color;
             }
@@ -1718,8 +1859,14 @@ fn sync_floating_text_and_flash_ui_system(
             } else {
                 THEME.effects.routine_font_px
             };
-            node.left = Val::Px(vp.x - 24.0);
-            node.top = Val::Px(vp.y - 12.0);
+            let left = Val::Px(vp.x - 24.0);
+            let top = Val::Px(vp.y - 12.0);
+            if node.left != left {
+                node.left = left;
+            }
+            if node.top != top {
+                node.top = top;
+            }
             let safe = normalize_vfx_text(&ft.text);
             if **text != safe {
                 **text = safe;

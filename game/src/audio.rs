@@ -5,12 +5,21 @@
 use std::f64::consts::TAU;
 use std::sync::Arc;
 
-use bevy::audio::{AudioPlayer, AudioSource, PlaybackSettings};
+use bevy::audio::{AudioPlayer, AudioSink, AudioSource, PlaybackSettings, Volume};
 use bevy::prelude::*;
 use roymed_core::engine::{SimAbilitySound, SimSound};
 
 pub const AUDIO_SAMPLE_RATE: u32 = 44_100;
 const MASTER_SYNTH_GAIN: f64 = 3.2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SoundChannel {
+    Master,
+    Sfx,
+    Ability,
+    Music,
+    Ui,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OscShape {
@@ -443,10 +452,45 @@ pub fn build_ui_equip_wav() -> Vec<u8> {
     )
 }
 
-/// Состояние звукового движка (1:1 `SoundEngine.muted` + детерминированный jitter для `gather`/`convert_tick`).
+/// Мягкий 8-секундный зацикленный солнечный эмбиент-пад для пасеки.
+pub fn build_ambient_wav() -> Vec<u8> {
+    let chords: [&[f64]; 4] = [
+        &[261.63, 329.63, 392.00, 493.88],
+        &[174.61, 220.00, 261.63, 329.63],
+        &[196.00, 246.94, 293.66, 392.00],
+        &[220.00, 261.63, 329.63, 392.00],
+    ];
+    let mut notes = Vec::with_capacity(16);
+    for (idx, chord) in chords.iter().enumerate() {
+        let start = idx as f64 * 2.0;
+        let stop = start + 2.05;
+        for &freq in *chord {
+            notes.push(SynthNoteSpec {
+                shape: OscShape::Sine,
+                start_sec: start,
+                stop_sec: stop,
+                freq_start: freq,
+                freq_end: freq,
+                freq_ramp_sec: 0.0,
+                gain_start: 0.011,
+                gain_end: 0.008,
+                gain_ramp_sec: 2.0,
+                attack_sec: 0.25,
+            });
+        }
+    }
+    synth_notes_wav(&notes, AUDIO_SAMPLE_RATE)
+}
+
+/// Состояние звукового движка (каналы громкости, mute и детерминированный jitter для `gather`/`convert_tick`).
 #[derive(Resource, Debug, Clone)]
 pub struct SoundEngineState {
     muted: bool,
+    master_volume: f32,
+    sfx_volume: f32,
+    ability_volume: f32,
+    music_volume: f32,
+    ui_volume: f32,
     rng_state: u32,
 }
 
@@ -454,6 +498,11 @@ impl Default for SoundEngineState {
     fn default() -> Self {
         Self {
             muted: false,
+            master_volume: 0.85,
+            sfx_volume: 0.90,
+            ability_volume: 0.85,
+            music_volume: 0.35,
+            ui_volume: 0.80,
             rng_state: 0x1357_2468,
         }
     }
@@ -473,6 +522,47 @@ impl SoundEngineState {
         self.muted
     }
 
+    pub fn channel_volume(&self, channel: SoundChannel) -> f32 {
+        match channel {
+            SoundChannel::Master => self.master_volume,
+            SoundChannel::Sfx => self.sfx_volume,
+            SoundChannel::Ability => self.ability_volume,
+            SoundChannel::Music => self.music_volume,
+            SoundChannel::Ui => self.ui_volume,
+        }
+    }
+
+    pub fn set_channel_volume(&mut self, channel: SoundChannel, value: f32) {
+        let clamped = if value <= 0.01 {
+            0.0
+        } else {
+            value.clamp(0.0, 1.0)
+        };
+        match channel {
+            SoundChannel::Master => self.master_volume = clamped,
+            SoundChannel::Sfx => self.sfx_volume = clamped,
+            SoundChannel::Ability => self.ability_volume = clamped,
+            SoundChannel::Music => self.music_volume = clamped,
+            SoundChannel::Ui => self.ui_volume = clamped,
+        }
+    }
+
+    pub fn adjust_channel_volume(&mut self, channel: SoundChannel, delta: f32) -> f32 {
+        let next = ((self.channel_volume(channel) + delta) * 20.0).round() / 20.0;
+        self.set_channel_volume(channel, next);
+        self.channel_volume(channel)
+    }
+
+    pub fn effective_volume(&self, channel: SoundChannel) -> f32 {
+        if self.muted {
+            return 0.0;
+        }
+        match channel {
+            SoundChannel::Master => self.master_volume.clamp(0.0, 1.0),
+            _ => (self.master_volume * self.channel_volume(channel)).clamp(0.0, 1.0),
+        }
+    }
+
     pub fn next_unit_f32(&mut self) -> f32 {
         let mut x = self.rng_state;
         x ^= x << 13;
@@ -489,6 +579,9 @@ pub enum UiSoundKind {
     Click,
     Equip,
 }
+
+#[derive(Component)]
+struct AmbientMusicMarker;
 
 /// Предварительно синтезированный банк WAV-буферов в `Assets<AudioSource>`.
 #[derive(Resource, Debug, Clone)]
@@ -514,6 +607,7 @@ pub struct SoundBank {
     pub ui_hover: Handle<AudioSource>,
     pub ui_click: Handle<AudioSource>,
     pub ui_equip: Handle<AudioSource>,
+    pub ambient_music: Handle<AudioSource>,
 }
 
 fn add_wav_asset(assets: &mut Assets<AudioSource>, bytes: Vec<u8>) -> Handle<AudioSource> {
@@ -546,6 +640,7 @@ impl SoundBank {
             ui_hover: add_wav_asset(assets, build_ui_hover_wav()),
             ui_click: add_wav_asset(assets, build_ui_click_wav()),
             ui_equip: add_wav_asset(assets, build_ui_equip_wav()),
+            ambient_music: add_wav_asset(assets, build_ambient_wav()),
         }
     }
 
@@ -582,20 +677,27 @@ impl SoundBank {
     }
 }
 
-/// Воспроизводит `SimSound` через Bevy `AudioPlayer`, если звук не замьючен.
+/// Воспроизводит `SimSound` через Bevy `AudioPlayer` с учётом громкости канала.
 pub fn play_sim_sound(
     commands: &mut Commands,
     bank: &SoundBank,
     state: &mut SoundEngineState,
     sound: SimSound,
 ) {
-    if state.is_muted() {
+    let channel = match sound {
+        SimSound::Ability(_) => SoundChannel::Ability,
+        _ => SoundChannel::Sfx,
+    };
+    let vol = state.effective_volume(channel);
+    if vol <= 0.001 {
         return;
     }
     let (handle, speed) = bank.resolve_sim_sound(sound, state);
     commands.spawn((
         AudioPlayer::new(handle),
-        PlaybackSettings::DESPAWN.with_speed(speed),
+        PlaybackSettings::DESPAWN
+            .with_speed(speed)
+            .with_volume(Volume::Linear(vol)),
     ));
 }
 
@@ -605,7 +707,8 @@ pub fn play_ui_sound(
     state: &SoundEngineState,
     kind: UiSoundKind,
 ) {
-    if state.is_muted() {
+    let vol = state.effective_volume(SoundChannel::Ui);
+    if vol <= 0.001 {
         return;
     }
     let handle = match kind {
@@ -613,7 +716,10 @@ pub fn play_ui_sound(
         UiSoundKind::Click => bank.ui_click.clone(),
         UiSoundKind::Equip => bank.ui_equip.clone(),
     };
-    commands.spawn((AudioPlayer::new(handle), PlaybackSettings::DESPAWN));
+    commands.spawn((
+        AudioPlayer::new(handle),
+        PlaybackSettings::DESPAWN.with_volume(Volume::Linear(vol)),
+    ));
 }
 
 pub fn play_memory_flip_sound(
@@ -622,7 +728,8 @@ pub fn play_memory_flip_sound(
     state: &SoundEngineState,
     matched: bool,
 ) {
-    if state.is_muted() {
+    let vol = state.effective_volume(SoundChannel::Sfx);
+    if vol <= 0.001 {
         return;
     }
     let handle = if matched {
@@ -630,7 +737,10 @@ pub fn play_memory_flip_sound(
     } else {
         bank.memory_flip_miss.clone()
     };
-    commands.spawn((AudioPlayer::new(handle), PlaybackSettings::DESPAWN));
+    commands.spawn((
+        AudioPlayer::new(handle),
+        PlaybackSettings::DESPAWN.with_volume(Volume::Linear(vol)),
+    ));
 }
 
 pub struct GameAudioPlugin;
@@ -638,16 +748,39 @@ pub struct GameAudioPlugin;
 impl Plugin for GameAudioPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<SoundEngineState>()
-            .add_systems(Startup, init_sound_bank_system);
+            .add_systems(Startup, init_sound_bank_system)
+            .add_systems(Update, sync_ambient_music_volume_system);
     }
 }
 
 fn init_sound_bank_system(
     mut commands: Commands,
     mut audio_assets: ResMut<Assets<AudioSource>>,
+    sound_state: Res<SoundEngineState>,
 ) {
     let bank = SoundBank::build(&mut audio_assets);
+    let music_vol = sound_state.effective_volume(SoundChannel::Music);
+    commands.spawn((
+        AmbientMusicMarker,
+        AudioPlayer::new(bank.ambient_music.clone()),
+        PlaybackSettings::LOOP.with_volume(Volume::Linear(music_vol)),
+    ));
     commands.insert_resource(bank);
+}
+
+fn sync_ambient_music_volume_system(
+    mut last_vol: Local<Option<f32>>,
+    sound_state: Res<SoundEngineState>,
+    mut sinks: Query<&mut AudioSink, With<AmbientMusicMarker>>,
+) {
+    let target = sound_state.effective_volume(SoundChannel::Music);
+    if last_vol.is_some_and(|v| (v - target).abs() < 0.001) {
+        return;
+    }
+    for mut sink in &mut sinks {
+        sink.set_volume(Volume::Linear(target));
+        *last_vol = Some(target);
+    }
 }
 
 #[cfg(test)]
@@ -690,6 +823,7 @@ mod tests {
             build_ui_hover_wav(),
             build_ui_click_wav(),
             build_ui_equip_wav(),
+            build_ambient_wav(),
         ];
         for wav in clips {
             let has_signal = wav[44..]
@@ -697,5 +831,22 @@ mod tests {
                 .any(|c| i16::from_le_bytes([c[0], c[1]]) != 0);
             assert!(has_signal);
         }
+    }
+
+    #[test]
+    fn sound_channel_volumes_clamp_and_respect_mute() {
+        let mut s = SoundEngineState::default();
+        let master = s.channel_volume(SoundChannel::Master);
+        let sfx = s.channel_volume(SoundChannel::Sfx);
+        assert!((s.effective_volume(SoundChannel::Sfx) - master * sfx).abs() < 1e-5);
+
+        s.adjust_channel_volume(SoundChannel::Music, 0.25);
+        assert!(s.channel_volume(SoundChannel::Music) <= 1.0);
+        s.adjust_channel_volume(SoundChannel::Ui, -2.0);
+        assert_eq!(s.channel_volume(SoundChannel::Ui), 0.0);
+
+        s.set_muted(true);
+        assert_eq!(s.effective_volume(SoundChannel::Master), 0.0);
+        assert_eq!(s.effective_volume(SoundChannel::Sfx), 0.0);
     }
 }

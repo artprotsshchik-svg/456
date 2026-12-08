@@ -7,11 +7,11 @@ use crate::render::mesh_builder::ColorMeshBuilder;
 use crate::render::types::{FlowerPhase, SIM_TO_WORLD};
 use crate::theme::{FlowerPalette, THEME};
 
-pub(super) const BLOCK_SIDE_ACTIVE: Color = Color::srgb_u8(0x28, 0x8F, 0x2E);
-pub(super) const BLOCK_SIDE_WILTED: Color = Color::srgb_u8(0x22, 0x6E, 0x2B);
-pub(super) const BLOCK_SIDE_EMPTY: Color = Color::srgb_u8(0x1C, 0x5E, 0x24);
-pub(super) const BLOCK_SIDE_GOLDEN: Color = Color::srgb_u8(0xB8, 0x8A, 0x1A);
-pub(super) const BLOCK_PLINTH_ACTIVE: Color = Color::srgb_u8(0x23, 0x7E, 0x29);
+pub(super) const BLOCK_SIDE_ACTIVE: Color = Color::srgb_u8(0x16, 0x48, 0x18);
+pub(super) const BLOCK_SIDE_WILTED: Color = Color::srgb_u8(0x14, 0x3A, 0x16);
+pub(super) const BLOCK_SIDE_EMPTY: Color = Color::srgb_u8(0x11, 0x30, 0x13);
+pub(super) const BLOCK_SIDE_GOLDEN: Color = Color::srgb_u8(0xA6, 0x7A, 0x12);
+pub(super) const BLOCK_PLINTH_ACTIVE: Color = Color::srgb_u8(0x12, 0x3A, 0x14);
 
 #[inline]
 pub fn flower_style_key(style: FlowerStyle) -> &'static str {
@@ -1193,22 +1193,25 @@ pub fn append_flower_block_mesh(
 
     let mut base_y = 0.0_f32;
     if lush_layers >= 2 && is_flower_active_phase(phase) {
-        let plinth_h = (total_h * 0.18).max(0.05).min(total_h * 0.45);
-        mb.push_textured_top_box(
+        let plinth_h = (total_h * 0.22).max(0.05).min(total_h * 0.45);
+        let plinth_col = if special_type == FlowerSpecialType::Golden {
+            ColorMeshBuilder::shade_color(BLOCK_SIDE_GOLDEN, 0.84)
+        } else {
+            BLOCK_PLINTH_ACTIVE
+        };
+        mb.push_solid_white_uv_box(
             offset + Vec3::new(0.0, plinth_h * 0.5, 0.0),
-            Vec3::new(w * 0.94, plinth_h, w * 0.94),
-            BLOCK_PLINTH_ACTIVE,
-            BLOCK_PLINTH_ACTIVE,
+            Vec3::new(w * 0.96, plinth_h, w * 0.96),
+            plinth_col,
         );
         base_y = plinth_h;
         if lush_layers >= 4 {
-            let mid_h = (total_h * 0.14).min((total_h - base_y) * 0.5);
+            let mid_h = (total_h * 0.16).min((total_h - base_y) * 0.5);
             if mid_h > 0.02 {
-                mb.push_textured_top_box(
+                mb.push_solid_white_uv_box(
                     offset + Vec3::new(0.0, base_y + mid_h * 0.5, 0.0),
-                    Vec3::new(w * 0.97, mid_h, w * 0.97),
-                    ColorMeshBuilder::shade_color(side_col, 0.92),
-                    side_col,
+                    Vec3::new(w * 0.985, mid_h, w * 0.985),
+                    ColorMeshBuilder::shade_color(side_col, 0.90),
                 );
                 base_y += mid_h;
             }
@@ -1216,17 +1219,15 @@ pub fn append_flower_block_mesh(
     }
 
     let body_h = (total_h - base_y).max(0.04);
-    let bevel = (w * 0.065).min(body_h * 0.28);
-    mb.push_beveled_textured_top_box(
+    mb.push_textured_top_box(
         offset + Vec3::new(0.0, base_y + body_h * 0.5, 0.0),
         Vec3::new(w, body_h, w),
-        bevel,
         side_col,
         Color::WHITE,
     );
 }
 
-/// Строит плотный зелёный кубик цветка с плоским текстурированным верхом и фаской по верхнему периметру.
+/// Строит плотный тёмно-зелёный ступенчатый кубик цветка с плоским текстурированным верхом в стиле BSS.
 pub fn build_flower_mesh_for_spec_layered(
     _style: FlowerStyle,
     _pollen_color: PollenColor,

@@ -182,39 +182,40 @@ fn full_phase_flowers_have_flat_uniform_step_height_and_flush_width() {
 }
 
 #[test]
-fn flower_block_bevel_maps_sprite_uv_only_to_top_face() {
-    let mesh = build_flower_mesh_for_spec_layered(
-        FlowerStyle::Sunflower,
-        PollenColor::White,
-        1,
-        FlowerSpecialType::Normal,
-        FlowerPhase::Full,
-        1,
-    );
-    let uvs = mesh
-        .attribute(Mesh::ATTRIBUTE_UV_0)
-        .expect("uv0")
-        .as_float2()
-        .expect("float2");
-    let normals = mesh
-        .attribute(Mesh::ATTRIBUTE_NORMAL)
-        .expect("normals")
-        .as_float3()
-        .expect("float3");
-    let mut top_sprite_uvs = 0usize;
-    let mut bevel_white_uvs = 0usize;
-    for (uv, n) in uvs.iter().zip(normals.iter()) {
-        let is_white_uv = (uv[0] - 0.992).abs() < 1e-3 && (uv[1] - 0.992).abs() < 1e-3;
-        if n[1] > 0.99 && (n[0].abs() + n[2].abs()) < 0.05 {
-            assert!(!is_white_uv, "top crown vertex should carry sprite UV");
-            top_sprite_uvs += 1;
-        } else {
-            assert!(is_white_uv, "bevel/side/bottom vertex should carry white_uv");
-            bevel_white_uvs += 1;
+fn flower_block_maps_sprite_uv_only_to_top_face() {
+    for layers in [1u32, 5] {
+        let mesh = build_flower_mesh_for_spec_layered(
+            FlowerStyle::Sunflower,
+            PollenColor::White,
+            1,
+            FlowerSpecialType::Normal,
+            FlowerPhase::Full,
+            layers,
+        );
+        let uvs = mesh
+            .attribute(Mesh::ATTRIBUTE_UV_0)
+            .expect("uv0")
+            .as_float2()
+            .expect("float2");
+        let normals = mesh
+            .attribute(Mesh::ATTRIBUTE_NORMAL)
+            .expect("normals")
+            .as_float3()
+            .expect("float3");
+        let mut top_sprite_uvs = 0usize;
+        let mut side_white_uvs = 0usize;
+        for (uv, n) in uvs.iter().zip(normals.iter()) {
+            let is_white_uv = (uv[0] - 0.992).abs() < 1e-3 && (uv[1] - 0.992).abs() < 1e-3;
+            if n[1] > 0.99 && (n[0].abs() + n[2].abs()) < 0.05 && !is_white_uv {
+                top_sprite_uvs += 1;
+            } else {
+                assert!(is_white_uv, "stepped/side/bottom vertex should carry white_uv");
+                side_white_uvs += 1;
+            }
         }
+        assert_eq!(top_sprite_uvs, 4);
+        assert!(side_white_uvs >= 20);
     }
-    assert_eq!(top_sprite_uvs, 4);
-    assert!(bevel_white_uvs >= 32);
 }
 
 #[test]
@@ -274,4 +275,37 @@ fn flower_top_textures_are_128x128_distinct_across_styles_and_preserve_white_cor
     }
 }
 
+#[test]
+fn flower_base_spec_key_matches_canonical_sprite_key_equivalence() {
+    let k1 = FlowerBaseSpecKey::from_flower(
+        FlowerStyle::Rose,
+        PollenColor::Red,
+        5,
+        FlowerSpecialType::Golden,
+        FlowerPhase::Empty,
+    );
+    let k2 = FlowerBaseSpecKey::from_flower(
+        FlowerStyle::Dandelion,
+        PollenColor::Blue,
+        2,
+        FlowerSpecialType::Normal,
+        FlowerPhase::Empty,
+    );
+    assert_eq!(k1, k2);
 
+    let g1 = FlowerBaseSpecKey::from_flower(
+        FlowerStyle::Rose,
+        PollenColor::Red,
+        1,
+        FlowerSpecialType::Golden,
+        FlowerPhase::Full,
+    );
+    let g2 = FlowerBaseSpecKey::from_flower(
+        FlowerStyle::Dandelion,
+        PollenColor::White,
+        1,
+        FlowerSpecialType::Golden,
+        FlowerPhase::Full,
+    );
+    assert_eq!(g1, g2);
+}

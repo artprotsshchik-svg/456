@@ -835,6 +835,7 @@ pub fn spawn_entity_inspect_popover(
     kind: EntityInspectKind,
     lang: AppLanguage,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let d = THEME.ui_design;
     root.spawn((
@@ -890,7 +891,7 @@ pub fn spawn_entity_inspect_popover(
                     tag_col,
                     hotspot.is_boss,
                     |fb| {
-                        spawn_entity_portrait(fb, 34.0, kind, tag_col);
+                        spawn_entity_portrait(fb, 34.0, kind, tag_col, artwork);
                     },
                 );
                 spawn_label_shadowed(

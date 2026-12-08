@@ -15,18 +15,20 @@ use roymed_core::logic::{
     resolve_equipped_guards,
 };
 use roymed_core::types::{
-    AppLanguage, ConsumableItemId, GameSaveState, GuardSlotSide, HudSnapshot, ItemId,
-    PollenColor, ToolId,
+    AppLanguage, ConsumableItemId, EquipmentBonuses, GameSaveState, GuardSlotSide, HudSnapshot,
+    ItemId, PollenColor, ToolId,
 };
 
 use crate::i18n::{branch_tag_label, format_num_ui};
 use crate::render::{PortraitKey, StudioPortraitCache};
 use crate::theme::{parse_theme_color_or, THEME};
 
+use super::artwork::UiArtworkCache;
 use super::common::{
-    bss_readable_accent, now_epoch_ms, pollen_color_ui, spawn_3d_portrait_or_fallback,
-    spawn_action_button, spawn_bss_pill, spawn_gear_icon, spawn_label, spawn_resource_pip_icon,
-    BtnVariant, GearIconKind, UiPalette,
+    bss_readable_accent, now_epoch_ms, parse_colored_stat_lines, pollen_color_ui,
+    spawn_3d_portrait_or_fallback, spawn_action_button, spawn_bss_pill,
+    spawn_colored_stat_lines, spawn_honey_drop_icon, spawn_label, spawn_portrait_gear_icon,
+    spawn_resource_pip_icon, spawn_ticket_icon, BtnVariant, GearIconKind, UiPalette,
 };
 use super::hud::HudHoverTooltip;
 use super::{ShopSubtab, UiAction, UiState};
@@ -38,6 +40,7 @@ pub fn spawn_shop_tab(
     _snap: Option<&HudSnapshot>,
     ui: &UiState,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let lang = save.resolved_language();
 
@@ -82,9 +85,9 @@ pub fn spawn_shop_tab(
         });
 
     match ui.shop_subtab {
-        ShopSubtab::Gear => spawn_gear_subtab(parent, catalog, save, lang, portraits),
-        ShopSubtab::Equipment => spawn_equipment_subtab(parent, catalog, save, lang, portraits),
-        ShopSubtab::Boosts => spawn_boosts_subtab(parent, catalog, save, lang, portraits),
+        ShopSubtab::Gear => spawn_gear_subtab(parent, catalog, save, lang, portraits, artwork),
+        ShopSubtab::Equipment => spawn_equipment_subtab(parent, catalog, save, lang, portraits, artwork),
+        ShopSubtab::Boosts => spawn_boosts_subtab(parent, catalog, save, lang, portraits, artwork),
     }
 }
 
@@ -150,22 +153,43 @@ fn spawn_shop_stat_chip(parent: &mut ChildSpawnerCommands, text: impl Into<Strin
 
 fn format_buy_honey(amount: f64, lang: AppLanguage) -> String {
     match lang {
-        AppLanguage::Ru => format!("Купить {} М", format_num_ui(amount, lang)),
-        AppLanguage::En => format!("Buy {} H", format_num_ui(amount, lang)),
+        AppLanguage::Ru => format!("Купить {}", format_num_ui(amount, lang)),
+        AppLanguage::En => format!("Buy {}", format_num_ui(amount, lang)),
     }
 }
 
 fn format_buy_tickets(amount: f64, lang: AppLanguage) -> String {
     match lang {
-        AppLanguage::Ru => format!("Купить {} Б", format_num_ui(amount, lang)),
-        AppLanguage::En => format!("Buy {} T", format_num_ui(amount, lang)),
+        AppLanguage::Ru => format!("Купить {} бил.", format_num_ui(amount, lang)),
+        AppLanguage::En => format!("Buy {} tkt", format_num_ui(amount, lang)),
     }
+}
+
+fn equipment_bonuses_to_chips(b: &EquipmentBonuses, lang: AppLanguage) -> Vec<(String, Color)> {
+    let mut chips = Vec::new();
+    let mut push = |val: f64, ru: &str, en: &str, col: Color| {
+        if val.abs() > 1e-6 && val.is_finite() {
+            let pct = (val * 100.0).round();
+            chips.push((format!("+{pct:.0}% {}", pick(lang, ru, en)), col));
+        }
+    };
+    push(b.red_pollen_bonus, "Красн.", "Red", UiPalette::POLLEN_RED);
+    push(b.blue_pollen_bonus, "Син.", "Blue", UiPalette::POLLEN_BLUE);
+    push(b.white_pollen_bonus, "Бел.", "White", UiPalette::POLLEN_WHITE);
+    push(b.pollen_bonus, "Пыльца", "Pollen", UiPalette::ACCENT_GOLD);
+    push(b.capacity_bonus, "Вмест.", "Cap.", UiPalette::ACCENT_GOLD);
+    push(b.convert_bonus, "Конв.", "Conv.", UiPalette::ACCENT_GOLD);
+    push(b.speed_bonus, "Скор.", "Spd", UiPalette::ACCENT_BLUE);
+    push(b.attack_bonus, "Атк.", "Atk", UiPalette::ACCENT_RED);
+    push(b.defense_bonus, "Защ.", "Def", UiPalette::ACCENT_GREEN);
+    chips
 }
 
 #[allow(clippy::too_many_arguments)]
 fn shop_showcase_equipment_card(
     grid: &mut ChildSpawnerCommands,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
     portrait_key: PortraitKey,
     fallback_kind: GearIconKind,
     tooltip_key: String,
@@ -187,7 +211,7 @@ fn shop_showcase_equipment_card(
         .map(|(s, c)| (s.clone(), *c))
         .collect();
     if !desc.is_empty() {
-        tip_lines.push((desc.to_string(), UiPalette::TEXT_MUTED));
+        tip_lines.extend(parse_colored_stat_lines(desc));
     }
 
     grid.spawn((
@@ -243,7 +267,15 @@ fn shop_showcase_equipment_card(
                     accent_color,
                     equipped,
                     |icon| {
-                        spawn_gear_icon(icon, 36.0, fallback_kind, accent_color, UiPalette::ACCENT_GOLD);
+                        spawn_portrait_gear_icon(
+                            icon,
+                            44.0,
+                            portrait_key,
+                            fallback_kind,
+                            accent_color,
+                            UiPalette::ACCENT_GOLD,
+                            artwork,
+                        );
                     },
                 );
                 hdr.spawn(Node {
@@ -284,7 +316,7 @@ fn shop_showcase_equipment_card(
             }
 
             if !desc.is_empty() {
-                spawn_label(top, desc, 11.5, UiPalette::BSS_TEXT_MUTED);
+                spawn_colored_stat_lines(top, desc, 11.5, false);
             }
         });
 
@@ -292,6 +324,7 @@ fn shop_showcase_equipment_card(
             width: Val::Percent(100.0),
             justify_content: JustifyContent::FlexEnd,
             align_items: AlignItems::Center,
+            column_gap: Val::Px(6.0),
             ..default()
         })
         .with_children(|foot| {
@@ -314,6 +347,7 @@ fn shop_showcase_equipment_card(
                     5.0,
                 );
             } else {
+                spawn_honey_drop_icon(foot, 18.0, artwork);
                 spawn_action_button(
                     foot,
                     action,
@@ -338,6 +372,7 @@ fn spawn_gear_subtab(
     save: &GameSaveState,
     lang: AppLanguage,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let p_stats = get_player_stat_summary(catalog, save, None, 0.0, None, now_epoch_ms());
     let cur_gather_coeff = get_gather_coefficient(catalog, save);
@@ -387,16 +422,20 @@ fn spawn_gear_subtab(
                             },
                             UiPalette::ACCENT_GOLD,
                         ),
-                        (
+                    ];
+                    if (b_mult - 1.0).abs() > 0.01 {
+                        chips.push((
                             format!("{} x{b_mult:.1}", pollen_color_label(catalog, PollenColor::Blue, lang)),
                             bss_readable_accent(pollen_color_ui(PollenColor::Blue)),
-                        ),
-                        (
+                        ));
+                    }
+                    if (r_mult - 1.0).abs() > 0.01 {
+                        chips.push((
                             format!("{} x{r_mult:.1}", pollen_color_label(catalog, PollenColor::Red, lang)),
                             bss_readable_accent(pollen_color_ui(PollenColor::Red)),
-                        ),
-                    ];
-                    if (w_bonus - 1.0).abs() > 0.01 {
+                        ));
+                    }
+                    if (w_mult - 1.0).abs() > 0.01 {
                         chips.push((
                             format!("{} x{w_mult:.1}", pollen_color_label(catalog, PollenColor::White, lang)),
                             UiPalette::POLLEN_WHITE,
@@ -412,6 +451,7 @@ fn spawn_gear_subtab(
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Tool(tool.id),
                         GearIconKind::Tool,
                         format!("shop_tool_{:?}_{equipped}_{owned}", tool.id),
@@ -452,6 +492,7 @@ fn spawn_gear_subtab(
                 shop_showcase_equipment_card(
                     grid,
                     portraits,
+                    artwork,
                     PortraitKey::Backpack(pack.id),
                     GearIconKind::Backpack,
                     format!("shop_pack_{:?}_{equipped}_{owned}", pack.id),
@@ -513,6 +554,7 @@ fn spawn_gear_subtab(
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Sprinkler(sp.id),
                         GearIconKind::Sprinkler,
                         format!("shop_sprinkler_{:?}_{equipped}_{owned}", sp.id),
@@ -540,6 +582,7 @@ fn spawn_equipment_subtab(
     save: &GameSaveState,
     lang: AppLanguage,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let active_sets = get_active_equipment_sets(catalog, Some(save));
     if !active_sets.is_empty() {
@@ -550,16 +593,18 @@ fn spawn_equipment_subtab(
                 for set in active_sets {
                     spawn_label(
                         sec,
-                        format!(
-                            "* {} — {}",
-                            equipment_set_name(catalog, set.id, lang),
-                            equipment_set_description(catalog, set.id, lang)
-                        ),
-                        11.5,
+                        format!("* {}", equipment_set_name(catalog, set.id, lang)),
+                        12.0,
                         bss_readable_accent(parse_theme_color_or(
                             &set.color,
                             UiPalette::ACCENT_GREEN,
                         )),
+                    );
+                    spawn_colored_stat_lines(
+                        sec,
+                        equipment_set_description(catalog, set.id, lang),
+                        11.5,
+                        false,
                     );
                 }
             },
@@ -573,15 +618,17 @@ fn spawn_equipment_subtab(
             shop_showcase_grid(sec, |grid| {
                 for item in &catalog.equipment.masks {
                     let branch = branch_tag_label(item.branch, lang);
+                    let chips = equipment_bonuses_to_chips(&item.bonuses, lang);
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Mask(item.id),
                         GearIconKind::Mask,
                         format!("shop_mask_{:?}", item.id),
                         mask_name(catalog, item.id, lang),
                         Some(branch),
-                        &[],
+                        &chips,
                         mask_description(catalog, item.id, lang),
                         parse_theme_color_or(&item.accent_color, UiPalette::ACCENT_GOLD),
                         save.unlocked_masks.contains(&item.id),
@@ -603,15 +650,17 @@ fn spawn_equipment_subtab(
             shop_showcase_grid(sec, |grid| {
                 for item in &catalog.equipment.boots {
                     let branch = branch_tag_label(item.branch, lang);
+                    let chips = equipment_bonuses_to_chips(&item.bonuses, lang);
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Boots(item.id),
                         GearIconKind::Boots,
                         format!("shop_boots_{:?}", item.id),
                         boots_name(catalog, item.id, lang),
                         Some(branch),
-                        &[],
+                        &chips,
                         boots_description(catalog, item.id, lang),
                         parse_theme_color_or(&item.accent_color, UiPalette::ACCENT_GOLD),
                         save.unlocked_boots.contains(&item.id),
@@ -633,15 +682,17 @@ fn spawn_equipment_subtab(
             shop_showcase_grid(sec, |grid| {
                 for item in &catalog.equipment.belts {
                     let branch = branch_tag_label(item.branch, lang);
+                    let chips = equipment_bonuses_to_chips(&item.bonuses, lang);
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Belt(item.id),
                         GearIconKind::Belt,
                         format!("shop_belt_{:?}", item.id),
                         belt_name(catalog, item.id, lang),
                         Some(branch),
-                        &[],
+                        &chips,
                         belt_description(catalog, item.id, lang),
                         parse_theme_color_or(&item.accent_color, UiPalette::ACCENT_GOLD),
                         save.unlocked_belts.contains(&item.id),
@@ -671,15 +722,17 @@ fn spawn_equipment_subtab(
                     .filter(|g| g.slot == GuardSlotSide::Left)
                 {
                     let branch = branch_tag_label(item.branch, lang);
+                    let chips = equipment_bonuses_to_chips(&item.bonuses, lang);
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Guard(item.id),
                         GearIconKind::Guard,
                         format!("shop_guard_l_{:?}", item.id),
                         guard_name(catalog, item.id, lang),
                         Some(branch),
-                        &[],
+                        &chips,
                         guard_description(catalog, item.id, lang),
                         parse_theme_color_or(&item.accent_color, UiPalette::ACCENT_BLUE),
                         unlocked_guards.contains(&item.id),
@@ -706,15 +759,17 @@ fn spawn_equipment_subtab(
                     .filter(|g| g.slot == GuardSlotSide::Right)
                 {
                     let branch = branch_tag_label(item.branch, lang);
+                    let chips = equipment_bonuses_to_chips(&item.bonuses, lang);
                     shop_showcase_equipment_card(
                         grid,
                         portraits,
+                        artwork,
                         PortraitKey::Guard(item.id),
                         GearIconKind::Guard,
                         format!("shop_guard_r_{:?}", item.id),
                         guard_name(catalog, item.id, lang),
                         Some(branch),
-                        &[],
+                        &chips,
                         guard_description(catalog, item.id, lang),
                         parse_theme_color_or(&item.accent_color, UiPalette::ACCENT_RED),
                         unlocked_guards.contains(&item.id),
@@ -736,6 +791,7 @@ fn spawn_boosts_subtab(
     save: &GameSaveState,
     lang: AppLanguage,
     portraits: Option<&StudioPortraitCache>,
+    artwork: Option<&UiArtworkCache>,
 ) {
     shop_section(
         parent,
@@ -774,19 +830,18 @@ fn spawn_boosts_subtab(
                     let name = hotbar_item_name(catalog, def.id, lang);
                     let desc = hotbar_item_description(catalog, def.id, lang);
 
+                    let mut ticket_tip = parse_colored_stat_lines(desc);
+                    ticket_tip.push((
+                        format!("{}: {owned}", pick(lang, "В наличии", "Owned")),
+                        UiPalette::ACCENT_GOLD,
+                    ));
                     grid.spawn((
                         Hovered::default(),
                         HudHoverTooltip {
                             key: format!("shop_ticket_item_{cid:?}_{owned}"),
                             title: name.to_string(),
                             title_color: bss_readable_accent(item_col),
-                            lines: vec![
-                                (desc.to_string(), UiPalette::TEXT),
-                                (
-                                    format!("{}: {owned}", pick(lang, "В наличии", "Owned")),
-                                    UiPalette::ACCENT_GOLD,
-                                ),
-                            ],
+                            lines: ticket_tip,
                         },
                         Node {
                             width: Val::Percent(100.0),
@@ -824,7 +879,7 @@ fn spawn_boosts_subtab(
                                     item_col,
                                     false,
                                     |icon| {
-                                        spawn_resource_pip_icon(icon, 32.0, iid, item_col);
+                                        spawn_resource_pip_icon(icon, 32.0, iid, item_col, artwork);
                                     },
                                 );
                                 hdr.spawn(Node {
@@ -851,7 +906,7 @@ fn spawn_boosts_subtab(
                                     );
                                 });
                             });
-                            spawn_label(top, desc, 11.5, UiPalette::BSS_TEXT_MUTED);
+                            spawn_colored_stat_lines(top, desc, 11.5, false);
                         });
 
                         card.spawn(Node {
@@ -924,16 +979,15 @@ fn spawn_boosts_subtab(
                         UiPalette::ACCENT_GOLD,
                     )];
 
+                    let mut sp_tip = parse_colored_stat_lines(desc);
+                    sp_tip.push((chips[0].0.clone(), UiPalette::ACCENT_GOLD));
                     grid.spawn((
                         Hovered::default(),
                         HudHoverTooltip {
                             key: format!("shop_special_{:?}_{owned}", item.id),
                             title: name.to_string(),
                             title_color: bss_readable_accent(item_col),
-                            lines: vec![
-                                (desc.to_string(), UiPalette::TEXT_MUTED),
-                                (chips[0].0.clone(), UiPalette::ACCENT_GOLD),
-                            ],
+                            lines: sp_tip,
                         },
                         Node {
                             width: Val::Percent(100.0),
@@ -971,7 +1025,7 @@ fn spawn_boosts_subtab(
                                     item_col,
                                     false,
                                     |icon| {
-                                        spawn_resource_pip_icon(icon, 32.0, item.id, item_col);
+                                        spawn_resource_pip_icon(icon, 32.0, item.id, item_col, artwork);
                                     },
                                 );
                                 hdr.spawn(Node {
@@ -996,15 +1050,22 @@ fn spawn_boosts_subtab(
                                     );
                                 });
                             });
-                            spawn_label(top, desc, 11.5, UiPalette::BSS_TEXT_MUTED);
+                            spawn_colored_stat_lines(top, desc, 11.5, false);
                         });
 
                         card.spawn(Node {
                             width: Val::Percent(100.0),
                             justify_content: JustifyContent::FlexEnd,
+                            align_items: AlignItems::Center,
+                            column_gap: Val::Px(6.0),
                             ..default()
                         })
                         .with_children(|foot| {
+                            if ticket_cost > 0.0 {
+                                spawn_ticket_icon(foot, 18.0, artwork);
+                            } else {
+                                spawn_honey_drop_icon(foot, 18.0, artwork);
+                            }
                             spawn_action_button(
                                 foot,
                                 UiAction::BuySpecialShopItem(item.id),

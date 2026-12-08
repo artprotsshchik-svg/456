@@ -14,6 +14,7 @@ use roymed_core::logic::{
     build_bee_index_summary, get_bee_detailed_stats, get_bee_power_multiplier,
     get_bee_xp_for_next_level, get_egg_price, get_gifted_bonuses, get_hive_slot_cost,
     get_hive_slot_map, get_item_count, get_player_stat_summary, get_treats_needed_for_next_level,
+    get_uniform_bee_level_preview,
 };
 use roymed_core::types::{
     AppLanguage, AutoJellyPreset, AutoJellyTarget, EggId, GameSaveState, HudSnapshot, ItemId,
@@ -31,9 +32,9 @@ use super::artwork::UiArtworkCache;
 use super::common::{
     bee_color_ui, bss_readable_accent, now_epoch_ms, pollen_color_ui, rarity_color,
     spawn_3d_portrait_or_fallback, spawn_ability_token_chips, spawn_action_button,
-    spawn_bee_portrait_3d, spawn_bss_pill, spawn_bss_progress_bar, spawn_egg_icon,
-    spawn_key_stat_tile, spawn_label, spawn_resource_pip_icon, BtnVariant, ButtonBaseBg,
-    UiPalette,
+    spawn_bee_portrait_3d, spawn_bss_pill, spawn_bss_progress_bar, spawn_colored_stat_lines,
+    spawn_key_stat_tile, spawn_label, spawn_resource_pip_icon, BtnVariant,
+    ButtonBaseBg, UiPalette,
 };
 use super::hud::HudHoverTooltip;
 use super::{BeeIndexFilter, UiAction, UiState, WorkshopTab};
@@ -932,7 +933,7 @@ pub fn spawn_swarm_tab(
                                 BorderColor::all(egg_accent),
                             ))
                             .with_children(|ef| {
-                                spawn_egg_icon(ef, 24.0, egg_primary, egg_stripe);
+                                spawn_resource_pip_icon(ef, 24.0, ItemId::from(egg.id), egg_accent, artwork);
                             });
                             left.spawn(Node {
                                 flex_direction: FlexDirection::Column,
@@ -1206,7 +1207,7 @@ pub fn spawn_swarm_tab(
             }
         });
 
-    // 7. Лакомства и Синергии
+    // 7. Лакомства и прокачка пчёл
     parent
         .spawn((
             Node {
@@ -1226,6 +1227,10 @@ pub fn spawn_swarm_tab(
             let star_cnt = get_item_count(catalog, save, ItemId::StarTreat);
             let qty = ui.custom_treat_amount;
             let custom_cost = (qty as f64) * catalog.constants.treat_cost_honey;
+            let prev_same = get_uniform_bee_level_preview(catalog, save, false);
+            let prev_plus = get_uniform_bee_level_preview(catalog, save, true);
+            let min_lvl = save.bees.iter().map(|b| b.level).min().unwrap_or(1);
+
             treats_card
                 .spawn(Node {
                     column_gap: Val::Px(7.0),
@@ -1241,7 +1246,7 @@ pub fn spawn_swarm_tab(
                         UiPalette::BORDER_GOLD,
                         false,
                         |w| {
-                            spawn_resource_pip_icon(w, 22.0, ItemId::Treat, UiPalette::ACCENT_GOLD);
+                            spawn_resource_pip_icon(w, 22.0, ItemId::Treat, UiPalette::ACCENT_GOLD, artwork);
                         },
                     );
                     spawn_3d_portrait_or_fallback(
@@ -1257,6 +1262,7 @@ pub fn spawn_swarm_tab(
                                 22.0,
                                 ItemId::StarTreat,
                                 UiPalette::ACCENT_GOLD,
+                                artwork,
                             );
                         },
                     );
@@ -1264,11 +1270,11 @@ pub fn spawn_swarm_tab(
                         hdr,
                         match lang {
                             AppLanguage::Ru => format!(
-                                "Лавка лакомств (Лакомства: {treats_cnt} | Звёздные: {star_cnt} | {} мёда / шт.)",
+                                "Лакомства и прокачка (Лак.: {treats_cnt} | Зв.: {star_cnt} | {} мёда / шт.)",
                                 format_num_ui(catalog.constants.treat_cost_honey, lang)
                             ),
                             AppLanguage::En => format!(
-                                "Treats Shop (Treats: {treats_cnt} | Star Treats: {star_cnt} | {} H / Treat)",
+                                "Treats & Swarm Leveling (Treats: {treats_cnt} | Star: {star_cnt} | {} Honey / Treat)",
                                 format_num_ui(catalog.constants.treat_cost_honey, lang)
                             ),
                         },
@@ -1276,6 +1282,21 @@ pub fn spawn_swarm_tab(
                         UiPalette::BSS_TEXT_DARK,
                     );
                 });
+            spawn_label(
+                treats_card,
+                match lang {
+                    AppLanguage::Ru => format!(
+                        "Уровни роя: Ур. {min_lvl}..{} (Макс {})",
+                        prev_same.highest_level, catalog.constants.max_bee_level
+                    ),
+                    AppLanguage::En => format!(
+                        "Hive Levels: Lv {min_lvl}..{} (Max {})",
+                        prev_same.highest_level, catalog.constants.max_bee_level
+                    ),
+                },
+                11.5,
+                UiPalette::BSS_TEXT_MUTED,
+            );
             treats_card
                 .spawn(Node {
                     flex_wrap: FlexWrap::Wrap,
@@ -1389,6 +1410,92 @@ pub fn spawn_swarm_tab(
                         },
                         11.5,
                         9.0,
+                        5.0,
+                    );
+                });
+            treats_card
+                .spawn(Node {
+                    width: Val::Percent(100.0),
+                    flex_wrap: FlexWrap::Wrap,
+                    column_gap: Val::Px(6.0),
+                    row_gap: Val::Px(6.0),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|row| {
+                    let same_label = if prev_same.treats_needed == 0 {
+                        match lang {
+                            AppLanguage::Ru => format!("Все Ур. {}", prev_same.highest_level),
+                            AppLanguage::En => format!("All Lv {}", prev_same.highest_level),
+                        }
+                    } else {
+                        match lang {
+                            AppLanguage::Ru => format!(
+                                "Подтянуть до Ур. {} ({} пч. | {} лак.)",
+                                prev_same.target_level,
+                                prev_same.bees_affected,
+                                format_num_ui(prev_same.treats_needed as f64, lang)
+                            ),
+                            AppLanguage::En => format!(
+                                "Level All to {} ({} bees | {} Treats)",
+                                prev_same.target_level,
+                                prev_same.bees_affected,
+                                format_num_ui(prev_same.treats_needed as f64, lang)
+                            ),
+                        }
+                    };
+                    let same_variant = if prev_same.treats_needed == 0 || treats_cnt == 0 {
+                        BtnVariant::Disabled
+                    } else if treats_cnt >= prev_same.treats_needed {
+                        BtnVariant::Primary
+                    } else {
+                        BtnVariant::Info
+                    };
+                    spawn_action_button(
+                        row,
+                        UiAction::LevelBeesUniformly(false),
+                        same_label,
+                        same_variant,
+                        11.0,
+                        8.0,
+                        5.0,
+                    );
+
+                    let plus_label = if prev_plus.treats_needed == 0 {
+                        match lang {
+                            AppLanguage::Ru => format!("Макс. ур. {}", prev_plus.target_level),
+                            AppLanguage::En => format!("Max Lv {}", prev_plus.target_level),
+                        }
+                    } else {
+                        match lang {
+                            AppLanguage::Ru => format!(
+                                "Все до Ур. {} +1 ({} пч. | {} лак.)",
+                                prev_plus.target_level,
+                                prev_plus.bees_affected,
+                                format_num_ui(prev_plus.treats_needed as f64, lang)
+                            ),
+                            AppLanguage::En => format!(
+                                "Level All {} +1 ({} bees | {} Treats)",
+                                prev_plus.target_level,
+                                prev_plus.bees_affected,
+                                format_num_ui(prev_plus.treats_needed as f64, lang)
+                            ),
+                        }
+                    };
+                    let plus_variant = if prev_plus.treats_needed == 0 || treats_cnt == 0 {
+                        BtnVariant::Disabled
+                    } else if treats_cnt >= prev_plus.treats_needed {
+                        BtnVariant::BssBuyGold
+                    } else {
+                        BtnVariant::Info
+                    };
+                    spawn_action_button(
+                        row,
+                        UiAction::LevelBeesUniformly(true),
+                        plus_label,
+                        plus_variant,
+                        11.0,
+                        8.0,
                         5.0,
                     );
                 });
@@ -1664,40 +1771,36 @@ fn spawn_bee_inspector_card(
                         THEME.ui_design.font_sm,
                         UiPalette::BSS_TEXT_MUTED,
                     );
-                    spawn_label(
+                    spawn_colored_stat_lines(
                         det,
                         bee_ability_desc(catalog, sp.id, lang),
                         THEME.ui_design.font_sm,
-                        UiPalette::BSS_TEXT_DARK,
+                        false,
                     );
-                    spawn_label(
+                    spawn_colored_stat_lines(
                         det,
-                        match lang {
+                        &match lang {
                             AppLanguage::Ru => format!(
-                                "Одарённость: {} | Бонус улью: {}",
+                                "Одарённость ({}): {}",
                                 if is_gifted {
                                     "АКТИВЕН x1.5"
                                 } else {
-                                    "Неактивен (Звёздное лак. -> x1.5)"
+                                    "Неактивен"
                                 },
                                 bee_gifted_bonus_desc(catalog, sp.id, lang)
                             ),
                             AppLanguage::En => format!(
-                                "Gifted: {} | Hive Bonus: {}",
+                                "Gifted ({}): {}",
                                 if is_gifted {
                                     "ACTIVE x1.5"
                                 } else {
-                                    "Inactive (Star Treat -> x1.5)"
+                                    "Inactive"
                                 },
                                 bee_gifted_bonus_desc(catalog, sp.id, lang)
                             ),
                         },
                         THEME.ui_design.font_xs,
-                        if is_gifted {
-                            bss_readable_accent(UiPalette::ACCENT_GOLD)
-                        } else {
-                            UiPalette::BSS_TEXT_MUTED
-                        },
+                        false,
                     );
                 });
             }
@@ -1828,6 +1931,7 @@ fn spawn_bee_inspector_card(
                                 20.0,
                                 ItemId::RoyalJelly,
                                 UiPalette::ACCENT_BLUE,
+                                artwork,
                             );
                         },
                     );
@@ -1857,6 +1961,7 @@ fn spawn_bee_inspector_card(
                                 20.0,
                                 ItemId::StarJelly,
                                 UiPalette::ACCENT_GOLD,
+                                artwork,
                             );
                         },
                     );
@@ -2818,35 +2923,26 @@ pub fn spawn_bee_index_tab(
                 let gifted_note = if entry.is_duplicate_gifted {
                     match lang {
                         AppLanguage::Ru => format!(
-                            "Одар. бонус: активен (одар. х{}) — {gifted_desc}",
+                            "Одар. бонус (активен, одар. x{}): {gifted_desc}",
                             entry.gifted_count
                         ),
                         AppLanguage::En => format!(
-                            "Gifted Bonus: Active (Gifted x{}) - {gifted_desc}",
+                            "Gifted Bonus (Active, Gifted x{}): {gifted_desc}",
                             entry.gifted_count
                         ),
                     }
                 } else if entry.gifted_bonus_active {
                     match lang {
-                        AppLanguage::Ru => format!("Одар. бонус: активен — {gifted_desc}"),
-                        AppLanguage::En => format!("Gifted Bonus: Active - {gifted_desc}"),
+                        AppLanguage::Ru => format!("Одар. бонус (активен): {gifted_desc}"),
+                        AppLanguage::En => format!("Gifted Bonus (Active): {gifted_desc}"),
                     }
                 } else {
                     match lang {
-                        AppLanguage::Ru => format!("Одар. бонус: неактивен — {gifted_desc}"),
-                        AppLanguage::En => format!("Gifted Bonus: Inactive - {gifted_desc}"),
+                        AppLanguage::Ru => format!("Одар. бонус (неактивен): {gifted_desc}"),
+                        AppLanguage::En => format!("Gifted Bonus (Inactive): {gifted_desc}"),
                     }
                 };
-                spawn_label(
-                    card,
-                    gifted_note,
-                    THEME.ui_design.font_xs,
-                    if entry.gifted_bonus_active {
-                        bss_readable_accent(UiPalette::ACCENT_GOLD)
-                    } else {
-                        UiPalette::BSS_TEXT_MUTED
-                    },
-                );
+                spawn_colored_stat_lines(card, &gifted_note, THEME.ui_design.font_xs, false);
             });
     }
 }

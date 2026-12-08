@@ -97,6 +97,7 @@ struct StudioRenderQueue {
     stage_current: [Option<usize>; 3],
     stage_frames_held: [u8; 3],
     warmup_frames: u8,
+    warmup_target: Option<Handle<Image>>,
     done: bool,
 }
 
@@ -1795,7 +1796,13 @@ fn setup_studio_portraits_system(
         });
     }
 
-    // Спавним 3 студийные сцены (слои 7, 8, 9)
+    let warmup_target = allocate_portrait_target_image(&mut images);
+    let warmup_mesh = prepared
+        .first()
+        .map(|p| p.mesh.clone())
+        .unwrap_or_else(|| shared.wing_mesh.clone());
+
+    // Спавним 3 студийные сцены (слои 7, 8, 9) с активным прогревом шейдеров
     for (stage_idx, &layer_id) in STUDIO_LAYERS.iter().enumerate() {
         let stage_origin = Vec3::new(
             STUDIO_STAGE_X_BASE + (stage_idx as f32) * STUDIO_STAGE_SPACING_X,
@@ -1804,11 +1811,6 @@ fn setup_studio_portraits_system(
         );
         let layer = RenderLayers::layer(layer_id);
 
-        let initial_target = prepared
-            .first()
-            .map(|p| p.image.clone())
-            .unwrap_or_else(|| allocate_portrait_target_image(&mut images));
-
         commands.spawn((
             StudioStageCamera,
             StudioCameraStage(stage_idx),
@@ -1816,10 +1818,10 @@ fn setup_studio_portraits_system(
             Camera {
                 order: -10 - (stage_idx as isize),
                 clear_color: ClearColorConfig::Custom(Color::srgba(0.0, 0.0, 0.0, 0.0)),
-                is_active: false,
+                is_active: true,
                 ..default()
             },
-            RenderTarget::Image(initial_target.into()),
+            RenderTarget::Image(warmup_target.clone().into()),
             Projection::Perspective(PerspectiveProjection {
                 fov: 30.0_f32.to_radians(),
                 near: 0.05,
@@ -1835,10 +1837,10 @@ fn setup_studio_portraits_system(
 
         commands.spawn((
             StudioPrimaryMesh(stage_idx),
-            Mesh3d(shared.wing_mesh.clone()),
+            Mesh3d(warmup_mesh.clone()),
             MeshMaterial3d(shared.opaque.clone()),
             Transform::from_translation(stage_origin),
-            Visibility::Hidden,
+            Visibility::Visible,
             layer.clone(),
         ));
 
@@ -1846,14 +1848,15 @@ fn setup_studio_portraits_system(
             StudioWingMesh(stage_idx),
             Mesh3d(shared.wing_mesh.clone()),
             MeshMaterial3d(shared.wing.clone()),
-            Transform::from_translation(stage_origin),
-            Visibility::Hidden,
+            Transform::from_translation(stage_origin + Vec3::new(-0.15, 0.56, 0.0)),
+            Visibility::Visible,
             layer,
         ));
     }
 
     queue.items = prepared;
-    queue.warmup_frames = 1;
+    queue.warmup_target = Some(warmup_target);
+    queue.warmup_frames = 14;
 }
 
 fn pump_studio_portraits_system(
@@ -1875,8 +1878,10 @@ fn pump_studio_portraits_system(
         queue.warmup_frames -= 1;
         return;
     }
+    // Освобождаем прогревочную цель рендера после завершения прогрева
+    queue.warmup_target = None;
 
-    // Даём активным сценам удерживать кадр >= 2 такта, чтобы гарантировать extract + render
+    // Даём активным сценам удерживать кадр >= 3 такта, чтобы гарантировать extract + render
     for stage_idx in 0..STUDIO_LAYERS.len() {
         if queue.stage_current[stage_idx].is_some() {
             queue.stage_frames_held[stage_idx] = queue.stage_frames_held[stage_idx].saturating_add(1);
@@ -1886,7 +1891,7 @@ fn pump_studio_portraits_system(
     let mut all_stages_idle = true;
     for stage_idx in 0..STUDIO_LAYERS.len() {
         let ready_for_next = queue.stage_current[stage_idx].is_none()
-            || queue.stage_frames_held[stage_idx] >= 2;
+            || queue.stage_frames_held[stage_idx] >= 3;
         if !ready_for_next {
             all_stages_idle = false;
             continue;

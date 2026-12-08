@@ -248,8 +248,12 @@ fn sync_sky_follow_system(
 ) {
     if let Ok(cam_tf) = cam_q.single() {
         if let Ok(mut sky_tf) = sky_q.single_mut() {
-            sky_tf.translation.x = cam_tf.translation.x;
-            sky_tf.translation.z = cam_tf.translation.z;
+            if (sky_tf.translation.x - cam_tf.translation.x).abs() > 1e-4 {
+                sky_tf.translation.x = cam_tf.translation.x;
+            }
+            if (sky_tf.translation.z - cam_tf.translation.z).abs() > 1e-4 {
+                sky_tf.translation.z = cam_tf.translation.z;
+            }
         }
     }
     let t = time.elapsed_secs();
@@ -258,12 +262,18 @@ fn sync_sky_follow_system(
     for (cloud, mut tf) in &mut clouds_q {
         let ang = cloud.base_angle + t * cloud.speed;
         let bob_y = (t * bob_speed + cloud.bob_phase).sin() * bob_amp;
-        tf.translation = Vec3::new(
+        let target_pos = Vec3::new(
             ang.cos() * cloud.orbit_radius,
             cloud.height_y + bob_y,
             ang.sin() * cloud.orbit_radius,
         );
-        tf.rotation = Quat::from_rotation_y(-ang);
+        if tf.translation.distance_squared(target_pos) > 1e-8 {
+            tf.translation = target_pos;
+        }
+        let target_rot = Quat::from_rotation_y(-ang);
+        if !tf.rotation.abs_diff_eq(target_rot, 1e-5) {
+            tf.rotation = target_rot;
+        }
     }
 }
 

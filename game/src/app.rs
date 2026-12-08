@@ -1,6 +1,7 @@
 //! Основной цикл Bevy `0.20.1`: связь ввода, камеры, 3D-рендера, аудио и полного `bevy_ui`
 //! с детерминированной симуляцией `roymed_core::engine::SwarmSimulationEngine`.
 
+use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::pbr::{DistanceFog, FogFalloff};
 use bevy::picking::hover::Hovered;
@@ -13,7 +14,7 @@ use bevy::render::view::Tonemapping;
 use bevy::render::RenderPlugin;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::Button as UiButton;
-use bevy::window::{PrimaryWindow, WindowResolution};
+use bevy::window::{PresentMode, PrimaryWindow, WindowResolution};
 use roymed_core::engine::{SimEvent, SwarmSimulationEngine};
 use roymed_core::logic::apply_memory_match_completion;
 use roymed_core::types::{
@@ -30,10 +31,13 @@ use crate::render::{
     FlowerRenderPlugin, GameUpdateSet, LightningArcVfx, MainWorldCameraMarker, ParticleVfx,
     ShockwaveVfx, SkyPlugin, StudioPortraitsPlugin, SwingArcVfx, WorldRenderPlugin, SIM_TO_WORLD,
 };
-use crate::theme::{parse_theme_color_or, GraphicsSettings, THEME};
+use crate::theme::{parse_theme_color_or, GraphicsSettings, MsaaTier, ShadowQuality, THEME};
 use crate::ui::artwork::UiArtworkPlugin;
-use crate::ui::common::{load_save_from_disk, now_epoch_ms, UiPalette};
-use crate::ui::{ActiveBannerToast, GameUiPlugin, UiDrawerPanel, UiState, WorkshopTab};
+use crate::ui::common::{load_save_from_disk, now_epoch_ms, read_save_from_clipboard, UiPalette};
+use crate::ui::{
+    apply_imported_save_json_text, ActiveBannerToast, GameUiPlugin, UiDrawerPanel, UiState,
+    WorkshopTab,
+};
 
 const BASE_CAM_HEIGHT: f32 = 38.0;
 const BASE_CAM_Z_BACK: f32 = 25.0;
@@ -225,13 +229,14 @@ pub fn run() -> CoreResult<()> {
                     .chain()
                     .in_set(GameUpdateSet::Input),
                 step_simulation_system.in_set(GameUpdateSet::Sim),
-                (camera_follow_system, sync_graphics_preset_system).in_set(GameUpdateSet::Camera),
+                (camera_follow_system, sync_graphics_settings_system).in_set(GameUpdateSet::Camera),
             ),
         )
         .add_systems(
             PostUpdate,
             sync_billboards_to_camera.before(bevy::transform::TransformSystems::Propagate),
         )
+        .add_systems(Last, fps_cap_limiter_system)
         .run();
 
     Ok(())
@@ -343,9 +348,11 @@ fn toggle_tab_shortcut(ui: &mut UiState, tab: WorkshopTab) {
     ui.dirty = true;
 }
 
+#[allow(clippy::too_many_arguments)]
 fn keyboard_input_system(
-    windows: Query<&Window, With<PrimaryWindow>>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
     keys: Res<ButtonInput<KeyCode>>,
+    mut char_ev: MessageReader<KeyboardInput>,
     mut sim: ResMut<SimEngineResource>,
     mut ui: ResMut<UiState>,
     mut roblox_ctrl: ResMut<RobloxControlsState>,
@@ -354,11 +361,69 @@ fn keyboard_input_system(
     if let Ok(win) = windows.single() {
         if !win.focused {
             sim.engine.clear_inputs();
+            char_ev.clear();
             return;
         }
     }
 
     let phase = sim.engine.world().phase;
+
+    if phase == GamePhase::Paused && ui.save_import_open {
+        sim.engine.clear_inputs();
+        if keys.just_pressed(KeyCode::Escape) {
+            ui.save_import_open = false;
+            ui.dirty = true;
+            char_ev.clear();
+            return;
+        }
+        let ctrl_held =
+            keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
+        if ctrl_held && keys.just_pressed(KeyCode::KeyV) {
+            if let Ok(clip) = read_save_from_clipboard() {
+                ui.save_import_buffer.push_str(&clip);
+                ui.dirty = true;
+            }
+            char_ev.clear();
+            return;
+        }
+        if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::NumpadEnter) {
+            let raw = ui.save_import_buffer.clone();
+            apply_imported_save_json_text(
+                &raw,
+                None,
+                &mut sim,
+                &mut ui,
+                &mut sound_state,
+                &mut windows,
+            );
+            char_ev.clear();
+            return;
+        }
+        for ev in char_ev.read() {
+            if !ev.state.is_pressed() {
+                continue;
+            }
+            match &ev.logical_key {
+                Key::Backspace => {
+                    ui.save_import_buffer.pop();
+                    ui.dirty = true;
+                }
+                Key::Character(txt) => {
+                    if !ctrl_held {
+                        ui.save_import_buffer.push_str(txt.as_str());
+                        ui.dirty = true;
+                    }
+                }
+                Key::Space => {
+                    ui.save_import_buffer.push(' ');
+                    ui.dirty = true;
+                }
+                _ => {}
+            }
+        }
+        return;
+    }
+    char_ev.clear();
 
     // Отключение звука (M) работает в любом активном режиме
     if keys.just_pressed(KeyCode::KeyM) {
@@ -419,6 +484,7 @@ fn keyboard_input_system(
             GamePhase::Paused | GamePhase::Title => GamePhase::Playing,
         };
         ui.confirm_reset = false;
+        ui.save_import_open = false;
         ui.save_notice = None;
         sim.engine.set_phase(next_phase);
         ui.dirty = true;
@@ -508,7 +574,13 @@ fn keyboard_input_system(
 
     // Горячие клавиши вкладок мастерской
     if keys.just_pressed(KeyCode::KeyH) {
-        toggle_tab_shortcut(&mut ui, WorkshopTab::Swarm);
+        let in_hive = sim
+            .engine
+            .latest_hud_snapshot()
+            .is_some_and(|s| s.in_hive_zone);
+        if in_hive || ui.active_tab == Some(WorkshopTab::Swarm) {
+            toggle_tab_shortcut(&mut ui, WorkshopTab::Swarm);
+        }
         return;
     }
     if keys.just_pressed(KeyCode::KeyJ) {
@@ -790,9 +862,15 @@ fn step_simulation_system(
                 ui.dirty = true;
             }
             SimEvent::SelectHiveBee { bee_uid } => {
-                ui.selected_bee_uid = Some(bee_uid);
-                ui.active_tab = Some(WorkshopTab::Swarm);
-                ui.dirty = true;
+                if sim
+                    .engine
+                    .latest_hud_snapshot()
+                    .is_some_and(|s| s.in_hive_zone)
+                {
+                    ui.selected_bee_uid = Some(bee_uid);
+                    ui.active_tab = Some(WorkshopTab::Swarm);
+                    ui.dirty = true;
+                }
             }
             SimEvent::BossAmuletDrop(offer) => {
                 sim.engine.clear_inputs();
@@ -1028,48 +1106,67 @@ fn camera_follow_system(
     cam_tf.look_at(target, Vec3::Y);
 }
 
-fn sync_graphics_preset_system(
+fn sync_graphics_settings_system(
     mut commands: Commands,
-    mut last_low: Local<Option<bool>>,
+    mut last: Local<Option<GraphicsSettings>>,
     graphics: Res<GraphicsSettings>,
     cam_q: Query<Entity, With<MainCameraRig>>,
     mut lights_q: Query<&mut DirectionalLight>,
+    mut windows: Query<&mut Window, With<PrimaryWindow>>,
 ) {
-    if last_low.is_none() {
-        *last_low = Some(graphics.low_preset);
-        if !graphics.low_preset {
-            return;
-        }
-    } else if *last_low == Some(graphics.low_preset) {
+    if last.as_ref() == Some(&*graphics) {
         return;
     }
-    *last_low = Some(graphics.low_preset);
-
-    for mut light in &mut lights_q {
-        light.shadow_maps_enabled = false;
+    let is_first = last.is_none();
+    *last = Some(*graphics);
+    if is_first && *graphics == GraphicsSettings::default() {
+        return;
     }
 
+    let enable_shadows =
+        !graphics.low_preset && graphics.shadow_quality == ShadowQuality::SoftDirectional;
+    for mut light in &mut lights_q {
+        if light.shadow_maps_enabled != enable_shadows {
+            light.shadow_maps_enabled = enable_shadows;
+        }
+    }
+
+    if let Ok(mut win) = windows.single_mut() {
+        let desired_mode = if graphics.vsync {
+            PresentMode::AutoVsync
+        } else {
+            PresentMode::AutoNoVsync
+        };
+        if win.present_mode != desired_mode {
+            win.present_mode = desired_mode;
+        }
+    }
+
+    let msaa = match (graphics.low_preset, graphics.msaa) {
+        (true, _) | (_, MsaaTier::Off) => Msaa::Off,
+        (false, MsaaTier::Sample2) => Msaa::Sample2,
+        (false, MsaaTier::Sample4) => Msaa::Sample4,
+    };
+
     let atmo = THEME.atmosphere;
+    let fog_mult = graphics.draw_distance.fog_multiplier();
     for cam_ent in &cam_q {
+        commands.entity(cam_ent).insert(msaa);
         if graphics.low_preset {
             commands
                 .entity(cam_ent)
-                .insert(Msaa::Off)
                 .remove::<Bloom>()
                 .remove::<DistanceFog>();
         } else {
-            commands.entity(cam_ent).insert((
-                Msaa::Sample2,
-                DistanceFog {
-                    color: atmo.fog_color,
-                    directional_light_color: Color::NONE,
-                    directional_light_exponent: 8.0,
-                    falloff: FogFalloff::Linear {
-                        start: atmo.fog_start,
-                        end: atmo.fog_end,
-                    },
+            commands.entity(cam_ent).insert(DistanceFog {
+                color: atmo.fog_color,
+                directional_light_color: Color::NONE,
+                directional_light_exponent: 8.0,
+                falloff: FogFalloff::Linear {
+                    start: atmo.fog_start * fog_mult,
+                    end: atmo.fog_end * fog_mult,
                 },
-            ));
+            });
             if atmo.bloom_enabled {
                 commands.entity(cam_ent).insert(Bloom {
                     intensity: atmo.bloom_intensity,
@@ -1078,4 +1175,23 @@ fn sync_graphics_preset_system(
             }
         }
     }
+}
+
+fn fps_cap_limiter_system(
+    graphics: Res<GraphicsSettings>,
+    mut last_frame: Local<Option<std::time::Instant>>,
+) {
+    let Some(target_fps) = graphics.fps_cap.target_fps() else {
+        *last_frame = Some(std::time::Instant::now());
+        return;
+    };
+    let target_dt = std::time::Duration::from_secs_f64(1.0 / target_fps as f64);
+    let now = std::time::Instant::now();
+    if let Some(prev) = *last_frame {
+        let elapsed = now.saturating_duration_since(prev);
+        if elapsed < target_dt {
+            std::thread::sleep(target_dt - elapsed);
+        }
+    }
+    *last_frame = Some(std::time::Instant::now());
 }

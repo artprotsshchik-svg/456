@@ -217,7 +217,7 @@ impl TokenController {
             let raw_take = ctx.harvest_flower_by_key(
                 &f.key,
                 base_power * color_buff * mult,
-                2,
+                1,
             );
             let _ = field_pollen_mult;
             let ic_ratio = options.instant_convert_ratio.clamp(0.0, 0.95);
@@ -312,23 +312,24 @@ impl TokenController {
         if token.kind == AbilityKind::Bomb {
             ctx.play_sound(SimSound::Ability(SimAbilitySound::Bomb));
             ctx.add_trauma(0.3);
-            ctx.spawn_shockwave(token.x, token.y, 240.0, "#FB923C");
-            ctx.spawn_particles(token.x, token.y, "#FB923C", 10, 190.0);
+            let bomb_radius = 165.0_f64;
+            ctx.spawn_shockwave(token.x, token.y, bomb_radius, "#FB923C");
+            ctx.spawn_particles(token.x, token.y, "#FB923C", 10, 175.0);
 
             let mut batch = PollenByColor::default();
             let bomb_bonus = 1.0 + gifted.bomb_pollen_bonus;
-            let r_sq = 240.0 * 240.0;
-            let burst_amount = 30.0 * coeff * field.bomber_mult * bomb_bonus * ability_level_mult;
+            let r_sq = bomb_radius * bomb_radius;
+            let burst_amount = 22.0 * coeff * field.bomber_mult * bomb_bonus * ability_level_mult;
 
             if !is_backpack_full(ctx.catalog(), &save, Some(&buffs), elapsed_sec) {
                 let mut candidates: Vec<(String, PollenColor, FieldId)> = Vec::new();
                 {
                     let ro_ctx: &dyn EngineRuntimeContext = ctx;
                     ro_ctx.for_each_flower_in_box(
-                        token.x - 240.0,
-                        token.x + 240.0,
-                        token.y - 240.0,
-                        token.y + 240.0,
+                        token.x - bomb_radius,
+                        token.x + bomb_radius,
+                        token.y - bomb_radius,
+                        token.y + bomb_radius,
                         &mut |f| {
                             if f.pollen <= 0.5 || !ro_ctx.is_flower_accessible(f, &save) {
                                 return true;
@@ -365,7 +366,7 @@ impl TokenController {
                     let take = ctx.harvest_flower_by_key(
                         &fkey,
                         burst_amount * color_buff * red_bomb_bonus * blue_ability_bonus,
-                        3,
+                        1,
                     );
                     match fcolor {
                         PollenColor::White => batch.white += take,
@@ -378,30 +379,30 @@ impl TokenController {
             let mob_ids: Vec<String> = ctx
                 .get_mobs()
                 .iter()
-                .filter(|m| m.hp > 0.0 && (m.x - token.x).hypot(m.y - token.y) <= 260.0)
+                .filter(|m| m.hp > 0.0 && (m.x - token.x).hypot(m.y - token.y) <= 215.0)
                 .map(|m| m.id.clone())
                 .collect();
             for mob_id in mob_ids {
-                ctx.damage_mob_by_id(&mob_id, burst_amount * 1.3 * attack_mult);
+                ctx.damage_mob_by_id(&mob_id, burst_amount * 1.45 * attack_mult);
             }
             // TS-QUIRK: Bomb проверяет `boss.hp > 0` без `boss.active`.
             let boss_kinds: Vec<BossKind> = ctx
                 .get_bosses()
                 .iter()
-                .filter(|b| b.hp > 0.0 && (b.x - token.x).hypot(b.y - token.y) <= 285.0)
+                .filter(|b| b.hp > 0.0 && (b.x - token.x).hypot(b.y - token.y) <= 240.0)
                 .map(|b| b.kind)
                 .collect();
             for boss_kind in boss_kinds {
-                ctx.damage_boss_by_kind(boss_kind, burst_amount * 1.45 * attack_mult);
+                ctx.damage_boss_by_kind(boss_kind, burst_amount * 1.6 * attack_mult);
             }
             let robo_ids: Vec<u64> = ctx
                 .get_robo_mobs()
                 .iter()
-                .filter(|rm| rm.hp > 0.0 && (rm.x - token.x).hypot(rm.y - token.y) <= 270.0)
+                .filter(|rm| rm.hp > 0.0 && (rm.x - token.x).hypot(rm.y - token.y) <= 225.0)
                 .map(|rm| rm.id)
                 .collect();
             for rm_id in robo_ids {
-                ctx.damage_robo_mob_by_id(rm_id, burst_amount * 1.4 * attack_mult);
+                ctx.damage_robo_mob_by_id(rm_id, burst_amount * 1.55 * attack_mult);
             }
 
             let total_burst = batch.white + batch.blue + batch.red;

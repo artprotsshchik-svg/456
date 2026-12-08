@@ -17,12 +17,13 @@ use roymed_core::logic::{
 use roymed_core::types::{
     AbilityKind, AmuletKind, AppLanguage, BadgeId, BeeSpecies, BeeSpeciesId, BossKind,
     EntityInspectKind, GameSaveState, ItemId, MobKind, OfflineSummary, PartialAmuletBonuses,
-    RarityTier, StickerId,
+    RarityTier, ScheduledWorldEventId, StickerId,
 };
 
 use crate::render::{PortraitKey, StudioPortraitCache};
 use crate::theme::{parse_theme_color_or, THEME};
 
+pub use super::artwork::GearIconKind;
 use super::artwork::{UiArtIcon, UiArtworkCache};
 use super::hud::HudHoverTooltip;
 
@@ -96,13 +97,13 @@ impl UiPalette {
     pub const BSS_NAV_ICON: Color = Color::srgb_u8(0xF5, 0xB8, 0x2E);
     pub const BSS_NAV_BORDER: Color = Color::srgb_u8(0x47, 0x5E, 0x84);
 
-    pub const BSS_DRAWER_SWARM: Color = Color::srgba(0.11, 0.15, 0.23, 0.95);
-    pub const BSS_DRAWER_INDEX: Color = Color::srgba(0.10, 0.14, 0.22, 0.95);
-    pub const BSS_DRAWER_SHOP: Color = Color::srgba(0.09, 0.16, 0.22, 0.95);
-    pub const BSS_DRAWER_INV: Color = Color::srgba(0.10, 0.15, 0.23, 0.95);
-    pub const BSS_DRAWER_MAP: Color = Color::srgba(0.09, 0.15, 0.24, 0.95);
-    pub const BSS_DRAWER_RANKS: Color = Color::srgba(0.11, 0.14, 0.23, 0.95);
-    pub const BSS_DRAWER_BORDER: Color = Color::srgba(0.96, 0.72, 0.18, 0.62);
+    pub const BSS_DRAWER_SWARM: Color = Color::srgb_u8(0x1C, 0x26, 0x3B);
+    pub const BSS_DRAWER_INDEX: Color = Color::srgb_u8(0x1A, 0x24, 0x38);
+    pub const BSS_DRAWER_SHOP: Color = Color::srgb_u8(0x17, 0x29, 0x38);
+    pub const BSS_DRAWER_INV: Color = Color::srgb_u8(0x1A, 0x26, 0x3B);
+    pub const BSS_DRAWER_MAP: Color = Color::srgb_u8(0x17, 0x26, 0x3D);
+    pub const BSS_DRAWER_RANKS: Color = Color::srgb_u8(0x1C, 0x24, 0x3B);
+    pub const BSS_DRAWER_BORDER: Color = Color::srgba(0.96, 0.72, 0.18, 0.75);
 
     pub const BSS_CARD_BG: Color = Color::srgb_u8(0x1F, 0x2D, 0x46);
     pub const BSS_CARD_SUBTLE: Color = Color::srgb_u8(0x27, 0x38, 0x54);
@@ -111,7 +112,7 @@ impl UiPalette {
     pub const BSS_CARD_GRANDMASTER: Color = THEME.ui_design.bss_card_grandmaster_bg;
     pub const BSS_CARD_GOLD: Color = Color::srgb_u8(0x30, 0x27, 0x18);
     pub const BSS_CARD_BORDER: Color = Color::srgb_u8(0x3B, 0x4F, 0x72);
-    pub const BSS_HEADER_STRIP: Color = Color::srgba(0.08, 0.12, 0.20, 0.96);
+    pub const BSS_HEADER_STRIP: Color = Color::srgb_u8(0x14, 0x1F, 0x33);
 
     pub const BSS_TEXT_DARK: Color = Color::srgb_u8(0xF8, 0xFA, 0xFC);
     pub const BSS_TEXT_MUTED: Color = Color::srgb_u8(0xB8, 0xC7, 0xDC);
@@ -127,10 +128,9 @@ impl UiPalette {
     pub const BSS_TIER_GRANDMASTER: Color = Color::srgb_u8(0x4A, 0xDE, 0x80);
     pub const BSS_TIER_LOCKED: Color = Color::srgb_u8(0x64, 0x74, 0x8B);
 
-    pub const BSS_TOOLTIP_BG: Color =
-        Color::srgba(11.0 / 255.0, 17.0 / 255.0, 29.0 / 255.0, 0.95);
+    pub const BSS_TOOLTIP_BG: Color = Color::srgb_u8(0x0B, 0x11, 0x1D);
     pub const BSS_HUD_CHIP_BG: Color =
-        Color::srgba(13.0 / 255.0, 21.0 / 255.0, 36.0 / 255.0, 0.88);
+        Color::srgba(13.0 / 255.0, 21.0 / 255.0, 36.0 / 255.0, 0.92);
     pub const BSS_PILL_GOLD: Color = Color::srgb_u8(0xF5, 0xB8, 0x2E);
     pub const BSS_PILL_MINT: Color = Color::srgb_u8(0x6E, 0xE7, 0xB7);
     pub const BSS_OFF_BADGE: Color = Color::srgb_u8(0xEF, 0x44, 0x44);
@@ -363,6 +363,110 @@ pub fn save_state_to_disk(
     Ok(path.display().to_string())
 }
 
+pub fn export_save_file_path() -> PathBuf {
+    PathBuf::from("roymed_export.json")
+}
+
+pub fn import_save_file_path() -> PathBuf {
+    PathBuf::from("roymed_import.json")
+}
+
+pub fn write_text_to_clipboard(text: &str) -> bool {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let candidates: &[(&str, &[&str])] = if cfg!(target_os = "windows") {
+        &[("clip", &[])]
+    } else if cfg!(target_os = "macos") {
+        &[("pbcopy", &[])]
+    } else {
+        &[
+            ("wl-copy", &[]),
+            ("xclip", &["-selection", "clipboard"]),
+            ("xsel", &["--clipboard", "--input"]),
+        ]
+    };
+
+    for (prog, args) in candidates {
+        if let Ok(mut child) = Command::new(prog)
+            .args(*args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(mut stdin) = child.stdin.take() {
+                if stdin.write_all(text.as_bytes()).is_ok() {
+                    drop(stdin);
+                    if child.wait().is_ok_and(|s| s.success()) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+pub fn read_save_from_clipboard() -> Result<String, String> {
+    use std::process::Command;
+
+    let candidates: &[(&str, &[&str])] = if cfg!(target_os = "windows") {
+        &[(
+            "powershell",
+            &["-NoProfile", "-Command", "Get-Clipboard -Raw"],
+        )]
+    } else if cfg!(target_os = "macos") {
+        &[("pbpaste", &[])]
+    } else {
+        &[
+            ("wl-paste", &["-n"]),
+            ("xclip", &["-o", "-selection", "clipboard"]),
+            ("xsel", &["--clipboard", "--output"]),
+        ]
+    };
+
+    for (prog, args) in candidates {
+        if let Ok(out) = Command::new(prog).args(*args).output() {
+            if out.status.success() {
+                let txt = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                if !txt.is_empty() {
+                    return Ok(txt);
+                }
+            }
+        }
+    }
+    Err("Clipboard unavailable or empty".to_string())
+}
+
+pub fn export_save_to_file_and_clipboard(
+    catalog: &GameCatalog,
+    state: &GameSaveState,
+    now_ms: u64,
+) -> Result<(String, bool), String> {
+    let json =
+        serialize_save_state(catalog, state, now_ms).map_err(|e| format!("Serialize error: {e}"))?;
+    let path = export_save_file_path();
+    std::fs::write(&path, &json).map_err(|e| format!("Write error: {e}"))?;
+    let copied = write_text_to_clipboard(&json);
+    Ok((path.display().to_string(), copied))
+}
+
+pub fn read_import_file_text() -> Result<(String, String), String> {
+    for path in [
+        import_save_file_path(),
+        export_save_file_path(),
+        local_save_file_path(),
+    ] {
+        if let Ok(raw) = std::fs::read_to_string(&path) {
+            if !raw.trim().is_empty() {
+                return Ok((path.display().to_string(), raw));
+            }
+        }
+    }
+    Err("roymed_import.json not found".to_string())
+}
+
 #[derive(Component, Clone, Copy)]
 pub struct ButtonBaseBg(pub Color);
 
@@ -377,16 +481,205 @@ pub fn text_style(size: f32, color: Color) -> (TextFont, TextColor) {
     )
 }
 
-/// Вспомогательный конструктор текстового узла.
+/// Вспомогательный конструктор текстового узла с безопасным переносом в границах flex-контейнера.
 pub fn spawn_label(parent: &mut ChildSpawnerCommands, text: impl Into<String>, size: f32, color: Color) {
     parent.spawn((
+        Node {
+            min_width: Val::Px(0.0),
+            max_width: Val::Percent(100.0),
+            flex_shrink: 1.0,
+            ..default()
+        },
         Text::new(text.into()),
         TextFont {
             font_size: FontSize::Px(size),
             ..default()
         },
         TextColor(color),
+        TextLayout::new(Justify::Left, LineBreak::WordBoundary),
     ));
+}
+
+/// Определяет семантический цвет строки характеристики по ключевым словам (RU/EN).
+pub fn classify_stat_line_color(line: &str) -> Color {
+    let low = line.to_lowercase();
+    let is_red = low.contains("красн") || low.contains("red");
+    let is_blue = low.contains("син")
+        || low.contains("голуб")
+        || low.contains("blue")
+        || low.contains("azure");
+    let is_white = low.contains("бел") || low.contains("white");
+    let has_pollen_ctx = low.contains("пыльц")
+        || low.contains("pollen")
+        || low.contains("ветк")
+        || low.contains("branch")
+        || low.contains("экстр")
+        || low.contains("extract")
+        || low.contains("бомб")
+        || low.contains("bomb")
+        || low.contains("способ")
+        || low.contains("ability")
+        || low.contains("драйв")
+        || low.contains("drive");
+
+    if is_red && has_pollen_ctx {
+        return UiPalette::POLLEN_RED;
+    }
+    if is_blue && has_pollen_ctx {
+        return UiPalette::POLLEN_BLUE;
+    }
+    if is_white && has_pollen_ctx {
+        return UiPalette::POLLEN_WHITE;
+    }
+    if low.contains("крит") || low.contains("crit") {
+        return UiPalette::CRIT_GREEN;
+    }
+    if low.contains("скорост") || low.contains("speed") || low.contains("move") || low.contains("цикл") {
+        return UiPalette::ACCENT_BLUE;
+    }
+    if low.contains("атак") || low.contains("урон") || low.contains("attack") || low.contains("damage") || low.contains("atk") {
+        return UiPalette::ACCENT_RED;
+    }
+    if low.contains("защит") || low.contains("defense") || low.contains("def") {
+        return UiPalette::ACCENT_GREEN;
+    }
+    if low.contains("вмест")
+        || low.contains("capacity")
+        || low.contains("конвер")
+        || low.contains("перераб")
+        || low.contains("convert")
+        || low.contains("мёд")
+        || low.contains("мед")
+        || low.contains("honey")
+        || low.contains("мгнов")
+        || low.contains("instant")
+        || low.contains("пыльц")
+        || low.contains("pollen")
+        || low.contains("сбор")
+        || low.contains("gather")
+    {
+        return UiPalette::ACCENT_GOLD;
+    }
+    if line.contains('+') || line.contains('%') {
+        UiPalette::TEXT
+    } else {
+        UiPalette::BSS_TEXT_MUTED
+    }
+}
+
+fn split_conjunction_bonuses(segment: &str, out: &mut Vec<String>) {
+    let mut rest = segment.trim();
+    for sep in [" & ", " и "] {
+        if let Some(idx) = rest.find(sep) {
+            let left = rest[..idx].trim();
+            let right = rest[idx + sep.len()..].trim();
+            if right.starts_with('+')
+                || right.starts_with('-')
+                || right.chars().next().is_some_and(|c| c.is_ascii_digit())
+            {
+                if !left.is_empty() {
+                    out.push(left.to_string());
+                }
+                split_conjunction_bonuses(right, out);
+                return;
+            }
+        }
+    }
+    if !rest.is_empty() {
+        rest = rest.trim_end_matches('.');
+        if !rest.is_empty() {
+            out.push(rest.to_string());
+        }
+    }
+}
+
+/// Разбивает описание предмета или характеристики на отдельные строки с цветовым выделением ключевых слов.
+pub fn parse_colored_stat_lines(raw: &str) -> Vec<(String, Color)> {
+    let mut clauses: Vec<String> = Vec::new();
+    for nl_part in raw.split('\n') {
+        for pipe_part in nl_part.split(" | ") {
+            for semi_part in pipe_part.split("; ") {
+                let trimmed = semi_part.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                let colon_split = trimmed.find(": ").and_then(|pos| {
+                    let left = trimmed[..pos].trim();
+                    let right = trimmed[pos + 2..].trim();
+                    if !left.is_empty() && (right.contains('+') || right.contains('%')) {
+                        Some((left, right))
+                    } else {
+                        None
+                    }
+                });
+                if let Some((header, body)) = colon_split {
+                    clauses.push(header.trim_end_matches('.').to_string());
+                    for comma_part in body.split(", ") {
+                        split_conjunction_bonuses(comma_part, &mut clauses);
+                    }
+                } else {
+                    for comma_part in trimmed.split(", ") {
+                        split_conjunction_bonuses(comma_part, &mut clauses);
+                    }
+                }
+            }
+        }
+    }
+    clauses
+        .into_iter()
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| {
+            let col = classify_stat_line_color(&s);
+            (s, col)
+        })
+        .collect()
+}
+
+/// Рендерит характеристики или описание построчно с семантическими цветами (в стиле магазина BSS).
+pub fn spawn_colored_stat_lines(
+    parent: &mut ChildSpawnerCommands,
+    raw: &str,
+    font_size: f32,
+    centered: bool,
+) {
+    let lines = parse_colored_stat_lines(raw);
+    if lines.is_empty() {
+        return;
+    }
+    let justify = if centered { Justify::Center } else { Justify::Left };
+    let align = if centered {
+        AlignItems::Center
+    } else {
+        AlignItems::FlexStart
+    };
+    parent
+        .spawn(Node {
+            width: Val::Percent(100.0),
+            min_width: Val::Px(0.0),
+            flex_direction: FlexDirection::Column,
+            align_items: align,
+            row_gap: Val::Px(2.0),
+            ..default()
+        })
+        .with_children(|col| {
+            for (line, color) in lines {
+                col.spawn((
+                    Node {
+                        min_width: Val::Px(0.0),
+                        max_width: Val::Percent(100.0),
+                        flex_shrink: 1.0,
+                        ..default()
+                    },
+                    Text::new(line),
+                    TextFont {
+                        font_size: FontSize::Px(font_size),
+                        ..default()
+                    },
+                    TextColor(color),
+                    TextLayout::new(justify, LineBreak::WordBoundary),
+                ));
+            }
+        });
 }
 
 /// Текстовый узел с читаемой тенью (для крупных чисел HUD, заголовков и портретных меток).
@@ -1249,7 +1542,7 @@ pub fn spawn_bss_progress_bar(
     label_text: impl Into<String>,
     font_size: f32,
 ) {
-    spawn_bss_badge_progress_bar(parent, ratio, height_px, label_text, None, font_size);
+    spawn_bss_badge_progress_bar(parent, ratio, height_px, label_text, None, font_size, None);
 }
 
 /// Полоса прогресса BSS с опциональной иконкой билета и наградой справа внутри бара.
@@ -1260,6 +1553,7 @@ pub fn spawn_bss_badge_progress_bar(
     label_text: impl Into<String>,
     reward_tickets: Option<String>,
     font_size: f32,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let clamped = ratio.clamp(0.0, 1.0);
     let pct = clamped * 100.0;
@@ -1328,7 +1622,7 @@ pub fn spawn_bss_badge_progress_bar(
                     BorderColor::all(UiPalette::BORDER_GOLD),
                 ))
                 .with_children(|rew| {
-                    spawn_ticket_icon(rew, (font_size + 2.0).max(13.0));
+                    spawn_ticket_icon(rew, (font_size + 2.0).max(13.0), artwork);
                     spawn_label_shadowed(rew, tkt_label, font_size - 0.5, UiPalette::ACCENT_GOLD);
                 });
             }
@@ -1509,7 +1803,7 @@ pub fn spawn_bss_circle_badge(
                             },
                         ));
                     } else {
-                        spawn_pollen_flower_icon(core, s * 0.42, c);
+                        spawn_pollen_flower_icon(core, s * 0.42, c, artwork);
                     }
                 }
             });
@@ -1784,6 +2078,10 @@ pub fn spawn_ability_token_chips(
                         lines: vec![(tip_desc, UiPalette::TEXT)],
                     },
                     Node {
+                        max_width: Val::Percent(100.0),
+                        min_width: Val::Px(0.0),
+                        flex_shrink: 1.0,
+                        overflow: Overflow::clip(),
                         padding: UiRect::axes(Val::Px(7.0), Val::Px(4.0)),
                         column_gap: Val::Px(6.0),
                         align_items: AlignItems::Center,
@@ -1798,6 +2096,8 @@ pub fn spawn_ability_token_chips(
                     spawn_ability_token_icon(chip, catalog, kind, 26.0, artwork);
                     chip.spawn(Node {
                         flex_direction: FlexDirection::Column,
+                        min_width: Val::Px(0.0),
+                        flex_shrink: 1.0,
                         row_gap: Val::Px(1.0),
                         ..default()
                     })
@@ -1816,22 +2116,25 @@ pub fn safe_theme_bg() -> Color {
     THEME.ui.cream_text
 }
 
-/// Тип векторного мини-силуэта экипировки для HUD, магазина и сводок.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GearIconKind {
-    Tool,
-    Backpack,
-    Mask,
-    Boots,
-    Belt,
-    Guard,
-    Sprinkler,
-    Amulet,
-}
-
-/// Процедурная 2D-иконка медового горшочка / золотой капли.
-pub fn spawn_honey_drop_icon(parent: &mut ChildSpawnerCommands, size_px: f32) {
+/// 2D-иконка медового горшочка / золотой капли (`ImageNode` PNG с контуром или векторный фолбэк).
+pub fn spawn_honey_drop_icon(
+    parent: &mut ChildSpawnerCommands,
+    size_px: f32,
+    artwork: Option<&UiArtworkCache>,
+) {
     let s = size_px.max(16.0);
+    if let Some(handle) = artwork.and_then(|a| a.honey_pot()) {
+        parent.spawn((
+            ImageNode::new(handle),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     let honey = UiPalette::ACCENT_GOLD;
     let deep = UiPalette::BTN_BUY_BORDER;
     let rim = THEME.ui.cream_text;
@@ -1894,9 +2197,25 @@ pub fn spawn_honey_drop_icon(parent: &mut ChildSpawnerCommands, size_px: f32) {
         });
 }
 
-/// Процедурная 2D-иконка золотого билета с перфорацией, отрывным пунктиром и эмблемой.
-pub fn spawn_ticket_icon(parent: &mut ChildSpawnerCommands, size_px: f32) {
+/// 2D-иконка золотого билета (`ImageNode` PNG с контуром или векторный фолбэк).
+pub fn spawn_ticket_icon(
+    parent: &mut ChildSpawnerCommands,
+    size_px: f32,
+    artwork: Option<&UiArtworkCache>,
+) {
     let s = size_px.max(16.0);
+    if let Some(handle) = artwork.and_then(|a| a.ticket()) {
+        parent.spawn((
+            ImageNode::new(handle),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     let ticket_bg = UiPalette::ACCENT_GOLD;
     let ticket_inner = mix_ui_color(UiPalette::ACCENT_GOLD, Color::srgb_u8(0xB4, 0x53, 0x09), 0.25);
     let shine = Color::srgba(1.0, 1.0, 1.0, 0.45);
@@ -1988,9 +2307,26 @@ pub fn spawn_ticket_icon(parent: &mut ChildSpawnerCommands, size_px: f32) {
         });
 }
 
-/// Процедурная 2D-иконка четырёхлепесткового цветка пыльцы.
-pub fn spawn_pollen_flower_icon(parent: &mut ChildSpawnerCommands, size_px: f32, petal_col: Color) {
+/// 2D-иконка цветка пыльцы (`ImageNode` PNG с контуром или векторный фолбэк).
+pub fn spawn_pollen_flower_icon(
+    parent: &mut ChildSpawnerCommands,
+    size_px: f32,
+    petal_col: Color,
+    artwork: Option<&UiArtworkCache>,
+) {
     let s = size_px.max(16.0);
+    if let Some(handle) = artwork.and_then(|a| a.pollen_flower()) {
+        parent.spawn((
+            tinted_image_node(handle, petal_col),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     let ps = (s * 0.42).max(5.0);
     parent
         .spawn(Node {
@@ -2041,14 +2377,27 @@ pub fn spawn_pollen_flower_icon(parent: &mut ChildSpawnerCommands, size_px: f32,
         });
 }
 
-/// Процедурная 2D-иконка яйца пчелы с узором и глянцевым бликом.
+/// 2D-иконка яйца пчелы (`ImageNode` PNG с контуром или векторный фолбэк).
 pub fn spawn_egg_icon(
     parent: &mut ChildSpawnerCommands,
     size_px: f32,
     primary: Color,
     accent: Color,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let s = size_px.max(16.0);
+    if let Some(handle) = artwork.and_then(|a| a.item(ItemId::BasicEgg)) {
+        parent.spawn((
+            tinted_image_node(handle, primary),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     let egg_w = s * 0.76;
     let egg_h = s * 0.94;
     parent
@@ -2111,15 +2460,61 @@ pub fn spawn_egg_icon(
         });
 }
 
-/// Процедурная 2D-иконка экипировки (инструмент, рюкзак, маска, ботинки, пояс, наплечник, спринклер, амулет).
+/// 2D-иконка конкретного предмета экипировки по `PortraitKey` (PNG с контуром) или фолбэк по категории.
+pub fn spawn_portrait_gear_icon(
+    parent: &mut ChildSpawnerCommands,
+    size_px: f32,
+    key: PortraitKey,
+    fallback_kind: GearIconKind,
+    primary: Color,
+    accent: Color,
+    artwork: Option<&UiArtworkCache>,
+) {
+    let specific = artwork.and_then(|a| match key {
+        PortraitKey::Mask(id) => a.mask(id),
+        PortraitKey::Boots(id) => a.boots(id),
+        PortraitKey::Belt(id) => a.belt(id),
+        PortraitKey::Guard(id) => a.guard(id),
+        _ => None,
+    });
+    if let Some(handle) = specific {
+        let s = size_px.max(16.0);
+        parent.spawn((
+            ImageNode::new(handle),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
+    spawn_gear_icon(parent, size_px, fallback_kind, primary, accent, artwork);
+}
+
+/// 2D-иконка экипировки (`ImageNode` PNG с контуром или векторный фолбэк).
 pub fn spawn_gear_icon(
     parent: &mut ChildSpawnerCommands,
     size_px: f32,
     kind: GearIconKind,
     primary: Color,
     accent: Color,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let s = size_px.max(16.0);
+    if let Some(handle) = artwork.and_then(|a| a.gear(kind)) {
+        parent.spawn((
+            ImageNode::new(handle),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     parent
         .spawn(Node {
             width: Val::Px(s),
@@ -2440,14 +2835,27 @@ pub fn spawn_gear_icon(
         });
 }
 
-/// Процедурная 2D-иконка ресурса/предмета (лакомство, ягоды, желе, эликсир, пропуск, боб, драйв).
+/// 2D-иконка ресурса/предмета (`ImageNode` PNG с контуром или векторный фолбэк).
 pub fn spawn_resource_pip_icon(
     parent: &mut ChildSpawnerCommands,
     size_px: f32,
     item_id: ItemId,
     color: Color,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let s = size_px.max(16.0);
+    if let Some(handle) = artwork.and_then(|a| a.item(item_id)) {
+        parent.spawn((
+            ImageNode::new(handle),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     parent
         .spawn(Node {
             width: Val::Px(s),
@@ -2576,7 +2984,7 @@ pub fn spawn_resource_pip_icon(
                     ItemId::MythicEgg => UiPalette::ACCENT_GOLD,
                     _ => Color::WHITE,
                 };
-                spawn_egg_icon(root, s, color, accent);
+                spawn_egg_icon(root, s, color, accent, artwork);
             }
             ItemId::Oil
             | ItemId::Enzymes
@@ -3064,7 +3472,63 @@ pub fn spawn_rank_crest_icon(
         });
 }
 
-/// Процедурная 2D-карточка коллекционного стикера (96x96 SDF-арт из `artwork` или фолбэк с уголком).
+/// Иконка мирового события (128x128 PNG с тёмным контуром или круговой глиф-фолбэк).
+pub fn spawn_world_event_icon(
+    parent: &mut ChildSpawnerCommands,
+    size_px: f32,
+    id: ScheduledWorldEventId,
+    ev_color: Color,
+    fallback_glyph: &str,
+    artwork: Option<&UiArtworkCache>,
+) {
+    let s = size_px.max(24.0);
+    if let Some(event_h) = artwork.and_then(|a| a.world_event(id)) {
+        parent.spawn((
+            ImageNode::new(event_h),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
+
+    parent
+        .spawn((
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                border: UiRect::all(Val::Px(2.0)),
+                border_radius: BorderRadius::all(Val::Px(s * 0.5)),
+                align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            BackgroundColor(UiPalette::BSS_CARD_SUBTLE),
+            BorderColor::all(ev_color),
+        ))
+        .with_children(|ic| {
+            ic.spawn((
+                Node {
+                    width: Val::Px(s * 0.67),
+                    height: Val::Px(s * 0.67),
+                    border_radius: BorderRadius::all(Val::Px(s * 0.34)),
+                    align_items: AlignItems::Center,
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                BackgroundColor(ev_color),
+            ))
+            .with_children(|badge| {
+                spawn_label(badge, fallback_glyph, 11.5, Color::WHITE);
+            });
+        });
+}
+
+/// 2D-карточка коллекционного стикера (вырубной 128x128 PNG-арт из `artwork` или процедурный фолбэк).
 pub fn spawn_sticker_icon(
     parent: &mut ChildSpawnerCommands,
     size_px: f32,
@@ -3074,46 +3538,15 @@ pub fn spawn_sticker_icon(
 ) {
     let s = size_px.max(22.0);
     if let Some(sticker_h) = artwork.and_then(|a| a.sticker(id)) {
-        parent
-            .spawn((
-                Node {
-                    width: Val::Px(s + 4.0),
-                    height: Val::Px(s + 4.0),
-                    flex_shrink: 0.0,
-                    position_type: PositionType::Relative,
-                    padding: UiRect::all(Val::Px(2.0)),
-                    border: UiRect::all(Val::Px(1.5)),
-                    border_radius: BorderRadius::px(7.0, 3.5, 7.0, 7.0),
-                    align_items: AlignItems::Center,
-                    justify_content: JustifyContent::Center,
-                    overflow: Overflow::clip(),
-                    ..default()
-                },
-                BackgroundColor(mix_ui_color(UiPalette::PANEL_HEADER, accent_color, 0.16)),
-                BorderColor::all(THEME.ui.cream_text),
-            ))
-            .with_children(|st| {
-                st.spawn((
-                    ImageNode::new(sticker_h),
-                    Node {
-                        width: Val::Px(s),
-                        height: Val::Px(s),
-                        ..default()
-                    },
-                ));
-                st.spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        right: Val::Px(0.0),
-                        top: Val::Px(0.0),
-                        width: Val::Px((s * 0.20).max(5.0)),
-                        height: Val::Px((s * 0.20).max(5.0)),
-                        border_radius: BorderRadius::bottom_left(Val::Px(4.0)),
-                        ..default()
-                    },
-                    BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.80)),
-                ));
-            });
+        parent.spawn((
+            ImageNode::new(sticker_h),
+            Node {
+                width: Val::Px(s + 2.0),
+                height: Val::Px(s + 2.0),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
         return;
     }
 
@@ -3213,9 +3646,9 @@ pub fn spawn_sticker_icon(
                     ));
                 });
             } else if tag.contains("honey") || tag.contains("drop") || tag.contains("nectar") {
-                spawn_honey_drop_icon(st, s * 0.62);
+                spawn_honey_drop_icon(st, s * 0.62, artwork);
             } else if tag.contains("star") || tag.contains("sun") || tag.contains("flower") {
-                spawn_pollen_flower_icon(st, s * 0.66, accent_color);
+                spawn_pollen_flower_icon(st, s * 0.66, accent_color, artwork);
             } else {
                 // Кристалл / самоцвет-стикер по умолчанию с бликом
                 st.spawn((
@@ -3247,14 +3680,27 @@ pub fn spawn_sticker_icon(
         });
 }
 
-/// Процедурный 2D-портрет полевого моба или босса для поповера осмотра и полосы босса.
+/// 2D-портрет полевого моба или босса (`ImageNode` PNG с контуром или векторный фолбэк).
 pub fn spawn_entity_portrait(
     parent: &mut ChildSpawnerCommands,
     size_px: f32,
     kind: EntityInspectKind,
     accent: Color,
+    artwork: Option<&UiArtworkCache>,
 ) {
     let s = size_px.max(20.0);
+    if let Some(handle) = artwork.and_then(|a| a.entity(kind)) {
+        parent.spawn((
+            ImageNode::new(handle),
+            Node {
+                width: Val::Px(s),
+                height: Val::Px(s),
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ));
+        return;
+    }
     let (body_col, eye_col, badge_bg, is_boss) = match kind {
         EntityInspectKind::Mob(m) => match m {
             MobKind::Ladybug => (Color::srgb_u8(0xDC, 0x26, 0x26), Color::srgb_u8(0x1E, 0x29, 0x3B), UiPalette::CARD_DANGER, false),
@@ -3447,5 +3893,27 @@ mod tests {
         assert_ne!(rarity_color(RarityTier::Epic), rarity_color(RarityTier::Legendary));
         assert_ne!(rarity_color(RarityTier::Legendary), rarity_color(RarityTier::Event));
         assert_ne!(rarity_card_bg(RarityTier::Rare), rarity_card_bg(RarityTier::Mythic));
+    }
+
+    #[test]
+    fn parse_colored_stat_lines_splits_and_colors_keywords() {
+        let lines = parse_colored_stat_lines(
+            "Red branch: +55% red pollen, +28% swarm damage & +14% defense.",
+        );
+        assert_eq!(lines.len(), 4);
+        assert_eq!(lines[0].0, "Red branch");
+        assert_eq!(lines[0].1, UiPalette::BSS_TEXT_MUTED);
+        assert_eq!(lines[1].0, "+55% red pollen");
+        assert_eq!(lines[1].1, UiPalette::POLLEN_RED);
+        assert_eq!(lines[2].0, "+28% swarm damage");
+        assert_eq!(lines[2].1, UiPalette::ACCENT_RED);
+        assert_eq!(lines[3].0, "+14% defense");
+        assert_eq!(lines[3].1, UiPalette::ACCENT_GREEN);
+
+        let crit = parse_colored_stat_lines("+4% шанс крита | +30% скорость | +40% вместимость");
+        assert_eq!(crit.len(), 3);
+        assert_eq!(crit[0].1, UiPalette::CRIT_GREEN);
+        assert_eq!(crit[1].1, UiPalette::ACCENT_BLUE);
+        assert_eq!(crit[2].1, UiPalette::ACCENT_GOLD);
     }
 }

@@ -396,6 +396,29 @@ impl ColorMeshBuilder {
         );
     }
 
+    /// Добавляет сплошной куб со всеми гранями на `white_uv = [0.992, 0.992]` для ступенчатых травяных пьедесталов.
+    pub fn push_solid_white_uv_box(&mut self, center: Vec3, size: Vec3, color: Color) {
+        let hx = size.x * 0.5;
+        let hy = size.y * 0.5;
+        let hz = size.z * 0.5;
+        let p000 = center + Vec3::new(-hx, -hy, -hz);
+        let p100 = center + Vec3::new(hx, -hy, -hz);
+        let p110 = center + Vec3::new(hx, hy, -hz);
+        let p010 = center + Vec3::new(-hx, hy, -hz);
+        let p001 = center + Vec3::new(-hx, -hy, hz);
+        let p101 = center + Vec3::new(hx, -hy, hz);
+        let p111 = center + Vec3::new(hx, hy, hz);
+        let p011 = center + Vec3::new(-hx, hy, hz);
+        let w = [0.992, 0.992];
+
+        self.push_quad_oriented_uv(p010, p110, p111, p011, w, w, w, w, Vec3::Y, Self::lit_color(color, Vec3::Y));
+        self.push_quad_oriented_uv(p001, p101, p100, p000, w, w, w, w, Vec3::NEG_Y, Self::lit_color(color, Vec3::NEG_Y));
+        self.push_quad_oriented_uv(p001, p011, p111, p101, w, w, w, w, Vec3::Z, Self::lit_color(color, Vec3::Z));
+        self.push_quad_oriented_uv(p100, p110, p010, p000, w, w, w, w, Vec3::NEG_Z, Self::lit_color(color, Vec3::NEG_Z));
+        self.push_quad_oriented_uv(p101, p111, p110, p100, w, w, w, w, Vec3::X, Self::lit_color(color, Vec3::X));
+        self.push_quad_oriented_uv(p000, p010, p011, p001, w, w, w, w, Vec3::NEG_X, Self::lit_color(color, Vec3::NEG_X));
+    }
+
     /// Добавляет кубический блок цветка со скошенной фаской по верхнему периметру:
     /// плоская верхняя коронка `+Y` получает цветочные UV (`0.015..0.968`), а 4 фаски
     /// и 4 боковые стенки используют `white_uv = [0.992, 0.992]` с полусферным затенением `side_col`.
