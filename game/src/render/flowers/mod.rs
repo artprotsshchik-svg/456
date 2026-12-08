@@ -19,7 +19,7 @@ use roymed_core::types::{
 
 use crate::app::SimEngineResource;
 use crate::render::mesh_builder::ColorMeshBuilder;
-use crate::theme::{GraphicsSettings, CHUNK_SIZE, FLOWERS_GRID, THEME};
+use crate::theme::{GraphicsSettings, ParticleDensityTier, CHUNK_SIZE, FLOWERS_GRID, THEME};
 
 use super::types::{
     sim_to_world_xz, BillboardSprite, FlowerPhase, FlowerRenderState, FlowerVisual, GameUpdateSet,
@@ -910,8 +910,11 @@ pub fn sync_flower_entities_system(
             });
         let is_field_boosted = is_lod0 && active && idx.boosted_fields_buf.contains(&f.field_id);
         let show_halo = is_lod0 && active && f.layers >= 2;
-        let show_special_sparkles =
-            is_lod0 && !graphics.low_preset && active && f.special_type != FlowerSpecialType::Normal;
+        let show_special_sparkles = is_lod0
+            && !graphics.low_preset
+            && graphics.particle_density != ParticleDensityTier::Low
+            && active
+            && f.special_type != FlowerSpecialType::Normal;
         let pip_count = if is_lod0 && active && f.max_layers > 1 && f.layers > 0 {
             (f.layers as usize).min(7)
         } else {
@@ -1188,6 +1191,7 @@ pub fn sync_flower_entities_system(
                 }
 
                 let show_boost_sparkle = !graphics.low_preset
+                    && graphics.particle_density != ParticleDensityTier::Low
                     && is_field_boosted
                     && ((f.id + (elapsed * 3.0).floor() as u64) % 3 == 0);
                 let was_boost_sparkle = (prev_mask & MASK_BOOST_SPARKLE) != 0;

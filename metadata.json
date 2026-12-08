@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Рой и Мёд (Rust/Bevy Workspace)",
+  "description": "3D game workspace for Рой и Мёд (Rust + Bevy 3D in core/ and game/) with Vite dev server stub.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

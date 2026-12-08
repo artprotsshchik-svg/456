@@ -8,7 +8,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use roymed_core::types::{AbilityKind, BadgeId, StickerId};
+use roymed_core::types::{AbilityKind, BadgeId, ItemId, StickerId};
 
 use crate::theme::parse_theme_color_or;
 
@@ -37,6 +37,10 @@ pub struct UiArtworkCache {
     pub badges: HashMap<BadgeId, Handle<Image>>,
     pub field_badge_center: Option<Handle<Image>>,
     pub ui_icons: HashMap<UiArtIcon, Handle<Image>>,
+    pub items: HashMap<ItemId, Handle<Image>>,
+    pub honey_pot: Option<Handle<Image>>,
+    pub ticket: Option<Handle<Image>>,
+    pub pollen_flower: Option<Handle<Image>>,
 }
 
 impl UiArtworkCache {
@@ -59,9 +63,14 @@ impl UiArtworkCache {
     pub fn icon(&self, icon: UiArtIcon) -> Option<Handle<Image>> {
         self.ui_icons.get(&icon).cloned()
     }
+
+    #[inline]
+    pub fn item(&self, id: ItemId) -> Option<Handle<Image>> {
+        self.items.get(&id).cloned()
+    }
 }
 
-/// Плагин предгенерации векторно-чёткого 2D-арта для UI при старте.
+/// Плагин предгенерации и предзагрузки 2D-арта для UI при старте.
 pub struct UiArtworkPlugin;
 
 impl Plugin for UiArtworkPlugin {
@@ -126,9 +135,103 @@ const ALL_BADGE_IDS: [BadgeId; 7] = [
     BadgeId::Hive,
 ];
 
+const ALL_ITEM_IDS: [ItemId; 36] = [
+    ItemId::Strawberry,
+    ItemId::Blueberry,
+    ItemId::Pineapple,
+    ItemId::SunflowerSeed,
+    ItemId::Stinger,
+    ItemId::Treat,
+    ItemId::StarTreat,
+    ItemId::BasicEgg,
+    ItemId::SilverEgg,
+    ItemId::GoldEgg,
+    ItemId::DiamondEgg,
+    ItemId::MythicEgg,
+    ItemId::RoyalJelly,
+    ItemId::StarJelly,
+    ItemId::MoonCharm,
+    ItemId::Gumdrops,
+    ItemId::MagicBean,
+    ItemId::CloudVial,
+    ItemId::TropicalDrink,
+    ItemId::MicroConverter,
+    ItemId::FieldDice,
+    ItemId::SmoothDice,
+    ItemId::LoadedDice,
+    ItemId::SuperSmoothie,
+    ItemId::Oil,
+    ItemId::Enzymes,
+    ItemId::RedExtract,
+    ItemId::BlueExtract,
+    ItemId::Glue,
+    ItemId::Glitter,
+    ItemId::RoboPass,
+    ItemId::AntPass,
+    ItemId::RedDrive,
+    ItemId::BlueDrive,
+    ItemId::WhiteDrive,
+    ItemId::GlitchedDrive,
+];
+
+pub fn item_icon_asset_path(id: ItemId) -> &'static str {
+    match id {
+        ItemId::Strawberry => "icons/strawberry.png",
+        ItemId::Blueberry => "icons/blueberry.png",
+        ItemId::Pineapple => "icons/pineapple.png",
+        ItemId::SunflowerSeed => "icons/sunflower_seed.png",
+        ItemId::Stinger => "icons/stinger.png",
+        ItemId::Treat => "icons/treat.png",
+        ItemId::StarTreat => "icons/star_treat.png",
+        ItemId::BasicEgg => "icons/basic_egg.png",
+        ItemId::SilverEgg => "icons/silver_egg.png",
+        ItemId::GoldEgg => "icons/gold_egg.png",
+        ItemId::DiamondEgg => "icons/diamond_egg.png",
+        ItemId::MythicEgg => "icons/mythic_egg.png",
+        ItemId::RoyalJelly => "icons/royal_jelly.png",
+        ItemId::StarJelly => "icons/star_jelly.png",
+        ItemId::MoonCharm => "icons/moon_charm.png",
+        ItemId::Gumdrops => "icons/gumdrops.png",
+        ItemId::MagicBean => "icons/magic_bean.png",
+        ItemId::CloudVial => "icons/cloud_vial.png",
+        ItemId::TropicalDrink => "icons/tropical_drink.png",
+        ItemId::MicroConverter => "icons/micro_converter.png",
+        ItemId::FieldDice => "icons/field_dice.png",
+        ItemId::SmoothDice => "icons/smooth_dice.png",
+        ItemId::LoadedDice => "icons/loaded_dice.png",
+        ItemId::SuperSmoothie => "icons/super_smoothie.png",
+        ItemId::Oil => "icons/oil.png",
+        ItemId::Enzymes => "icons/enzymes.png",
+        ItemId::RedExtract => "icons/red_extract.png",
+        ItemId::BlueExtract => "icons/blue_extract.png",
+        ItemId::Glue => "icons/glue.png",
+        ItemId::Glitter => "icons/glitter.png",
+        ItemId::RoboPass => "icons/robo_pass.png",
+        ItemId::AntPass => "icons/ant_pass.png",
+        ItemId::RedDrive => "icons/red_drive.png",
+        ItemId::BlueDrive => "icons/blue_drive.png",
+        ItemId::WhiteDrive => "icons/white_drive.png",
+        ItemId::GlitchedDrive => "icons/glitched_drive.png",
+    }
+}
+
+pub fn badge_portrait_asset_path(id: Option<BadgeId>) -> &'static str {
+    match id {
+        Some(BadgeId::Pollen) => "portraits/badge_pollen.png",
+        Some(BadgeId::White) => "portraits/badge_white.png",
+        Some(BadgeId::Blue) => "portraits/badge_blue.png",
+        Some(BadgeId::Red) => "portraits/badge_red.png",
+        Some(BadgeId::Honey) => "portraits/badge_honey.png",
+        Some(BadgeId::Battle) => "portraits/badge_battle.png",
+        Some(BadgeId::Hive) => "portraits/badge_hive.png",
+        None => "portraits/badge_field.png",
+    }
+}
+
 fn setup_ui_artwork_system(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
+    asset_server: Option<Res<AssetServer>>,
     catalog_res: Option<Res<crate::app::SimEngineResource>>,
 ) {
     let mut cache = UiArtworkCache::default();
@@ -155,11 +258,27 @@ fn setup_ui_artwork_system(
         cache.abilities.insert(kind, images.add(img));
     }
 
-    for id in ALL_BADGE_IDS {
-        let img = build_badge_emblem_image(Some(id));
-        cache.badges.insert(id, images.add(img));
+    if let Some(server) = asset_server.as_deref() {
+        for id in ALL_ITEM_IDS {
+            cache.items.insert(id, server.load(item_icon_asset_path(id)));
+        }
+        cache.honey_pot = Some(server.load("icons/honey_pot.png"));
+        cache.ticket = Some(server.load("icons/ticket.png"));
+        cache.pollen_flower = Some(server.load("icons/pollen_flower.png"));
+
+        for id in ALL_BADGE_IDS {
+            cache
+                .badges
+                .insert(id, server.load(badge_portrait_asset_path(Some(id))));
+        }
+        cache.field_badge_center = Some(server.load(badge_portrait_asset_path(None)));
+    } else {
+        for id in ALL_BADGE_IDS {
+            let img = build_badge_emblem_image(Some(id));
+            cache.badges.insert(id, images.add(img));
+        }
+        cache.field_badge_center = Some(images.add(build_badge_emblem_image(None)));
     }
-    cache.field_badge_center = Some(images.add(build_badge_emblem_image(None)));
 
     for icon in [
         UiArtIcon::NavSwarm,
