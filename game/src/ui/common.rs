@@ -481,12 +481,29 @@ pub fn text_style(size: f32, color: Color) -> (TextFont, TextColor) {
     )
 }
 
-/// Вспомогательный конструктор текстового узла с безопасным переносом в границах flex-контейнера.
+/// Вспомогательный конструктор текстового узла без схлопывания ширины до одного слова.
 pub fn spawn_label(parent: &mut ChildSpawnerCommands, text: impl Into<String>, size: f32, color: Color) {
     parent.spawn((
+        Text::new(text.into()),
+        TextFont {
+            font_size: FontSize::Px(size),
+            ..default()
+        },
+        TextColor(color),
+    ));
+}
+
+/// Текстовый узел с контролируемым переносом по ширине родительского контейнера (100%).
+pub fn spawn_label_wrap(
+    parent: &mut ChildSpawnerCommands,
+    text: impl Into<String>,
+    size: f32,
+    color: Color,
+) {
+    parent.spawn((
         Node {
+            width: Val::Percent(100.0),
             min_width: Val::Px(0.0),
-            max_width: Val::Percent(100.0),
             flex_shrink: 1.0,
             ..default()
         },
@@ -665,8 +682,8 @@ pub fn spawn_colored_stat_lines(
             for (line, color) in lines {
                 col.spawn((
                     Node {
+                        width: Val::Percent(100.0),
                         min_width: Val::Px(0.0),
-                        max_width: Val::Percent(100.0),
                         flex_shrink: 1.0,
                         ..default()
                     },
@@ -714,7 +731,8 @@ pub fn spawn_key_stat_tile(
         .spawn((
             Node {
                 flex_grow: 1.0,
-                flex_basis: Val::Px(84.0),
+                flex_basis: Val::Px(104.0),
+                min_width: Val::Px(104.0),
                 flex_direction: FlexDirection::Column,
                 padding: UiRect::axes(Val::Px(THEME.ui_design.space_2), Val::Px(6.0)),
                 row_gap: Val::Px(2.0),
@@ -1640,7 +1658,8 @@ pub fn spawn_bss_pill(
     parent
         .spawn((
             Node {
-                padding: UiRect::axes(Val::Px(7.0), Val::Px(2.0)),
+                flex_shrink: 0.0,
+                padding: UiRect::axes(Val::Px(8.0), Val::Px(3.0)),
                 border_radius: BorderRadius::all(Val::Px(4.0)),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::Center,

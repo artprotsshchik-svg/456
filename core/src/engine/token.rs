@@ -214,11 +214,14 @@ impl TokenController {
                 }
                 None => 1.0,
             };
-            let raw_take = ctx.harvest_flower_by_key(
-                &f.key,
-                base_power * color_buff * mult,
-                1,
-            );
+            let raw_wanted = base_power * color_buff * mult;
+            let max_p = f.max_pollen.max(1.0);
+            let wanted = if f.pollen <= max_p * 0.18 || f.pollen <= 2.5 {
+                raw_wanted
+            } else {
+                raw_wanted.min((max_p * 0.24).max(2.0))
+            };
+            let raw_take = ctx.harvest_flower_by_key(&f.key, wanted, 1);
             let _ = field_pollen_mult;
             let ic_ratio = options.instant_convert_ratio.clamp(0.0, 0.95);
             let instant_honey = raw_take * ic_ratio;
@@ -322,7 +325,7 @@ impl TokenController {
             let burst_amount = 22.0 * coeff * field.bomber_mult * bomb_bonus * ability_level_mult;
 
             if !is_backpack_full(ctx.catalog(), &save, Some(&buffs), elapsed_sec) {
-                let mut candidates: Vec<(String, PollenColor, FieldId)> = Vec::new();
+                let mut candidates: Vec<(String, PollenColor, FieldId, f64, f64)> = Vec::new();
                 {
                     let ro_ctx: &dyn EngineRuntimeContext = ctx;
                     ro_ctx.for_each_flower_in_box(
@@ -337,13 +340,19 @@ impl TokenController {
                             let dx = f.x - token.x;
                             let dy = f.y - token.y;
                             if dx * dx + dy * dy <= r_sq {
-                                candidates.push((f.key.clone(), f.pollen_color, f.field_id));
+                                candidates.push((
+                                    f.key.clone(),
+                                    f.pollen_color,
+                                    f.field_id,
+                                    f.pollen,
+                                    f.max_pollen.max(1.0),
+                                ));
                             }
                             true
                         },
                     );
                 }
-                for (fkey, fcolor, ffield_id) in candidates {
+                for (fkey, fcolor, ffield_id, fpollen, fmax_pollen) in candidates {
                     let color_buff = get_color_pollen_buff_multiplier(
                         ctx.catalog(),
                         Some(&buffs),
@@ -363,11 +372,13 @@ impl TokenController {
                     } else {
                         1.0
                     };
-                    let take = ctx.harvest_flower_by_key(
-                        &fkey,
-                        burst_amount * color_buff * red_bomb_bonus * blue_ability_bonus,
-                        1,
-                    );
+                    let raw_bomb = burst_amount * color_buff * red_bomb_bonus * blue_ability_bonus;
+                    let wanted = if fpollen <= fmax_pollen * 0.18 || fpollen <= 2.5 {
+                        raw_bomb
+                    } else {
+                        raw_bomb.min((fmax_pollen * 0.25).max(2.0))
+                    };
+                    let take = ctx.harvest_flower_by_key(&fkey, wanted, 1);
                     match fcolor {
                         PollenColor::White => batch.white += take,
                         PollenColor::Blue => batch.blue += take,

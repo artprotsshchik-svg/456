@@ -1043,7 +1043,7 @@ fn sync_fields_gates_and_locks(
         let wall_h = 1.85_f32;
         let wall_mat = cache.mat_red_barrier.clone();
         let wall_mesh = cache.mesh_gradient_wall.clone();
-        let base_z_off = 0.14_f64;
+        let base_z_off = 0.14_f32;
 
         // Северный / Южный бортики (вдоль X)
         for wall_y in [f_top - 6.0, f_bot + 6.0] {

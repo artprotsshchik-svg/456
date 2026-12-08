@@ -921,7 +921,7 @@ pub fn sync_flower_entities_system(
     idx.frame_gen = idx.frame_gen.wrapping_add(1);
     let current_gen = idx.frame_gen;
     let elapsed = w.elapsed_sec;
-    let lod0_r_sq = 1180.0_f64 * 1180.0_f64;
+    let lod0_r_sq = 740.0_f64 * 740.0_f64;
     let h_full_world = (THEME.scales.flower_cube_height_full_sim as f32) * SIM_TO_WORLD;
 
     for batch in idx.pending_batches.values_mut() {
@@ -1470,11 +1470,11 @@ pub fn sync_flower_entities_system(
     }
 
     // 4) Скрытие / подчистка пулов чанков, динамики и FX
-    let batch_over_cap = idx.batches_by_key.len() > 650;
+    let batch_over_cap = idx.batches_by_key.len() > 300;
     idx.stale_batch_keys_buf.clear();
     for (&k, entry) in &idx.batches_by_key {
         if entry.last_gen != current_gen {
-            if batch_over_cap || current_gen.saturating_sub(entry.last_gen) > 240 {
+            if batch_over_cap || current_gen.saturating_sub(entry.last_gen) > 90 {
                 idx.stale_batch_keys_buf.push(k);
             } else if let Ok((_, _, mut vis)) = q_batch.get_mut(entry.entity) {
                 if *vis != Visibility::Hidden {
@@ -1490,11 +1490,11 @@ pub fn sync_flower_entities_system(
         }
     }
 
-    let dyn_over_cap = idx.dyn_by_key.len() > 380;
+    let dyn_over_cap = idx.dyn_by_key.len() > 220;
     idx.stale_dyn_keys_buf.clear();
     for (&k, &(ent, last_gen)) in &idx.dyn_by_key {
         if last_gen != current_gen {
-            if dyn_over_cap || current_gen.saturating_sub(last_gen) > 240 {
+            if dyn_over_cap || current_gen.saturating_sub(last_gen) > 90 {
                 idx.stale_dyn_keys_buf.push(k);
             } else if let Ok((_, mut vis, _, _, _)) = q_dyn_root.get_mut(ent) {
                 if *vis != Visibility::Hidden {
@@ -1509,11 +1509,11 @@ pub fn sync_flower_entities_system(
         }
     }
 
-    let fx_over_cap = idx.fx_by_key.len() > 950;
+    let fx_over_cap = idx.fx_by_key.len() > 420;
     idx.stale_fx_keys_buf.clear();
     for (&k, &(ent, last_gen)) in &idx.fx_by_key {
         if last_gen != current_gen {
-            if fx_over_cap || current_gen.saturating_sub(last_gen) > 240 {
+            if fx_over_cap || current_gen.saturating_sub(last_gen) > 90 {
                 idx.stale_fx_keys_buf.push(k);
             } else if let Ok((mut vis, _, _)) = q_fx_root.get_mut(ent) {
                 if *vis != Visibility::Hidden {

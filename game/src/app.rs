@@ -512,11 +512,18 @@ fn keyboard_input_system(
     }
 
     if phase != GamePhase::Playing || ui.is_modal_open() {
+        char_ev.clear();
         return;
     }
 
-    // Ввод количества угощений блокирует только при активном текстовом поле
-    if ui.active_tab.is_some() && ui.treat_input_active {
+    if ui.active_tab != Some(WorkshopTab::Swarm) && ui.treat_input_active {
+        ui.treat_input_active = false;
+        ui.treat_input_fresh = false;
+    }
+
+    // Ввод количества угощений блокирует цифры только при открытой вкладке «Улей» и активном поле ввода
+    if ui.active_tab == Some(WorkshopTab::Swarm) && ui.treat_input_active {
+        char_ev.clear();
         const DIGIT_KEYS: &[(KeyCode, u64)] = &[
             (KeyCode::Digit0, 0),
             (KeyCode::Digit1, 1),
@@ -664,6 +671,7 @@ fn keyboard_input_system(
     }
 
     // 1-based слоты хотбара (1..=10) 1:1 с SwarmSimulationEngine::use_hotbar_slot
+    // Поддерживаем физические Digit1..0 / Numpad1..0 и символьные KeyboardInput для любых раскладок.
     const HOTBAR_KEYS: &[(KeyCode, usize)] = &[
         (KeyCode::Digit1, 1),
         (KeyCode::Digit2, 2),
@@ -686,9 +694,39 @@ fn keyboard_input_system(
         (KeyCode::Numpad9, 9),
         (KeyCode::Numpad0, 10),
     ];
+    let mut fired_slots = [false; 11];
     for &(code, slot) in HOTBAR_KEYS {
-        if keys.just_pressed(code) {
+        if keys.just_pressed(code) && !fired_slots[slot] {
+            fired_slots[slot] = true;
             sim.engine.use_hotbar_slot(slot);
+        }
+    }
+    for ev in char_ev.read() {
+        if !ev.state.is_pressed() || ev.repeat {
+            continue;
+        }
+        let ch_opt = match &ev.logical_key {
+            Key::Character(txt) => Some(txt.as_str()),
+            _ => ev.text.as_deref(),
+        };
+        let slot_opt = match ch_opt {
+            Some("1") => Some(1usize),
+            Some("2") => Some(2),
+            Some("3") => Some(3),
+            Some("4") => Some(4),
+            Some("5") => Some(5),
+            Some("6") => Some(6),
+            Some("7") => Some(7),
+            Some("8") => Some(8),
+            Some("9") => Some(9),
+            Some("0") => Some(10),
+            _ => None,
+        };
+        if let Some(slot) = slot_opt {
+            if !fired_slots[slot] {
+                fired_slots[slot] = true;
+                sim.engine.use_hotbar_slot(slot);
+            }
         }
     }
 }
@@ -843,13 +881,15 @@ fn step_simulation_system(
                 color,
                 duration,
             } => {
-                ui.banner_toast = Some(ActiveBannerToast {
-                    text,
-                    subtext,
-                    color: parse_theme_color_or(&color, UiPalette::ACCENT_GOLD),
-                    timer: duration.unwrap_or(2.6).max(0.5) as f32,
-                });
-                ui.dirty = true;
+                if !text.trim().is_empty() {
+                    ui.banner_toast = Some(ActiveBannerToast {
+                        text,
+                        subtext,
+                        color: parse_theme_color_or(&color, UiPalette::ACCENT_GOLD),
+                        timer: duration.unwrap_or(2.6).max(0.5) as f32,
+                    });
+                    ui.dirty = true;
+                }
             }
             SimEvent::OpenBlender => {
                 sim.engine.clear_inputs();

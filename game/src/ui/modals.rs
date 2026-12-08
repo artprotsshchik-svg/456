@@ -27,7 +27,7 @@ use crate::theme::{parse_theme_color_or, THEME};
 
 use super::artwork::UiArtworkCache;
 use super::common::{
-    format_amulet_bonus_lines, now_epoch_ms, rarity_card_bg, rarity_color,
+    bss_readable_accent, format_amulet_bonus_lines, now_epoch_ms, rarity_card_bg, rarity_color,
     spawn_3d_portrait_or_fallback, spawn_ability_token_chips, spawn_action_button, spawn_badge,
     spawn_bee_portrait_3d, spawn_colored_stat_lines, spawn_gear_icon, spawn_honey_drop_icon,
     spawn_icon_action_button, spawn_key_stat_tile, spawn_label, spawn_label_shadowed,

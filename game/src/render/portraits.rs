@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use bevy::camera::visibility::RenderLayers;
+use bevy::camera::visibility::{NoFrustumCulling, RenderLayers};
 use bevy::camera::{ClearColorConfig, RenderTarget};
 use bevy::image::{Image, ImageSampler, ImageSamplerDescriptor};
 use bevy::mesh::VertexAttributeValues;
@@ -28,7 +28,7 @@ use super::mesh_builder::ColorMeshBuilder;
 use super::types::{GameUpdateSet, SIM_TO_WORLD};
 use super::world::build_sprinkler_body_mesh;
 
-const PORTRAIT_SIZE_PX: u32 = 224;
+const PORTRAIT_SIZE_PX: u32 = 128;
 const STUDIO_LAYERS: [usize; 3] = [7, 8, 9];
 const STUDIO_STAGE_X_BASE: f32 = 420.0;
 const STUDIO_STAGE_Y: f32 = 180.0;
@@ -1712,65 +1712,18 @@ fn setup_studio_portraits_system(
     let shared = StudioSharedMaterials {
         opaque: materials.add(StandardMaterial {
             base_color: Color::WHITE,
-            perceptual_roughness: 0.42,
-            metallic: 0.08,
+            unlit: true,
             ..default()
         }),
         wing: materials.add(StandardMaterial {
             base_color: Color::srgba(1.0, 1.0, 1.0, 0.88),
             alpha_mode: AlphaMode::Blend,
-            perceptual_roughness: 0.25,
+            unlit: true,
             cull_mode: None,
             ..default()
         }),
         wing_mesh: meshes.add(build_bee_wing_mesh()),
     };
-
-    let all_layers = RenderLayers::layer(STUDIO_LAYERS[0])
-        .with(STUDIO_LAYERS[1])
-        .with(STUDIO_LAYERS[2]);
-
-    // Ключевой студийный свет спереди-справа-сверху + холодный контровой + тёплый золотистый рим-лайт + нижний заполняющий
-    commands.spawn((
-        DirectionalLight {
-            illuminance: 14_500.0,
-            color: Color::srgb_u8(0xFF, 0xFB, 0xF0),
-            shadow_maps_enabled: false,
-            ..default()
-        },
-        Transform::from_xyz(12.0, 18.0, 22.0).looking_at(Vec3::ZERO, Vec3::Y),
-        all_layers.clone(),
-    ));
-    commands.spawn((
-        DirectionalLight {
-            illuminance: 6_200.0,
-            color: Color::srgb_u8(0xBF, 0xDB, 0xFE),
-            shadow_maps_enabled: false,
-            ..default()
-        },
-        Transform::from_xyz(-16.0, 9.0, -14.0).looking_at(Vec3::ZERO, Vec3::Y),
-        all_layers.clone(),
-    ));
-    commands.spawn((
-        DirectionalLight {
-            illuminance: 5_200.0,
-            color: Color::srgb_u8(0xFD, 0xE6, 0x8A),
-            shadow_maps_enabled: false,
-            ..default()
-        },
-        Transform::from_xyz(-10.0, 12.0, -16.0).looking_at(Vec3::ZERO, Vec3::Y),
-        all_layers.clone(),
-    ));
-    commands.spawn((
-        DirectionalLight {
-            illuminance: 4_200.0,
-            color: Color::srgb_u8(0xFE, 0xF3, 0xC7),
-            shadow_maps_enabled: false,
-            ..default()
-        },
-        Transform::from_xyz(4.0, -18.0, 14.0).looking_at(Vec3::ZERO, Vec3::Y),
-        all_layers,
-    ));
 
     let keys = collect_all_portrait_keys(catalog);
     let mut prepared = Vec::with_capacity(keys.len());
@@ -1841,6 +1794,7 @@ fn setup_studio_portraits_system(
             MeshMaterial3d(shared.opaque.clone()),
             Transform::from_translation(stage_origin),
             Visibility::Visible,
+            NoFrustumCulling,
             layer.clone(),
         ));
 
@@ -1850,6 +1804,7 @@ fn setup_studio_portraits_system(
             MeshMaterial3d(shared.wing.clone()),
             Transform::from_translation(stage_origin + Vec3::new(-0.15, 0.56, 0.0)),
             Visibility::Visible,
+            NoFrustumCulling,
             layer,
         ));
     }
@@ -1860,14 +1815,15 @@ fn setup_studio_portraits_system(
 }
 
 fn pump_studio_portraits_system(
+    mut commands: Commands,
     mut queue: ResMut<StudioRenderQueue>,
-    mut cam_q: Query<(&StudioCameraStage, &mut Camera, &mut RenderTarget, &mut Transform)>,
+    mut cam_q: Query<(Entity, &StudioCameraStage, &mut Camera, &mut RenderTarget, &mut Transform)>,
     mut primary_q: Query<
-        (&StudioPrimaryMesh, &mut Mesh3d, &mut Transform, &mut Visibility),
+        (Entity, &StudioPrimaryMesh, &mut Mesh3d, &mut Transform, &mut Visibility),
         (Without<StudioCameraStage>, Without<StudioWingMesh>),
     >,
     mut wing_q: Query<
-        (&StudioWingMesh, &mut Mesh3d, &mut Transform, &mut Visibility),
+        (Entity, &StudioWingMesh, &mut Mesh3d, &mut Transform, &mut Visibility),
         (Without<StudioCameraStage>, Without<StudioPrimaryMesh>),
     >,
 ) {
@@ -1912,7 +1868,7 @@ fn pump_studio_portraits_system(
             let item = &queue.items[item_idx];
             let obj_translation = stage_origin - item.center;
 
-            for (st, mut cam, mut target, mut ctf) in &mut cam_q {
+            for (_, st, mut cam, mut target, mut ctf) in &mut cam_q {
                 if st.0 == stage_idx {
                     cam.is_active = true;
                     *target = RenderTarget::Image(item.image.clone().into());
@@ -1920,14 +1876,14 @@ fn pump_studio_portraits_system(
                         .looking_at(stage_origin, Vec3::Y);
                 }
             }
-            for (pm, mut mesh3d, mut ptf, mut vis) in &mut primary_q {
+            for (_, pm, mut mesh3d, mut ptf, mut vis) in &mut primary_q {
                 if pm.0 == stage_idx {
                     mesh3d.0 = item.mesh.clone();
                     *ptf = Transform::from_translation(obj_translation).with_rotation(item.rot);
                     *vis = Visibility::Visible;
                 }
             }
-            for (wm, mut mesh3d, mut wtf, mut vis) in &mut wing_q {
+            for (_, wm, mut mesh3d, mut wtf, mut vis) in &mut wing_q {
                 if wm.0 == stage_idx {
                     if let Some(ref wmesh) = item.wings_mesh {
                         mesh3d.0 = wmesh.clone();
@@ -1942,17 +1898,17 @@ fn pump_studio_portraits_system(
             }
         } else {
             queue.stage_current[stage_idx] = None;
-            for (st, mut cam, _, _) in &mut cam_q {
+            for (_, st, mut cam, _, _) in &mut cam_q {
                 if st.0 == stage_idx {
                     cam.is_active = false;
                 }
             }
-            for (pm, _, _, mut vis) in &mut primary_q {
+            for (_, pm, _, _, mut vis) in &mut primary_q {
                 if pm.0 == stage_idx {
                     *vis = Visibility::Hidden;
                 }
             }
-            for (wm, _, _, mut vis) in &mut wing_q {
+            for (_, wm, _, _, mut vis) in &mut wing_q {
                 if wm.0 == stage_idx {
                     *vis = Visibility::Hidden;
                 }
@@ -1962,6 +1918,17 @@ fn pump_studio_portraits_system(
 
     if all_stages_idle && queue.cursor >= queue.items.len() {
         queue.done = true;
+        for (ent, _, _, _, _) in &cam_q {
+            commands.entity(ent).despawn();
+        }
+        for (ent, _, _, _, _) in &primary_q {
+            commands.entity(ent).despawn();
+        }
+        for (ent, _, _, _, _) in &wing_q {
+            commands.entity(ent).despawn();
+        }
+        queue.items.clear();
+        queue.items.shrink_to_fit();
     }
 }
 

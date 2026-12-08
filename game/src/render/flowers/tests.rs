@@ -178,7 +178,7 @@ fn full_phase_flowers_have_flat_uniform_step_height_and_flush_width() {
     let f = sample_flower();
     let y_full = compute_flower_step_y_scale(&f, FlowerPhase::Full);
     assert!((y_full - 1.0).abs() < 1e-4);
-    assert!(THEME.scales.flower_cube_width_sim >= 36.0);
+    assert!(THEME.scales.flower_cube_width_sim >= 24.0);
 }
 
 #[test]

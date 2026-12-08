@@ -2271,47 +2271,6 @@ impl SwarmSimulationEngine {
                 .retain(|_, until| elapsed < *until);
         }
 
-        if self.world.phase == GamePhase::Playing
-            && !self.world.converting
-            && self.world.swing_cooldown <= 0.0
-        {
-            let gather_range = active_tool.range;
-            let origin_x = self.world.player_x;
-            let origin_y = self.world.player_y;
-            let look_angle = self.world.look_angle;
-            let save_ref = &self.world.save;
-            let catalog_ref = &self.catalog;
-
-            let mut has_flower_target = false;
-            self.world.for_each_flower_in_box(
-                origin_x - gather_range,
-                origin_x + gather_range,
-                origin_y - gather_range,
-                origin_y + gather_range,
-                &mut |f| {
-                    let accessible = catalog_ref
-                        .field_by_id
-                        .get(&f.field_id)
-                        .is_some_and(|fld| is_field_gate_open(save_ref, fld.required_bees));
-                    if f.pollen <= 0.5 || !accessible {
-                        return true;
-                    }
-                    if is_point_in_tool_zone(origin_x, origin_y, look_angle, &active_tool, f.x, f.y)
-                    {
-                        has_flower_target = true;
-                        return false;
-                    }
-                    true
-                },
-            );
-
-            if has_flower_target && backpack_full {
-                self.world.notify_backpack_full();
-            } else if has_flower_target {
-                self.trigger_net_swing();
-            }
-        }
-
         if self.world.phase == GamePhase::Playing {
             {
                 let mut ctx = EngineCtxSlice {
@@ -2675,12 +2634,12 @@ impl SwarmSimulationEngine {
                     .get(&hit.key)
                     .map_or((0.0, 1.0), |f| (f.pollen, f.max_pollen.max(1.0)));
                 let max_swing_fraction =
-                    (0.28 + 0.08 * (tool_layer_break.min(4) as f64)).min(0.60);
+                    (0.12 + 0.035 * (tool_layer_break.min(4) as f64)).min(0.28);
                 let raw_wanted = swing_power * color_buff * passive_color_mult * crit_mult;
-                let swing_wanted = if cur_pollen <= max_pollen * 0.22 || cur_pollen <= 2.5 {
+                let swing_wanted = if cur_pollen <= max_pollen * 0.14 || cur_pollen <= 1.8 {
                     raw_wanted
                 } else {
-                    raw_wanted.min((max_pollen * max_swing_fraction).max(2.0))
+                    raw_wanted.min((max_pollen * max_swing_fraction).max(1.8))
                 };
                 let take = self.world.harvest_flower_by_key(
                     &hit.key,

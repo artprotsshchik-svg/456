@@ -105,22 +105,48 @@ struct EffectsAssetCache {
 
 fn build_swing_arc_unit_mesh(half_rad: f32) -> Mesh {
     let mut mb = ColorMeshBuilder::new();
-    let r_in = 0.72_f32;
-    let r_out = 1.0_f32;
-    let segs = 14usize;
+    let segs = 18usize;
+    let tip_col = Color::WHITE;
+    let mid_col = Color::srgba(0.95, 0.98, 1.0, 0.86);
+    let tail_col = Color::srgba(0.75, 0.90, 1.0, 0.35);
+
     for i in 0..segs {
         let t0 = (i as f32) / (segs as f32);
         let t1 = ((i + 1) as f32) / (segs as f32);
+        let env0 = (t0 * std::f32::consts::PI).sin().powf(0.55);
+        let env1 = (t1 * std::f32::consts::PI).sin().powf(0.55);
         let a0 = -half_rad + t0 * (half_rad * 2.0);
         let a1 = -half_rad + t1 * (half_rad * 2.0);
-        mb.push_quad_oriented(
-            Vec3::new(a0.cos() * r_in, 0.14, a0.sin() * r_in),
-            Vec3::new(a0.cos() * r_out, 0.14, a0.sin() * r_out),
-            Vec3::new(a1.cos() * r_out, 0.14, a1.sin() * r_out),
-            Vec3::new(a1.cos() * r_in, 0.14, a1.sin() * r_in),
-            Vec3::Y,
-            Color::WHITE,
-        );
+
+        let r_out = 1.0_f32;
+        let r_mid0 = (1.0 - 0.14 * env0).max(0.45);
+        let r_mid1 = (1.0 - 0.14 * env1).max(0.45);
+        let r_in0 = (1.0 - 0.36 * env0).max(0.28);
+        let r_in1 = (1.0 - 0.36 * env1).max(0.28);
+
+        let y_out0 = 0.22 + 0.05 * env0;
+        let y_out1 = 0.22 + 0.05 * env1;
+        let y_mid0 = 0.24 + 0.06 * env0;
+        let y_mid1 = 0.24 + 0.06 * env1;
+        let y_in0 = 0.16;
+        let y_in1 = 0.16;
+        let y_bot = 0.13;
+
+        let o0 = Vec3::new(a0.cos() * r_out, y_out0, a0.sin() * r_out);
+        let o1 = Vec3::new(a1.cos() * r_out, y_out1, a1.sin() * r_out);
+        let m0 = Vec3::new(a0.cos() * r_mid0, y_mid0, a0.sin() * r_mid0);
+        let m1 = Vec3::new(a1.cos() * r_mid1, y_mid1, a1.sin() * r_mid1);
+        let i0 = Vec3::new(a0.cos() * r_in0, y_in0, a0.sin() * r_in0);
+        let i1 = Vec3::new(a1.cos() * r_in1, y_in1, a1.sin() * r_in1);
+        let ob0 = Vec3::new(a0.cos() * r_out, y_bot, a0.sin() * r_out);
+        let ob1 = Vec3::new(a1.cos() * r_out, y_bot, a1.sin() * r_out);
+
+        // Внешняя режущая кромка + мягкий шлейф + обратная грань
+        mb.push_quad_oriented(m0, o0, o1, m1, Vec3::Y, tip_col);
+        mb.push_quad_oriented(i0, m0, m1, i1, Vec3::Y, tail_col);
+        let out_n = Vec3::new(((a0 + a1) * 0.5).cos(), 0.2, ((a0 + a1) * 0.5).sin());
+        mb.push_quad_oriented(ob0, o0, o1, ob1, out_n, mid_col);
+        mb.push_quad_oriented(o0, i0, i1, o1, Vec3::NEG_Y, mid_col);
     }
     mb.build()
 }
@@ -614,8 +640,14 @@ fn sync_effects_drain_and_step_system(
     for sa in pending.swing_arcs.drain(..) {
         if let Some(slot) = fx.swing_arcs.iter_mut().find(|v| !v.active) {
             *slot = sa;
-        } else if fx.swing_arcs.len() < 16 {
+        } else if fx.swing_arcs.len() < 6 {
             fx.swing_arcs.push(sa);
+        } else if let Some(oldest) = fx
+            .swing_arcs
+            .iter_mut()
+            .min_by(|a, b| a.life.partial_cmp(&b.life).unwrap_or(std::cmp::Ordering::Equal))
+        {
+            *oldest = sa;
         }
     }
     for orb_pt in pending.honey_orbs.drain(..) {
@@ -1088,7 +1120,7 @@ fn sync_world_event_fx_entities_system(
 
                 // Надголовый билборд HP/пыльцы ростка (3.5x от моб-бара)
                 let remain_ratio = (sp.pollen_remaining / sp.pollen_max.max(1.0)).clamp(0.0, 1.0) as f32;
-                let bar_y = 2.9 * (THEME.scales.sprout_scale_mult as f32) + 0.85;
+                let bar_y = 3.18 * (THEME.scales.sprout_scale_mult as f32) + 0.95;
                 if let Ok((mut rtf, mut rvis)) = sprout_hp_root_q.single_mut() {
                     let target_pos = sim_to_world_xz(sp.x, sp.y, bar_y);
                     if rtf.translation != target_pos {
@@ -1443,7 +1475,7 @@ fn sync_world_event_fx_entities_system(
                     ));
                 }
                 if has_shield {
-                    let shield_mat = cache.get_unlit_mat(
+                    let shield_mat = cache.get_unlit_material(
                         &mut materials,
                         Color::srgb_u8(132, 204, 22),
                         0.72,
@@ -1459,7 +1491,7 @@ fn sync_world_event_fx_entities_system(
                     );
                 }
                 if sb.hit_flash > 0.0 {
-                    let flash_mat = cache.get_unlit_mat(
+                    let flash_mat = cache.get_unlit_material(
                         &mut materials,
                         THEME.characters.mob_hit_flash,
                         0.78,
@@ -1651,8 +1683,9 @@ fn sync_transient_vfx_meshes_system(
             continue;
         }
         let p = (1.0 - sa.life / sa.max_life.max(0.01)).clamp(0.0, 1.0) as f32;
-        let alpha = (1.0 - p) * 0.78;
-        let cur_r = (sa.radius as f32) * (0.45 + p * 0.55) * SIM_TO_WORLD;
+        let ease = 1.0 - (1.0 - p).powi(2);
+        let alpha = (1.0 - p).powf(0.85) * 0.84;
+        let cur_r = (sa.radius as f32) * (0.58 + ease * 0.42) * SIM_TO_WORLD;
         let mat = cache.get_unlit_material(&mut materials, sa.color, alpha);
         if matches!(
             sa.shape,
@@ -1664,7 +1697,7 @@ fn sync_transient_vfx_meshes_system(
                 &mut pooled_fx_q,
                 cache.mesh_ring_unit.clone(),
                 mat,
-                Transform::from_translation(sim_to_world_xz(sa.x, sa.y, 0.12))
+                Transform::from_translation(sim_to_world_xz(sa.x, sa.y, 0.18))
                     .with_scale(Vec3::splat(cur_r.max(0.2))),
             );
         } else {

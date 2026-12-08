@@ -438,148 +438,307 @@ impl DecorFootprint {
     }
 }
 
+#[inline]
+fn next_decor_rand(state: &mut u64) -> f64 {
+    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    ((z >> 11) as f64) * (1.0 / ((1u64 << 53) as f64))
+}
+
+fn pick_location_decor_kind(
+    roll: f64,
+    wx: f64,
+    wy: f64,
+    region_bias: f64,
+) -> CuboidDecorKind {
+    // Выраженная региональная и широтная вариативность амбиента по карте
+    if wy < -1500.0 {
+        // Северный горный пояс: хвойные массивы, валуны, кристаллы, деревянные изгороди
+        if roll < 0.34 {
+            CuboidDecorKind::SpruceTree
+        } else if roll < 0.56 {
+            CuboidDecorKind::BoulderCluster
+        } else if roll < 0.70 {
+            CuboidDecorKind::CrystalOutcrop
+        } else if roll < 0.78 {
+            CuboidDecorKind::OakTree
+        } else if roll < 0.86 {
+            CuboidDecorKind::TimberFence
+        } else if roll < 0.92 {
+            CuboidDecorKind::LanternWaypost
+        } else if roll < 0.96 {
+            CuboidDecorKind::MushroomClump
+        } else {
+            CuboidDecorKind::HoneyCrateBarrel
+        }
+    } else if wy > 1250.0 {
+        // Тёплый южный пояс: пышные дубы, ягодные кусты, грибные поляны, клумбы и бочки мёда
+        if roll < 0.25 {
+            CuboidDecorKind::OakTree
+        } else if roll < 0.42 {
+            CuboidDecorKind::BerryBush
+        } else if roll < 0.56 {
+            CuboidDecorKind::MushroomClump
+        } else if roll < 0.68 {
+            CuboidDecorKind::HoneyCrateBarrel
+        } else if roll < 0.78 {
+            CuboidDecorKind::PlanterBox
+        } else if roll < 0.87 {
+            CuboidDecorKind::BoulderCluster
+        } else if roll < 0.93 {
+            CuboidDecorKind::LanternWaypost
+        } else if roll < 0.97 {
+            CuboidDecorKind::SpruceTree
+        } else {
+            CuboidDecorKind::TimberFence
+        }
+    } else if region_bias < 0.33 {
+        // Локальные рощи и грибные опушки
+        if roll < 0.28 {
+            CuboidDecorKind::OakTree
+        } else if roll < 0.48 {
+            CuboidDecorKind::SpruceTree
+        } else if roll < 0.64 {
+            CuboidDecorKind::BerryBush
+        } else if roll < 0.76 {
+            CuboidDecorKind::MushroomClump
+        } else if roll < 0.86 {
+            CuboidDecorKind::BoulderCluster
+        } else if roll < 0.92 {
+            CuboidDecorKind::TimberFence
+        } else if roll < 0.96 {
+            CuboidDecorKind::LanternWaypost
+        } else {
+            CuboidDecorKind::HoneyCrateBarrel
+        }
+    } else if region_bias < 0.66 {
+        // Открытые луга с пасечными ящиками, клумбами и фонарями вдоль зон
+        let edge_boost = (wx.abs() / 4800.0).clamp(0.0, 0.14);
+        if roll < 0.18 + edge_boost {
+            CuboidDecorKind::OakTree
+        } else if roll < 0.34 {
+            CuboidDecorKind::BerryBush
+        } else if roll < 0.48 {
+            CuboidDecorKind::HoneyCrateBarrel
+        } else if roll < 0.60 {
+            CuboidDecorKind::PlanterBox
+        } else if roll < 0.72 {
+            CuboidDecorKind::BoulderCluster
+        } else if roll < 0.82 {
+            CuboidDecorKind::LanternWaypost
+        } else if roll < 0.90 {
+            CuboidDecorKind::SpruceTree
+        } else if roll < 0.96 {
+            CuboidDecorKind::TimberFence
+        } else {
+            CuboidDecorKind::CrystalOutcrop
+        }
+    } else {
+        // Каменистые поляны с елями и кристаллами
+        if roll < 0.26 {
+            CuboidDecorKind::SpruceTree
+        } else if roll < 0.48 {
+            CuboidDecorKind::BoulderCluster
+        } else if roll < 0.62 {
+            CuboidDecorKind::CrystalOutcrop
+        } else if roll < 0.74 {
+            CuboidDecorKind::OakTree
+        } else if roll < 0.84 {
+            CuboidDecorKind::MushroomClump
+        } else if roll < 0.92 {
+            CuboidDecorKind::BerryBush
+        } else if roll < 0.96 {
+            CuboidDecorKind::TimberFence
+        } else {
+            CuboidDecorKind::PlanterBox
+        }
+    }
+}
+
+fn make_chunk_decor_spec(
+    wx: f64,
+    wy: f64,
+    scale_mul: f64,
+    yaw: f32,
+    kind: CuboidDecorKind,
+) -> ChunkDecorSpec {
+    let s = SIM_TO_WORLD as f64;
+    let m = scale_mul;
+    let (sn_y, cs_y) = (yaw as f64).sin_cos();
+    let rot_off_sim = |ox: f64, oz: f64| -> (f64, f64) {
+        (ox * cs_y - oz * sn_y, ox * sn_y + oz * cs_y)
+    };
+    let mut fp = DecorFootprint::empty();
+
+    let (top_alt, walkable_top) = match kind {
+        CuboidDecorKind::OakTree => {
+            fp.include_rot_box(0.0, 0.0, 14.5 * m, 14.5 * m, yaw);
+            for &(rx, rz, a) in &[
+                (9.0 * m, 0.0, 0.0_f32),
+                (-9.0 * m, 0.0, 0.0),
+                (0.0, 9.0 * m, 1.57),
+                (0.0, -9.0 * m, 1.57),
+            ] {
+                let (ox, oz) = rot_off_sim(rx, rz);
+                fp.include_rot_box(ox, oz, 11.0 * m, 7.0 * m, yaw + a);
+            }
+            ((6.18 * m) / s, false)
+        }
+        CuboidDecorKind::SpruceTree => {
+            fp.include_rot_box(0.0, 0.0, 13.0 * m, 13.0 * m, yaw);
+            for &(rx, rz) in &[(7.0 * m, 0.0), (-7.0 * m, 0.0), (0.0, 7.0 * m), (0.0, -7.0 * m)] {
+                let (ox, oz) = rot_off_sim(rx, rz);
+                fp.include_rot_box(ox, oz, 8.0 * m, 6.0 * m, yaw);
+            }
+            ((5.75 * m) / s, false)
+        }
+        CuboidDecorKind::BoulderCluster => {
+            fp.include_rot_box(0.0, 0.0, 40.0 * m, 34.0 * m, yaw);
+            let (p2x, p2z) = rot_off_sim(14.0 * m, -9.0 * m);
+            fp.include_rot_box(p2x, p2z, 24.0 * m, 22.0 * m, yaw + 0.55);
+            let (p3x, p3z) = rot_off_sim(-11.0 * m, 8.0 * m);
+            fp.include_rot_box(p3x, p3z, 20.0 * m, 18.0 * m, yaw - 0.35);
+            let (px, pz) = rot_off_sim(-19.0 * m, -12.0 * m);
+            fp.include_rot_box(px, pz, 10.0 * m, 9.0 * m, yaw + 0.9);
+            ((1.62 * m) / s, true)
+        }
+        CuboidDecorKind::BerryBush => {
+            fp.include_rot_box(0.0, 0.0, 32.0 * m, 28.0 * m, yaw);
+            let (sx, sz) = rot_off_sim(8.0 * m, 6.0 * m);
+            fp.include_rot_box(sx, sz, 22.0 * m, 20.0 * m, yaw + 0.45);
+            ((1.72 * m) / s, false)
+        }
+        CuboidDecorKind::HoneyCrateBarrel => {
+            let (c1x, c1z) = rot_off_sim(-8.0 * m, 0.0);
+            fp.include_rot_box(c1x, c1z, 23.2 * m, 23.2 * m, yaw + 0.15);
+            let (c2x, c2z) = rot_off_sim(11.0 * m, 4.0 * m);
+            fp.include_rot_box(c2x, c2z, 16.0 * m, 16.0 * m, yaw - 0.25);
+            ((1.35 * m) / s, true)
+        }
+        CuboidDecorKind::MushroomClump => {
+            for &(mx, mz, cw) in &[
+                (0.0, 0.0, 26.0 * m),
+                (13.0 * m, 8.0 * m, 18.0 * m),
+                (-12.0 * m, -7.0 * m, 15.0 * m),
+            ] {
+                let (px, pz) = rot_off_sim(mx, mz);
+                fp.include_rot_box(px, pz, cw, cw, yaw + 0.3);
+            }
+            ((1.65 * m) / s, false)
+        }
+        CuboidDecorKind::LanternWaypost => {
+            fp.include_rot_box(0.0, 0.0, 14.0 * m, 14.0 * m, yaw);
+            ((2.75 * m) / s, false)
+        }
+        CuboidDecorKind::TimberFence => {
+            fp.include_rot_box(0.0, 0.0, 42.0 * m, 5.5 * m, yaw);
+            ((1.44 * m) / s, false)
+        }
+        CuboidDecorKind::CrystalOutcrop => {
+            fp.include_rot_box(0.0, 0.0, 28.0 * m, 26.0 * m, yaw);
+            let (c2x, c2z) = rot_off_sim(9.0 * m, -4.0 * m);
+            fp.include_rot_box(c2x, c2z, 7.5 * m, 7.5 * m, yaw - 0.5);
+            let (c3x, c3z) = rot_off_sim(-8.0 * m, 5.0 * m);
+            fp.include_rot_box(c3x, c3z, 7.0 * m, 7.0 * m, yaw + 0.9);
+            ((2.50 * m) / s, false)
+        }
+        CuboidDecorKind::PlanterBox => {
+            fp.include_rot_box(0.0, 0.0, 40.0 * m, 24.0 * m, yaw);
+            ((0.77 * m) / s, true)
+        }
+    };
+
+    ChunkDecorSpec {
+        wx,
+        wy,
+        scale_mul,
+        yaw,
+        kind,
+        min_x_sim: wx + fp.min_x,
+        max_x_sim: wx + fp.max_x,
+        min_y_sim: wy + fp.min_y,
+        max_y_sim: wy + fp.max_y,
+        top_alt,
+        walkable_top,
+    }
+}
+
 pub(super) fn sample_chunk_decor_specs(
     catalog: &GameCatalog,
     cx: i32,
     cy: i32,
     wall_inset: f64,
 ) -> Vec<ChunkDecorSpec> {
-    let mut out = Vec::with_capacity(6);
+    let mut out: Vec<ChunkDecorSpec> = Vec::with_capacity(10);
     let chunk_x0 = (cx as f64) * CHUNK_SIZE;
     let chunk_y0 = (cy as f64) * CHUNK_SIZE;
-    let sub_step = CHUNK_SIZE / 3.0;
     let base_mult = THEME.scales.decor_scale_mult;
-    let s = SIM_TO_WORLD as f64;
 
-    for dy_i in 0..3 {
-        for dx_i in 0..3 {
-            let gx = cx * 3 + dx_i;
-            let gy = cy * 3 + dy_i;
-            let h0 = hash2d(gx * 37 + 11, gy * 53 - 7);
-            if h0 < 0.44 {
-                continue;
+    // Независимое стохастическое рассеивание без решётки 3×3: разная плотность по зонам и органические кластеры
+    let mut rng = ((cx as i64).wrapping_mul(73_856_093) ^ (cy as i64).wrapping_mul(19_349_663)) as u64
+        ^ 0xA24B_AED4_963E_E407;
+    let region_bias = hash2d(cx.div_euclid(2) * 31 + 7, cy.div_euclid(2) * 47 - 11);
+    let density_roll = next_decor_rand(&mut rng);
+    let attempts = 4 + ((density_roll * 7.5 + region_bias * 2.5).floor() as usize).min(9);
+
+    let margin = 22.0_f64;
+    let span = (CHUNK_SIZE - margin * 2.0).max(40.0);
+
+    for _ in 0..attempts {
+        let wx = chunk_x0 + margin + next_decor_rand(&mut rng) * span;
+        let wy = chunk_y0 + margin + next_decor_rand(&mut rng) * span;
+        if !is_clear_decor_spot(catalog, wx, wy, wall_inset) {
+            continue;
+        }
+        if out.iter().any(|p| (p.wx - wx).hypot(p.wy - wy) < 56.0) {
+            continue;
+        }
+
+        let rand_sz = 0.58 + next_decor_rand(&mut rng) * 1.16;
+        let scale_mul = (0.52 + 0.48 * base_mult * 0.5) * rand_sz;
+        let yaw = (next_decor_rand(&mut rng) * std::f64::consts::TAU) as f32;
+        let kind_roll = next_decor_rand(&mut rng);
+        let kind = pick_location_decor_kind(kind_roll, wx, wy, region_bias);
+
+        out.push(make_chunk_decor_spec(wx, wy, scale_mul, yaw, kind));
+
+        // Спутники-кластеры рядом с крупными деревьями и скалами (без привязки к сетке)
+        let is_anchor = matches!(
+            kind,
+            CuboidDecorKind::OakTree | CuboidDecorKind::SpruceTree | CuboidDecorKind::BoulderCluster
+        );
+        if is_anchor && next_decor_rand(&mut rng) < 0.48 {
+            let sat_count = if next_decor_rand(&mut rng) < 0.35 { 2 } else { 1 };
+            for _ in 0..sat_count {
+                let s_ang = next_decor_rand(&mut rng) * std::f64::consts::TAU;
+                let s_dist = 36.0 + next_decor_rand(&mut rng) * 34.0;
+                let sx = (wx + s_ang.cos() * s_dist).clamp(chunk_x0 + 16.0, chunk_x0 + CHUNK_SIZE - 16.0);
+                let sy = (wy + s_ang.sin() * s_dist).clamp(chunk_y0 + 16.0, chunk_y0 + CHUNK_SIZE - 16.0);
+                if !is_clear_decor_spot(catalog, sx, sy, wall_inset) {
+                    continue;
+                }
+                if out.iter().any(|p| (p.wx - sx).hypot(p.wy - sy) < 32.0) {
+                    continue;
+                }
+                let sat_scale = scale_mul * (0.50 + next_decor_rand(&mut rng) * 0.28);
+                let sat_yaw = (next_decor_rand(&mut rng) * std::f64::consts::TAU) as f32;
+                let sat_pick = next_decor_rand(&mut rng);
+                let sat_kind = if sat_pick < 0.34 {
+                    CuboidDecorKind::BerryBush
+                } else if sat_pick < 0.64 {
+                    CuboidDecorKind::MushroomClump
+                } else if sat_pick < 0.82 {
+                    CuboidDecorKind::BoulderCluster
+                } else if sat_pick < 0.92 {
+                    CuboidDecorKind::HoneyCrateBarrel
+                } else {
+                    CuboidDecorKind::CrystalOutcrop
+                };
+                out.push(make_chunk_decor_spec(sx, sy, sat_scale, sat_yaw, sat_kind));
             }
-            let wx = chunk_x0 + ((dx_i as f64) + 0.18 + 0.64 * hash2d(gx + 9, gy - 3)) * sub_step;
-            let wy = chunk_y0 + ((dy_i as f64) + 0.18 + 0.64 * hash2d(gx - 5, gy + 13)) * sub_step;
-            if !is_clear_decor_spot(catalog, wx, wy, wall_inset) {
-                continue;
-            }
-            // Рандомизируем размер от 0.68 до 1.66
-            let rand_sz = 0.68 + hash2d(gx * 97 + 3, gy * 41 - 5) * 0.98;
-            let scale_mul = (0.52 + 0.48 * base_mult * 0.5) * rand_sz;
-            let yaw = (hash2d(gx * 61 + 5, gy * 83 + 2) * std::f64::consts::TAU) as f32;
-            let k = hash2d(gx * 71, gy * 19);
-            let kind = if k < 0.19 {
-                CuboidDecorKind::OakTree
-            } else if k < 0.37 {
-                CuboidDecorKind::SpruceTree
-            } else if k < 0.53 {
-                CuboidDecorKind::BoulderCluster
-            } else if k < 0.65 {
-                CuboidDecorKind::BerryBush
-            } else if k < 0.74 {
-                CuboidDecorKind::HoneyCrateBarrel
-            } else if k < 0.82 {
-                CuboidDecorKind::MushroomClump
-            } else if k < 0.88 {
-                CuboidDecorKind::LanternWaypost
-            } else if k < 0.93 {
-                CuboidDecorKind::TimberFence
-            } else if k < 0.97 {
-                CuboidDecorKind::CrystalOutcrop
-            } else {
-                CuboidDecorKind::PlanterBox
-            };
-
-            let m = scale_mul;
-            let (sn_y, cs_y) = (yaw as f64).sin_cos();
-            let rot_off_sim = |ox: f64, oz: f64| -> (f64, f64) {
-                (ox * cs_y - oz * sn_y, ox * sn_y + oz * cs_y)
-            };
-            let mut fp = DecorFootprint::empty();
-
-            let (top_alt, walkable_top) = match kind {
-                CuboidDecorKind::OakTree => {
-                    fp.include_rot_box(0.0, 0.0, 14.5 * m, 14.5 * m, yaw);
-                    for &(rx, rz, a) in &[(9.0 * m, 0.0, 0.0_f32), (-9.0 * m, 0.0, 0.0), (0.0, 9.0 * m, 1.57), (0.0, -9.0 * m, 1.57)] {
-                        let (ox, oz) = rot_off_sim(rx, rz);
-                        fp.include_rot_box(ox, oz, 11.0 * m, 7.0 * m, yaw + a);
-                    }
-                    ((6.18 * m) / s, false)
-                }
-                CuboidDecorKind::SpruceTree => {
-                    fp.include_rot_box(0.0, 0.0, 13.0 * m, 13.0 * m, yaw);
-                    for &(rx, rz) in &[(7.0 * m, 0.0), (-7.0 * m, 0.0), (0.0, 7.0 * m), (0.0, -7.0 * m)] {
-                        let (ox, oz) = rot_off_sim(rx, rz);
-                        fp.include_rot_box(ox, oz, 8.0 * m, 6.0 * m, yaw);
-                    }
-                    ((5.75 * m) / s, false)
-                }
-                CuboidDecorKind::BoulderCluster => {
-                    fp.include_rot_box(0.0, 0.0, 40.0 * m, 34.0 * m, yaw);
-                    let (p2x, p2z) = rot_off_sim(14.0 * m, -9.0 * m);
-                    fp.include_rot_box(p2x, p2z, 24.0 * m, 22.0 * m, yaw + 0.55);
-                    let (p3x, p3z) = rot_off_sim(-11.0 * m, 8.0 * m);
-                    fp.include_rot_box(p3x, p3z, 20.0 * m, 18.0 * m, yaw - 0.35);
-                    let (px, pz) = rot_off_sim(-19.0 * m, -12.0 * m);
-                    fp.include_rot_box(px, pz, 10.0 * m, 9.0 * m, yaw + 0.9);
-                    ((1.62 * m) / s, true)
-                }
-                CuboidDecorKind::BerryBush => {
-                    fp.include_rot_box(0.0, 0.0, 32.0 * m, 28.0 * m, yaw);
-                    let (sx, sz) = rot_off_sim(8.0 * m, 6.0 * m);
-                    fp.include_rot_box(sx, sz, 22.0 * m, 20.0 * m, yaw + 0.45);
-                    ((1.72 * m) / s, false)
-                }
-                CuboidDecorKind::HoneyCrateBarrel => {
-                    let (c1x, c1z) = rot_off_sim(-8.0 * m, 0.0);
-                    fp.include_rot_box(c1x, c1z, 23.2 * m, 23.2 * m, yaw + 0.15);
-                    let (c2x, c2z) = rot_off_sim(11.0 * m, 4.0 * m);
-                    fp.include_rot_box(c2x, c2z, 16.0 * m, 16.0 * m, yaw - 0.25);
-                    ((1.35 * m) / s, true)
-                }
-                CuboidDecorKind::MushroomClump => {
-                    for &(mx, mz, cw) in &[(0.0, 0.0, 26.0 * m), (13.0 * m, 8.0 * m, 18.0 * m), (-12.0 * m, -7.0 * m, 15.0 * m)] {
-                        let (px, pz) = rot_off_sim(mx, mz);
-                        fp.include_rot_box(px, pz, cw, cw, yaw + 0.3);
-                    }
-                    ((1.65 * m) / s, false)
-                }
-                CuboidDecorKind::LanternWaypost => {
-                    fp.include_rot_box(0.0, 0.0, 14.0 * m, 14.0 * m, yaw);
-                    ((2.75 * m) / s, false)
-                }
-                CuboidDecorKind::TimberFence => {
-                    fp.include_rot_box(0.0, 0.0, 42.0 * m, 5.5 * m, yaw);
-                    ((1.44 * m) / s, false)
-                }
-                CuboidDecorKind::CrystalOutcrop => {
-                    fp.include_rot_box(0.0, 0.0, 28.0 * m, 26.0 * m, yaw);
-                    let (c2x, c2z) = rot_off_sim(9.0 * m, -4.0 * m);
-                    fp.include_rot_box(c2x, c2z, 7.5 * m, 7.5 * m, yaw - 0.5);
-                    let (c3x, c3z) = rot_off_sim(-8.0 * m, 5.0 * m);
-                    fp.include_rot_box(c3x, c3z, 7.0 * m, 7.0 * m, yaw + 0.9);
-                    ((2.50 * m) / s, false)
-                }
-                CuboidDecorKind::PlanterBox => {
-                    fp.include_rot_box(0.0, 0.0, 40.0 * m, 24.0 * m, yaw);
-                    ((0.77 * m) / s, true)
-                }
-            };
-
-            out.push(ChunkDecorSpec {
-                wx,
-                wy,
-                scale_mul,
-                yaw,
-                kind,
-                min_x_sim: wx + fp.min_x,
-                max_x_sim: wx + fp.max_x,
-                min_y_sim: wy + fp.min_y,
-                max_y_sim: wy + fp.max_y,
-                top_alt,
-                walkable_top,
-            });
         }
     }
     out

@@ -34,8 +34,8 @@ use crate::theme::{parse_theme_color_or, THEME};
 use super::artwork::{UiArtIcon, UiArtworkCache};
 use super::common::{
     dominant_color_ui, format_amulet_bonus_lines, now_epoch_ms, spawn_3d_portrait_or_fallback,
-    spawn_action_button, spawn_badge, spawn_gear_icon, spawn_honey_drop_icon, spawn_label,
-    spawn_pollen_flower_icon, spawn_portrait_gear_icon, spawn_progress_bar, spawn_rank_crest_icon,
+    spawn_action_button, spawn_gear_icon, spawn_honey_drop_icon, spawn_label,
+    spawn_pollen_flower_icon, spawn_portrait_gear_icon, spawn_rank_crest_icon,
     spawn_resource_pip_icon, tinted_image_node, BtnVariant, ButtonBaseBg, GearIconKind, UiPalette,
 };
 use super::{ShopSubtab, UiAction, UiState, WorkshopTab};
@@ -916,7 +916,7 @@ pub fn spawn_hud_overlay(
                 align_items: AlignItems::Center,
                 row_gap: Val::Px(6.0),
                 min_width: Val::Px(THEME.ui_design.bss_hud_bar_w * 2.0 + 12.0),
-                max_width: Val::Px(540.0),
+                max_width: Val::Px(640.0),
                 ..default()
             })
             .with_children(|center| {
@@ -1317,25 +1317,48 @@ pub fn spawn_hud_overlay(
                 }
 
                 if let Some(ref toast) = ui.banner_toast {
-                    center
-                        .spawn((
-                            Node {
-                                padding: UiRect::axes(Val::Px(14.0), Val::Px(7.0)),
-                                flex_direction: FlexDirection::Column,
-                                align_items: AlignItems::Center,
-                                border: UiRect::all(Val::Px(1.5)),
-                                border_radius: BorderRadius::all(Val::Px(8.0)),
-                                ..default()
-                            },
-                            BackgroundColor(UiPalette::BSS_TOOLTIP_BG),
-                            BorderColor::all(toast.color),
-                        ))
-                        .with_children(|b| {
-                            spawn_label(b, &toast.text, THEME.ui_design.font_body, toast.color);
-                            if let Some(ref sub) = toast.subtext {
-                                spawn_label(b, sub, THEME.ui_design.font_xs, UiPalette::TEXT_MUTED);
-                            }
-                        });
+                    if !toast.text.trim().is_empty() {
+                        center
+                            .spawn((
+                                Node {
+                                    min_width: Val::Px(240.0),
+                                    max_width: Val::Px(560.0),
+                                    padding: UiRect::axes(Val::Px(16.0), Val::Px(8.0)),
+                                    flex_direction: FlexDirection::Column,
+                                    align_items: AlignItems::Center,
+                                    row_gap: Val::Px(2.0),
+                                    border: UiRect::all(Val::Px(1.5)),
+                                    border_radius: BorderRadius::all(Val::Px(8.0)),
+                                    ..default()
+                                },
+                                BackgroundColor(UiPalette::BSS_TOOLTIP_BG),
+                                BorderColor::all(toast.color),
+                            ))
+                            .with_children(|b| {
+                                b.spawn((
+                                    Text::new(toast.text.clone()),
+                                    TextFont {
+                                        font_size: FontSize::Px(THEME.ui_design.font_body),
+                                        ..default()
+                                    },
+                                    TextColor(toast.color),
+                                    TextLayout::new(Justify::Center, LineBreak::WordBoundary),
+                                ));
+                                if let Some(ref sub) = toast.subtext {
+                                    if !sub.trim().is_empty() {
+                                        b.spawn((
+                                            Text::new(sub.clone()),
+                                            TextFont {
+                                                font_size: FontSize::Px(THEME.ui_design.font_xs),
+                                                ..default()
+                                            },
+                                            TextColor(UiPalette::TEXT_MUTED),
+                                            TextLayout::new(Justify::Center, LineBreak::WordBoundary),
+                                        ));
+                                    }
+                                }
+                            });
+                    }
                 }
 
                 if let Some(s) = snap {
@@ -1362,7 +1385,10 @@ pub fn spawn_hud_overlay(
                                     ""
                                 };
                                 b.spawn(Node {
+                                    width: Val::Percent(100.0),
                                     column_gap: Val::Px(7.0),
+                                    row_gap: Val::Px(2.0),
+                                    flex_wrap: FlexWrap::Wrap,
                                     align_items: AlignItems::Center,
                                     ..default()
                                 })
@@ -1372,12 +1398,12 @@ pub fn spawn_hud_overlay(
                                         hdr,
                                         match lang {
                                             AppLanguage::Ru => format!(
-                                                "{} Ур.{}{} (Ф.{})",
-                                                boss.name, boss.level, rogue, boss.phase
+                                                "{} · Ур.{} (Ф.{}){}",
+                                                boss.name, boss.level, boss.phase, rogue
                                             ),
                                             AppLanguage::En => format!(
-                                                "{} Lv.{}{} (Ph.{})",
-                                                boss.name, boss.level, rogue, boss.phase
+                                                "{} · Lv.{} (Ph.{}){}",
+                                                boss.name, boss.level, boss.phase, rogue
                                             ),
                                         },
                                         12.5,
@@ -1886,21 +1912,29 @@ pub fn spawn_hud_overlay(
                                     top_row
                                         .spawn((
                                             Node {
+                                                min_width: Val::Px(20.0),
+                                                height: Val::Px(19.0),
+                                                flex_shrink: 0.0,
+                                                align_items: AlignItems::Center,
+                                                justify_content: JustifyContent::Center,
                                                 padding: UiRect::axes(Val::Px(5.0), Val::Px(1.0)),
                                                 border: UiRect::all(Val::Px(1.0)),
                                                 border_radius: BorderRadius::all(Val::Px(4.0)),
                                                 ..default()
                                             },
                                             BackgroundColor(UiPalette::PANEL_HEADER),
-                                            BorderColor::all(UiPalette::BORDER_WOOD),
+                                            BorderColor::all(UiPalette::BORDER_GOLD.with_alpha(0.65)),
                                         ))
                                         .with_children(|kc| {
-                                            spawn_label(
-                                                kc,
-                                                format!("{key_num}"),
-                                                THEME.ui_design.font_xs,
-                                                UiPalette::TEXT_MUTED,
-                                            );
+                                            kc.spawn((
+                                                Text::new(format!("{key_num}")),
+                                                TextFont {
+                                                    font_size: FontSize::Px(THEME.ui_design.font_xs),
+                                                    ..default()
+                                                },
+                                                TextColor(UiPalette::ACCENT_GOLD),
+                                                TextLayout::new_with_justify(Justify::Center),
+                                            ));
                                         });
                                     top_row.spawn((
                                         HudLiveText::HotbarCount(idx),
@@ -3191,7 +3225,7 @@ pub fn patch_hud_live_system(
         .map(|f| dominant_color_ui(f.dominant_color))
         .unwrap_or(UiPalette::ACCENT_GOLD);
     let badges = get_tab_badge_counts(catalog, save);
-    let speed_mult = get_blender_speed_multiplier(catalog, save);
+    let speed_mult = get_blender_speed_multiplier(save);
     let now_ms = now_epoch_ms();
     let robo_free_cd = get_robo_pass_free_cooldown_remaining_sec(catalog, save, now_ms);
 

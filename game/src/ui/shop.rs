@@ -101,18 +101,29 @@ fn shop_section(
         .spawn((
             Node {
                 width: Val::Percent(100.0),
-                padding: UiRect::all(Val::Px(d.space_2)),
+                padding: UiRect::all(Val::Px(10.0)),
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(d.space_2),
+                row_gap: Val::Px(8.0),
                 border: UiRect::all(Val::Px(1.5)),
-                border_radius: BorderRadius::all(Val::Px(8.0)),
+                border_radius: BorderRadius::all(Val::Px(10.0)),
                 ..default()
             },
             BackgroundColor(UiPalette::BSS_CARD_BG),
             BorderColor::all(UiPalette::BSS_CARD_BORDER),
         ))
         .with_children(|card| {
-            spawn_label(card, title, d.font_subtitle, UiPalette::BSS_TEXT_DARK);
+            card.spawn((
+                Node {
+                    width: Val::Percent(100.0),
+                    padding: UiRect::axes(Val::Px(8.0), Val::Px(5.0)),
+                    border_radius: BorderRadius::all(Val::Px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(UiPalette::PANEL_HEADER),
+            ))
+            .with_children(|hdr| {
+                spawn_label(hdr, title, d.font_subtitle, UiPalette::ACCENT_GOLD);
+            });
             build(card);
         });
 }
@@ -126,8 +137,8 @@ fn shop_showcase_grid(
             width: Val::Percent(100.0),
             display: Display::Grid,
             grid_template_columns: vec![RepeatedGridTrack::flex(2, 1.0)],
-            column_gap: Val::Px(8.0),
-            row_gap: Val::Px(8.0),
+            column_gap: Val::Px(10.0),
+            row_gap: Val::Px(10.0),
             ..default()
         })
         .with_children(build);
@@ -137,9 +148,10 @@ fn spawn_shop_stat_chip(parent: &mut ChildSpawnerCommands, text: impl Into<Strin
     parent
         .spawn((
             Node {
-                padding: UiRect::axes(Val::Px(6.0), Val::Px(2.0)),
+                flex_shrink: 0.0,
+                padding: UiRect::axes(Val::Px(7.0), Val::Px(3.0)),
                 border: UiRect::all(Val::Px(1.0)),
-                border_radius: BorderRadius::all(Val::Px(4.0)),
+                border_radius: BorderRadius::all(Val::Px(5.0)),
                 align_items: AlignItems::Center,
                 ..default()
             },
@@ -224,12 +236,12 @@ fn shop_showcase_equipment_card(
         },
         Node {
             width: Val::Percent(100.0),
-            padding: UiRect::all(Val::Px(8.0)),
+            padding: UiRect::all(Val::Px(10.0)),
             flex_direction: FlexDirection::Column,
             justify_content: JustifyContent::SpaceBetween,
-            row_gap: Val::Px(6.0),
+            row_gap: Val::Px(8.0),
             border: UiRect::all(Val::Px(if equipped { 2.0 } else { 1.5 })),
-            border_radius: BorderRadius::all(Val::Px(8.0)),
+            border_radius: BorderRadius::all(Val::Px(9.0)),
             ..default()
         },
         BackgroundColor(if equipped {
@@ -247,14 +259,14 @@ fn shop_showcase_equipment_card(
         card.spawn(Node {
             width: Val::Percent(100.0),
             flex_direction: FlexDirection::Column,
-            row_gap: Val::Px(6.0),
+            row_gap: Val::Px(7.0),
             ..default()
         })
         .with_children(|top| {
-            // Витринный заголовок с 3D-превью 62px
+            // Витринный заголовок с 3D-превью 58px и аккуратным названием
             top.spawn(Node {
                 width: Val::Percent(100.0),
-                column_gap: Val::Px(8.0),
+                column_gap: Val::Px(9.0),
                 align_items: AlignItems::Center,
                 ..default()
             })
@@ -263,13 +275,13 @@ fn shop_showcase_equipment_card(
                     hdr,
                     portraits,
                     portrait_key,
-                    62.0,
+                    58.0,
                     accent_color,
                     equipped,
                     |icon| {
                         spawn_portrait_gear_icon(
                             icon,
-                            44.0,
+                            40.0,
                             portrait_key,
                             fallback_kind,
                             accent_color,
@@ -287,25 +299,61 @@ fn shop_showcase_equipment_card(
                     ..default()
                 })
                 .with_children(|title_col_node| {
-                    spawn_label(title_col_node, name, 13.0, title_col);
-                    if let Some(tag) = tag_label {
-                        spawn_bss_pill(
-                            title_col_node,
-                            tag,
-                            UiPalette::PANEL_HEADER,
-                            UiPalette::TEXT_MUTED,
-                            10.0,
-                        );
-                    }
+                    title_col_node.spawn((
+                        Node {
+                            width: Val::Percent(100.0),
+                            min_width: Val::Px(0.0),
+                            flex_shrink: 1.0,
+                            ..default()
+                        },
+                        Text::new(name.to_string()),
+                        TextFont {
+                            font_size: FontSize::Px(13.5),
+                            ..default()
+                        },
+                        TextColor(title_col),
+                        TextLayout::new(Justify::Left, LineBreak::WordBoundary),
+                    ));
                 });
             });
+
+            if let Some(tag) = tag_label {
+                top.spawn((
+                    Node {
+                        width: Val::Percent(100.0),
+                        padding: UiRect::axes(Val::Px(8.0), Val::Px(4.0)),
+                        border: UiRect::all(Val::Px(1.0)),
+                        border_radius: BorderRadius::all(Val::Px(5.0)),
+                        ..default()
+                    },
+                    BackgroundColor(UiPalette::PANEL_HEADER),
+                    BorderColor::all(UiPalette::BORDER_WOOD.with_alpha(0.65)),
+                ))
+                .with_children(|tag_box| {
+                    tag_box.spawn((
+                        Node {
+                            width: Val::Percent(100.0),
+                            min_width: Val::Px(0.0),
+                            flex_shrink: 1.0,
+                            ..default()
+                        },
+                        Text::new(tag.to_string()),
+                        TextFont {
+                            font_size: FontSize::Px(10.5),
+                            ..default()
+                        },
+                        TextColor(UiPalette::TEXT_MUTED),
+                        TextLayout::new(Justify::Left, LineBreak::WordBoundary),
+                    ));
+                });
+            }
 
             if !stat_chips.is_empty() {
                 top.spawn(Node {
                     width: Val::Percent(100.0),
                     flex_wrap: FlexWrap::Wrap,
-                    column_gap: Val::Px(4.0),
-                    row_gap: Val::Px(4.0),
+                    column_gap: Val::Px(5.0),
+                    row_gap: Val::Px(5.0),
                     ..default()
                 })
                 .with_children(|chips| {

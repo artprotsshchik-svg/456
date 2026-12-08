@@ -33,7 +33,7 @@ use super::common::{
     bee_color_ui, bss_readable_accent, now_epoch_ms, pollen_color_ui, rarity_color,
     spawn_3d_portrait_or_fallback, spawn_ability_token_chips, spawn_action_button,
     spawn_bee_portrait_3d, spawn_bss_pill, spawn_bss_progress_bar, spawn_colored_stat_lines,
-    spawn_key_stat_tile, spawn_label, spawn_resource_pip_icon, BtnVariant,
+    spawn_key_stat_tile, spawn_label, spawn_label_wrap, spawn_resource_pip_icon, BtnVariant,
     ButtonBaseBg, UiPalette,
 };
 use super::hud::HudHoverTooltip;
@@ -879,12 +879,12 @@ pub fn spawn_swarm_tab(
                 }
                 let price = get_egg_price(catalog, save, egg.id);
                 let egg_accent = parse_theme_color_or(&egg.accent_color, UiPalette::ACCENT_GOLD);
-                let egg_primary = if is_basic {
+                let _egg_primary = if is_basic {
                     THEME.ui.cream_text
                 } else {
                     egg_accent
                 };
-                let egg_stripe = if is_basic {
+                let _egg_stripe = if is_basic {
                     egg_accent
                 } else {
                     UiPalette::ACCENT_GOLD
@@ -2560,7 +2560,7 @@ pub fn spawn_bee_index_tab(
                     );
                 });
 
-            spawn_label(
+            spawn_label_wrap(
                 hdr_card,
                 if summary.duplicate_gifted_bees_count > 0 {
                     match lang {
@@ -2782,8 +2782,9 @@ pub fn spawn_bee_index_tab(
                         left.spawn(Node {
                             flex_direction: FlexDirection::Column,
                             row_gap: Val::Px(4.0),
+                            flex_grow: 1.0,
                             flex_shrink: 1.0,
-                            min_width: Val::Px(0.0),
+                            min_width: Val::Px(120.0),
                             ..default()
                         })
                         .with_children(|title_col| {

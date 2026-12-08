@@ -1812,6 +1812,7 @@ struct CharactersAssetCache {
     tex_metal: Handle<Image>,
     tex_hive_digits: Handle<Image>,
     mat_vtx_opaque: Handle<StandardMaterial>,
+    mat_hive_unlit: Handle<StandardMaterial>,
     mat_stud_plastic: Handle<StandardMaterial>,
     mat_metal: Handle<StandardMaterial>,
     mat_hive_digits: Handle<StandardMaterial>,
@@ -1887,6 +1888,12 @@ impl CharactersAssetCache {
             base_color: Color::WHITE,
             base_color_texture: Some(self.tex_smooth_plastic.clone()),
             perceptual_roughness: 0.62,
+            ..default()
+        });
+        self.mat_hive_unlit = materials.add(StandardMaterial {
+            base_color: Color::WHITE,
+            base_color_texture: Some(self.tex_smooth_plastic.clone()),
+            unlit: true,
             ..default()
         });
         self.mat_stud_plastic = materials.add(StandardMaterial {
@@ -2140,12 +2147,12 @@ type CharFxQuery<'w, 's> = Query<
             Without<PlayerToolPivotMarker>,
             Without<PlayerToolFallbackChildMarker>,
             Without<PlayerToolGlbChildMarker>,
+        ),
+        (
             Without<BossGlbMarker>,
             Without<MobGlbMarker>,
             Without<RoboMobGlbMarker>,
             Without<AntMobGlbMarker>,
-        ),
-        (
             Without<PlayerShadowChildMarker>,
             Without<BeeRootMarker>,
             Without<BeeBodyChildMarker>,
@@ -4145,7 +4152,11 @@ fn sync_hive_render_system(
             let is_gifted = owned.and_then(|b| b.gifted).unwrap_or(false);
 
             let fill_col = if owned.is_some() {
-                Color::srgb_u8(0x45, 0x1A, 0x03)
+                if is_gifted {
+                    Color::srgb_u8(0xD9, 0x77, 0x06)
+                } else {
+                    Color::srgb_u8(0xB4, 0x53, 0x09)
+                }
             } else if is_unlocked {
                 THEME.world.hive_empty_cell
             } else {
@@ -4156,7 +4167,7 @@ fn sync_hive_render_system(
             } else if is_gifted {
                 THEME.world.hive_gifted_border
             } else if owned.is_some() {
-                INK_DARK
+                Color::srgb_u8(0x78, 0x35, 0x0F)
             } else if is_unlocked {
                 THEME.world.hive_empty_highlight
             } else {
@@ -4182,7 +4193,7 @@ fn sync_hive_render_system(
                     base_rot: Quat::IDENTITY,
                 },
                 Mesh3d(hex_mh),
-                MeshMaterial3d(cache.mat_vtx_opaque.clone()),
+                MeshMaterial3d(cache.mat_hive_unlit.clone()),
                 Transform::from_translation(cell_pos_swayed).with_rotation(sway_rot),
             ));
 
@@ -4193,8 +4204,8 @@ fn sync_hive_render_system(
                         .entry((bee.species_id, is_gifted))
                         .or_insert_with(|| meshes.add(build_bee_body_mesh(sp, is_gifted)))
                         .clone();
-                    let bee_base_pos = cell_world + Vec3::new(0.0, 0.06, 0.56);
-                    let bee_base_rot = Quat::from_rotation_y(-0.35);
+                    let bee_base_pos = cell_world + Vec3::new(0.0, 0.08, 0.90);
+                    let bee_base_rot = Quat::from_euler(EulerRot::XYZ, 0.14, -0.92, 0.0);
                     let bee_pos_swayed = wall_world_pos + sway_rot * (bee_base_pos - wall_world_pos);
                     commands.spawn((
                         HiveCellFxMarker {
@@ -4202,10 +4213,25 @@ fn sync_hive_render_system(
                             base_rot: bee_base_rot,
                         },
                         Mesh3d(bee_mh),
-                        MeshMaterial3d(cache.mat_vtx_opaque.clone()),
+                        MeshMaterial3d(cache.mat_hive_unlit.clone()),
                         Transform::from_translation(bee_pos_swayed)
                             .with_rotation(sway_rot * bee_base_rot)
-                            .with_scale(Vec3::splat(0.95)),
+                            .with_scale(Vec3::splat(0.98)),
+                    ));
+
+                    let wing_offset = bee_base_rot * Vec3::new(-0.15, 0.56 * 0.98, 0.0);
+                    let wing_base_pos = bee_base_pos + wing_offset;
+                    let wing_pos_swayed = wall_world_pos + sway_rot * (wing_base_pos - wall_world_pos);
+                    commands.spawn((
+                        HiveCellFxMarker {
+                            base_pos: wing_base_pos,
+                            base_rot: bee_base_rot,
+                        },
+                        Mesh3d(cache.mesh_bee_wings.clone()),
+                        MeshMaterial3d(cache.mat_vtx_transparent.clone()),
+                        Transform::from_translation(wing_pos_swayed)
+                            .with_rotation(sway_rot * bee_base_rot)
+                            .with_scale(Vec3::splat(0.98)),
                     ));
 
                     let digits_mh = cache
@@ -4213,7 +4239,7 @@ fn sync_hive_render_system(
                         .entry(bee.level)
                         .or_insert_with(|| meshes.add(build_hive_level_digits_mesh(bee.level)))
                         .clone();
-                    let digits_base_pos = cell_world + Vec3::new(0.0, -0.58, 0.30);
+                    let digits_base_pos = cell_world + Vec3::new(0.0, -0.60, 0.34);
                     let digits_pos_swayed = wall_world_pos + sway_rot * (digits_base_pos - wall_world_pos);
                     commands.spawn((
                         HiveCellFxMarker {
@@ -4241,6 +4267,66 @@ fn sync_hive_render_system(
     }
 }
 
+#[derive(bevy::ecs::system::SystemParam)]
+struct MobGlbQueries<'w, 's> {
+    boss_glb_q: Query<
+        'w,
+        's,
+        (&'static BossGlbMarker, &'static mut Transform, &'static mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<MobGlbMarker>,
+            Without<RoboMobGlbMarker>,
+            Without<AntMobGlbMarker>,
+        ),
+    >,
+    mob_glb_q: Query<
+        'w,
+        's,
+        (Entity, &'static MobGlbMarker, &'static mut Transform, &'static mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<BossGlbMarker>,
+            Without<RoboMobGlbMarker>,
+            Without<AntMobGlbMarker>,
+        ),
+    >,
+    robo_glb_q: Query<
+        'w,
+        's,
+        (Entity, &'static RoboMobGlbMarker, &'static mut Transform, &'static mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<BossGlbMarker>,
+            Without<MobGlbMarker>,
+            Without<AntMobGlbMarker>,
+        ),
+    >,
+    ant_glb_q: Query<
+        'w,
+        's,
+        (Entity, &'static AntMobGlbMarker, &'static mut Transform, &'static mut Visibility),
+        (
+            Without<DynamicCharFxMarker>,
+            Without<CharHpBarRootMarker>,
+            Without<CharHpBarPartMarker>,
+            Without<PlayerRootMarker>,
+            Without<BossGlbMarker>,
+            Without<MobGlbMarker>,
+            Without<RoboMobGlbMarker>,
+        ),
+    >,
+}
+
 /// Синхронизирует полевых мобов (с увеличением крупных видов), боссов, Robo- и Ant-мобов + billboard HP-бары.
 fn sync_mobs_bosses_and_challenge_chars_system(
     mut commands: Commands,
@@ -4254,57 +4340,16 @@ fn sync_mobs_bosses_and_challenge_chars_system(
     mut hp_pool: ResMut<HpBarPool>,
     mut hp_root_q: HpBarRootQuery,
     mut hp_part_q: HpBarPartQuery,
-    mut boss_glb_q: Query<
-        (&BossGlbMarker, &mut Transform, &mut Visibility),
-        (
-            Without<DynamicCharFxMarker>,
-            Without<CharHpBarRootMarker>,
-            Without<CharHpBarPartMarker>,
-            Without<PlayerRootMarker>,
-            Without<MobGlbMarker>,
-            Without<RoboMobGlbMarker>,
-            Without<AntMobGlbMarker>,
-        ),
-    >,
-    mut mob_glb_q: Query<
-        (Entity, &MobGlbMarker, &mut Transform, &mut Visibility),
-        (
-            Without<DynamicCharFxMarker>,
-            Without<CharHpBarRootMarker>,
-            Without<CharHpBarPartMarker>,
-            Without<PlayerRootMarker>,
-            Without<BossGlbMarker>,
-            Without<RoboMobGlbMarker>,
-            Without<AntMobGlbMarker>,
-        ),
-    >,
-    mut robo_glb_q: Query<
-        (Entity, &RoboMobGlbMarker, &mut Transform, &mut Visibility),
-        (
-            Without<DynamicCharFxMarker>,
-            Without<CharHpBarRootMarker>,
-            Without<CharHpBarPartMarker>,
-            Without<PlayerRootMarker>,
-            Without<BossGlbMarker>,
-            Without<MobGlbMarker>,
-            Without<AntMobGlbMarker>,
-        ),
-    >,
-    mut ant_glb_q: Query<
-        (Entity, &AntMobGlbMarker, &mut Transform, &mut Visibility),
-        (
-            Without<DynamicCharFxMarker>,
-            Without<CharHpBarRootMarker>,
-            Without<CharHpBarPartMarker>,
-            Without<PlayerRootMarker>,
-            Without<BossGlbMarker>,
-            Without<MobGlbMarker>,
-            Without<RoboMobGlbMarker>,
-        ),
-    >,
+    mob_glbs: MobGlbQueries,
     mut hotspots: ResMut<EntityHotspotRegistry>,
     mut labels: ResMut<PendingCharLabels>,
 ) {
+    let MobGlbQueries {
+        mut boss_glb_q,
+        mut mob_glb_q,
+        mut robo_glb_q,
+        mut ant_glb_q,
+    } = mob_glbs;
     let CharAssetsParam {
         ref mut cache,
         ref mut meshes,

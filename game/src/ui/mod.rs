@@ -30,7 +30,7 @@ use roymed_core::logic::{
     feed_bee_treats,
     get_hive_slot_map, get_max_affordable_treats, get_treats_needed_for_next_level,
     give_bee_star_treat, hatch_inventory_egg, import_save_state_from_text_localized,
-    level_all_bees_uniformly, mark_all_unlocked_fields_seen,
+    level_all_bees_uniformly, mark_all_unlocked_fields_seen, move_bee_to_hive_slot,
     resolve_boss_amulet_drop, speed_up_blender_with_tickets, stack_sticker, start_blender_craft,
     start_memory_match_session, swap_hive_bees, transform_bee_with_jelly,
     unlock_or_place_digital_bee, AntPassPayment, BossAmuletDecision, BuyOrPlaceEventBeeOptions,
@@ -531,18 +531,20 @@ fn sync_ui_from_sim_events_system(
     // Чтобы не терять баннеры из HudSnapshot:
     if let Some(snap) = sim.engine.latest_hud_snapshot().cloned() {
         if let Some(banner) = snap.banner {
-            let need_update = ui
-                .banner_toast
-                .as_ref()
-                .is_none_or(|cur| cur.text != banner.text);
-            if need_update {
-                ui.banner_toast = Some(ActiveBannerToast {
-                    text: banner.text,
-                    subtext: banner.subtext,
-                    color: parse_theme_color_or(&banner.color, UiPalette::ACCENT_GOLD),
-                    timer: 2.6,
-                });
-                ui.dirty = true;
+            if !banner.text.trim().is_empty() {
+                let need_update = ui
+                    .banner_toast
+                    .as_ref()
+                    .is_none_or(|cur| cur.text != banner.text);
+                if need_update {
+                    ui.banner_toast = Some(ActiveBannerToast {
+                        text: banner.text,
+                        subtext: banner.subtext,
+                        color: parse_theme_color_or(&banner.color, UiPalette::ACCENT_GOLD),
+                        timer: 2.6,
+                    });
+                    ui.dirty = true;
+                }
             }
         }
         if ui.active_tab == Some(WorkshopTab::Swarm) && !snap.in_hive_zone {
@@ -2133,18 +2135,29 @@ fn compute_tooltip_ui_coords(
     cursor_ui: Vec2,
     ui_w: f32,
     ui_h: f32,
-    line_count: usize,
+    title: &str,
+    lines: &[(String, Color)],
 ) -> (f32, f32) {
-    let tip_w = 296.0_f32;
-    let est_h = (52.0 + (line_count as f32) * 20.0).clamp(64.0, 240.0);
+    let tip_w = 308.0_f32;
+    let title_rows = title.chars().count().div_ceil(22).max(1);
+    let body_rows: usize = lines
+        .iter()
+        .map(|(line, _)| {
+            line.split('\n')
+                .map(|part| part.chars().count().div_ceil(28).max(1))
+                .sum::<usize>()
+        })
+        .sum();
+    let max_est_h = (ui_h - 32.0).max(88.0);
+    let est_h = (34.0 + (title_rows as f32) * 20.0 + (body_rows as f32) * 18.5).clamp(72.0, max_est_h);
     let max_left = (ui_w - tip_w - 10.0).max(10.0);
-    let max_top = (ui_h - est_h - 12.0).max(68.0);
+    let max_top = (ui_h - est_h - 16.0).max(68.0);
     let mut left = cursor_ui.x + 18.0;
     if left + tip_w > ui_w - 10.0 {
         left = cursor_ui.x - tip_w - 14.0;
     }
     let mut top = cursor_ui.y - 14.0;
-    if top + est_h > ui_h - 12.0 {
+    if top + est_h > ui_h - 16.0 {
         top = cursor_ui.y - est_h - 10.0;
     }
     (left.clamp(10.0, max_left), top.clamp(68.0, max_top))
@@ -2188,7 +2201,7 @@ fn update_hud_hover_tooltip_system(
     if last_key.as_deref() == Some(tip.key.as_str()) && !overlay_q.is_empty() {
         if drawer_mode {
             if let Some((p, ui_w, ui_h)) = cursor_info {
-                let (left, top) = compute_tooltip_ui_coords(p, ui_w, ui_h, tip.lines.len());
+                let (left, top) = compute_tooltip_ui_coords(p, ui_w, ui_h, &tip.title, &tip.lines);
                 for (_, mut node) in &mut overlay_q {
                     node.left = Val::Px(left);
                     node.top = Val::Px(top);
@@ -2205,20 +2218,19 @@ fn update_hud_hover_tooltip_system(
 
     let mut pos_node = Node {
         position_type: PositionType::Absolute,
-        min_width: Val::Px(190.0),
-        max_width: Val::Px(296.0),
-        padding: UiRect::axes(Val::Px(12.0), Val::Px(9.0)),
+        width: Val::Px(308.0),
+        padding: UiRect::axes(Val::Px(13.0), Val::Px(10.0)),
         flex_direction: FlexDirection::Column,
         align_items: AlignItems::Center,
-        row_gap: Val::Px(4.0),
+        row_gap: Val::Px(5.0),
         border: UiRect::all(Val::Px(1.5)),
-        border_radius: BorderRadius::all(Val::Px(6.0)),
-        overflow: Overflow::clip(),
+        border_radius: BorderRadius::all(Val::Px(7.0)),
+        overflow: Overflow::visible(),
         ..default()
     };
     if drawer_mode {
         if let Some((p, ui_w, ui_h)) = cursor_info {
-            let (left, top) = compute_tooltip_ui_coords(p, ui_w, ui_h, tip.lines.len());
+            let (left, top) = compute_tooltip_ui_coords(p, ui_w, ui_h, &tip.title, &tip.lines);
             pos_node.left = Val::Px(left);
             pos_node.top = Val::Px(top);
         } else {
@@ -2227,7 +2239,7 @@ fn update_hud_hover_tooltip_system(
         }
     } else {
         pos_node.right = Val::Px(14.0);
-        pos_node.bottom = Val::Px(104.0);
+        pos_node.bottom = Val::Px(126.0);
     }
 
     commands
@@ -2236,8 +2248,8 @@ fn update_hud_hover_tooltip_system(
             Pickable::IGNORE,
             pos_node,
             BackgroundColor(UiPalette::BSS_TOOLTIP_BG),
-            BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.28)),
-            ZIndex(98),
+            BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.30)),
+            ZIndex(140),
         ))
         .with_children(|box_node| {
             box_node.spawn((
